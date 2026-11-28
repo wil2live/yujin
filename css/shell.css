@@ -230,3 +230,33 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-toast{position:absolute;top:3.6em;left:50%;transform:translateX(-50%);z-index:40;background:rgba(27,20,12,.88);color:#fff;border-radius:999px;padding:.5em 1.2em;font-size:1em;max-width:90%;text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .pg-toast[hidden]{display:none}
 @media (max-width:560px){.pg-chip.pg-inv span{display:none}}
+
+/* ---------- 함께하기 공통(js/netplay.js): 대기실 · 연결 끊김 띠 ---------- */
+.pgn-lobby{background:#fff7e8;color:#2a241c;border-radius:16px;padding:1.2em 1.4em;margin:auto;width:min(100%,30em);box-sizing:border-box;display:flex;flex-direction:column;gap:.7em;text-align:left;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.pgn-lobby h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.9em;color:#a8322d;text-align:center}
+.pgn-sub{margin:0;text-align:center;color:#2d4a7a}
+.pgn-note{margin:0;text-align:center;font-size:.95em;color:#6b5a40}
+.pgn-seats{display:flex;flex-direction:column;gap:.5em}
+.pgn-seat{display:flex;align-items:center;gap:.6em}
+.pgn-no{flex:none;width:1.8em;height:1.8em;border-radius:50%;background:#2d4a7a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.pgn-lbl{flex:none;min-width:3.2em;font-size:.9em;text-align:center}
+.pgn-seat-w{flex:1;display:flex;flex-direction:column;gap:.3em;min-width:0}
+.pgn-seat-b{display:flex;align-items:center;gap:.5em;background:#fff;border:2px solid #d8c9a6;border-radius:12px;padding:.35em .6em}
+.pgn-seat-b>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgn-seat-b .pg-av{width:2em;height:2em}
+.pgn-st{font-style:normal;white-space:nowrap;border-radius:999px;padding:.1em .6em;font-size:.78em}
+.pgn-st.ok{background:#dff3d8;color:#2f6b2f}
+.pgn-st.wait{background:#fff1c4;color:#8a6514}
+.pgn-st.no{background:#f8dcd8;color:#a8322d}
+.pgn-row{display:flex;gap:.5em;justify-content:center;flex-wrap:wrap}
+.pgn-btn{font:inherit;border:2px solid #6b5a40;background:#fff;color:#2a241c;border-radius:999px;padding:.4em 1.1em;cursor:pointer}
+.pgn-btn.small{padding:.2em .8em;font-size:.88em}
+.pgn-btn.go{background:#a8322d;border-color:#a8322d;color:#fff}
+.pgn-btn[disabled]{opacity:.45;cursor:default}
+.pgn-btn:focus-visible{outline:4px solid #f5d76e;outline-offset:2px}
+.pgn-off{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;background:#fff1c4;color:#2a241c;border:2px solid #e0b020;border-radius:12px;padding:.5em .9em;font-size:.95em;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw}
+.pgn-off .pgn-row{margin-top:.35em}
+.pgn-tag{margin:.3em 0 0;font-size:.82em;color:#2d4a7a;text-align:center}
+.pgn-wait{text-align:center;font-weight:700;color:#2d4a7a}
+.pg-inv-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:.5em}
+.pg-inv-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:.5em}

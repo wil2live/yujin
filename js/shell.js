@@ -8,7 +8,7 @@
   var inbox = [];        // 나에게 온 초대(기다림 · 대기 요청)
   var joinCmd = null;    // 놀이를 열 때 넘길 함께하기 명령 {join: 판 번호} 또는 {invite: {uid, name, avatar}}
   /* 함께하기를 지원하는 놀이(mount 가 ctx.room 을 받음) */
-  var NET_GAMES = { hanyang: '한양 거상' };
+  var NET_GAMES = { chess: '체스', janggi: '장기', baduk: '바둑', omok: '오목', hanyang: '한양 거상', blokus: '조각 땅따먹기', glow: '여섯 빛 모으기', basket: '열매 바구니', maze: '움직이는 미로' };
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -547,10 +547,20 @@
     var list = online || [], me = D.current(), h = '<h3>지금 접속한 사람 ' + list.length + '명</h3><ul class="pg-online">';
     list.forEach(function (o) {
       h += '<li' + (o.me ? ' class="me"' : '') + '>' + AV.html(o.avatar) + '<b>' + esc(o.name) + (o.me ? ' <small>(나)</small>' : '') + '</b><span>' + esc(o.place || '') + '</span>' +
-        (!o.me && me ? '<button class="pg-btn small" data-invite="' + o.id + '" type="button">한양 거상 초대</button>' : '') + '</li>';
+        (!o.me && me ? '<button class="pg-btn small" data-invite="' + o.id + '" type="button">함께하기 초대</button>' : '') + '</li>';
     });
     showOverlay(h + '</ul><p class="pg-who-sub">10초마다 새로 봐요 · 초대하면 그 사람 화면에 초대 창이 떠요</p><button class="pg-btn" data-do="close" type="button">닫기</button>');
     overlay.setAttribute('data-kind', 'online');
+  }
+  /* 초대하기: 어떤 놀이로 부를지 고르기 */
+  var invWho = null;
+  function showInvitePick(who) {
+    invWho = who;
+    var h = '<div class="pg-who-one">' + AV.html(who.avatar) + '</div><h3>' + esc(who.name) + ' 초대</h3><p>어떤 놀이를 함께할까요?</p><div class="pg-inv-games">';
+    for (var g in NET_GAMES) { var it = itemOf(g); if (it && it.item.mount) h += '<button class="pg-btn" data-invgame="' + g + '" type="button">' + esc(NET_GAMES[g]) + '</button>'; }
+    showOverlay(h + '</div><p class="pg-who-sub">고르면 그 놀이의 대기실이 열리고, ' + esc(who.name) + '의 화면에 초대 창이 떠요</p><button class="pg-btn" data-do="close" type="button">닫기</button>', 'wide');
+    overlay.setAttribute('data-kind', 'invpick');
+    var f = overlay.querySelector('[data-invgame]'); if (f) f.focus();
   }
   /* 초대 받기: [지금 이동] [대기 요청] [거절] */
   function showInvite(i) {
@@ -622,13 +632,18 @@
 
   /* ---------- 눌렀을 때 ---------- */
   root.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-wear],[data-rsid],[data-buy],[data-invite],[data-ans],.pg-av-b');
+    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-wear],[data-rsid],[data-buy],[data-invite],[data-invgame],[data-ans],.pg-av-b');
     if (!b || b.disabled) return;
     var d = b.dataset;
     if (d.ans) { b.disabled = true; return answer(d.inv, d.ans); }
     if (d.invite) {
       var who = null; (online || []).forEach(function (o) { if (String(o.id) === d.invite) who = o; });
-      if (who) goPlay('hanyang', { invite: { uid: who.id, name: who.name, avatar: who.avatar } });
+      if (who) showInvitePick(who);
+      return;
+    }
+    if (d.invgame) {
+      var w2 = invWho; invWho = null;
+      if (w2) goPlay(d.invgame, { invite: { uid: w2.id, name: w2.name, avatar: w2.avatar } });
       return;
     }
     if (d.do === 'inbox') return showInbox();

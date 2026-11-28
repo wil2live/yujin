@@ -215,7 +215,7 @@ window.GlowGame = (function () {
     function later(fn, ms) { var t = setTimeout(function () { timers.splice(timers.indexOf(t), 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
     function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
-    function saveGame() { ctx.save('glow_game', G && !G.over ? G : null); }
+    function saveGame() { if (np.active()) { if (np.playing()) np.push(G); return; } ctx.save('glow_game', G && !G.over ? G : null); }
 
     host.innerHTML = '<div class="ix board"><div class="ix-body" id="ixBody"></div><div class="ix-toast" id="ixToast" hidden></div></div>';
     var body = host.querySelector('#ixBody'), toastEl = host.querySelector('#ixToast'), toastT = null;
@@ -226,14 +226,31 @@ window.GlowGame = (function () {
     }
 
     /* ----- 자리 고르기 (조각 땅따먹기와 같은 방식) ----- */
+    /* 함께하기(2026-11-28, js/netplay.js) — 다른 기기 사람과 같은 판 */
+    var np = PG_NETPLAY(ctx, {
+      game: 'glow', title: '여섯 빛 모으기', startText: '시작하기', el: body, box: host.firstChild, toast: toast,
+      face: function (p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="pgn-bot">🤖</span>'; },
+      newGame: function (seats) { return newGame(seats); }, cur: function (g) { return g.turn; }, turnKey: function (g) { return (g.moves || 0) + ':' + g.turn; },
+      state: function () { return G; },
+      onGame: function (g, fresh) {
+        clearTimers();
+        var ov = body.querySelector('.ix-over'); if (ov) ov.parentNode.removeChild(ov);
+        if (fresh || !G) startGame(g, true); else { G = g; sel = null; A = B = null; flip = false; cpuShow = null; }
+        if (G.over) return finish(true);
+        if (!fresh) beginTurn();
+      },
+      onLobby: function () { clearTimers(); G = null; },
+      onExit: function () { showSetup(); }
+    });
     function seatOptions() {
       var list = [], ppl = ctx.people();
       for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
+      np.options().forEach(function (o) { list.push(o); });
       list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy });
       list.push({ kind: 'cpu', lv: 'normal', name: CPU.normal });
       return list;
     }
-    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.lv === b.lv); }
+    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.kind === 'r' ? a.uid === b.uid : a.lv === b.lv); }
     function freshSeats(n, old) {
       var opts = seatOptions(), out = [], me = null, i;
       for (i = 0; i < opts.length; i++) if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i];
@@ -246,7 +263,7 @@ window.GlowGame = (function () {
     }
     var draft = setup && setup.seats ? freshSeats(setup.seats.length, setup.seats) : freshSeats(2);
     var pickOpen = null, focusSeat = null; /* 목록이 열린 자리, 목록을 닫은 뒤 초점을 돌려줄 자리 */
-    function face(p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="ix-bot">' + (p.lv === 'easy' ? '🙂' : '🤖') + '</span>'; }
+    function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="ix-bot">' + (p.lv === 'easy' ? '🙂' : '🤖') + '</span>'; }
 
     function showSetup() {
       clearTimers(); G = null;
@@ -270,9 +287,9 @@ window.GlowGame = (function () {
           h += '<div class="ix-pick" role="listbox">';
           for (var j = 0; j < opts.length; j++) {
             var cur = sameSeat(opts[j], draft[i]), other = -1;
-            if (opts[j].kind === 'p') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
+            if (opts[j].kind !== 'cpu') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
             h += '<button class="ix-pick-o' + (cur ? ' on' : '') + '" type="button" role="option" aria-selected="' + cur + '" data-sp="' + i + ',' + j + '">' + /* data-pick 은 공통 틀(누가 할까요?)이 쓰는 이름이라 피함 */
-              face(opts[j]) + '<span>' + esc(opts[j].name) + '</span>' +
+              face(opts[j]) + '<span>' + esc(opts[j].name) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' +
               (cur ? '<i>✓</i>' : other >= 0 ? '<i>' + (other + 1) + '번 자리와 바꿈</i>' : '') + '</button>';
           }
           h += '</div>';
@@ -281,7 +298,9 @@ window.GlowGame = (function () {
       }
       h += '</div><div class="ix-go-row">' +
         (saved && saved.seats ? '<button class="ix-btn" type="button" data-act="resume">하던 판 이어 하기</button>' : '') +
-        '<button class="ix-btn go" type="button" data-act="start">시작하기</button></div></div>';
+        np.rejoinBtn('ix-btn') +
+        '<button class="ix-btn go" type="button" data-act="start">' + (np.hasRemote(draft) ? '초대하고 대기실로 ▶' : '시작하기') + '</button></div>' +
+        (np.hasRemote(draft) ? '<p class="pgn-note">접속 중인 사람을 고르면 그 사람 화면에 초대가 가요. 모두 들어오면 시작해요.</p>' : '') + '</div>';
       body.className = 'ix-body at-setup';
       body.innerHTML = h;
       var b = pickOpen != null ? body.querySelector('.ix-pick-o.on') || body.querySelector('.ix-pick-o') : focusSeat != null ? body.querySelector('[data-seat="' + focusSeat + '"]') : body.querySelector('.ix-btn.go');
@@ -290,12 +309,12 @@ window.GlowGame = (function () {
     }
 
     /* ----- 놀이 화면 ----- */
-    function startGame(g) {
+    function startGame(g, fromNet) {
       G = g; sel = null; A = B = null; flip = false; kc = null; cpuShow = null;
       body.className = 'ix-body at-game';
       body.innerHTML = '<div class="ix-left" id="ixLeft"><svg class="ix-board" id="ixBoard" tabindex="0" aria-label="놀이판"></svg></div><div class="ix-side" id="ixSide"></div>';
       fit();
-      saveGame();
+      if (!fromNet) saveGame();
       beginTurn();
     }
     function bounds() {
@@ -312,7 +331,7 @@ window.GlowGame = (function () {
       svg.setAttribute('height', Math.floor(bb.h * k));
     }
     function seat() { return G.seats[G.turn]; }
-    function humanTurn() { return G && !G.over && seat().kind === 'p' && !G.ask; }
+    function humanTurn() { return G && !G.over && seat().kind === 'p' && np.mine(seat()) && !G.ask; }
     function tileNow() {
       if (sel == null || !G.hands[G.turn][sel]) return null;
       var t = G.hands[G.turn][sel];
@@ -382,13 +401,13 @@ window.GlowGame = (function () {
       h += '</div>';
       if (G.over) {
         side.innerHTML = h + '<div class="ix-turn done">끝났어요</div><div class="ix-go-row"><button class="ix-btn" type="button" data-act="setup">처음 화면</button>' +
-          '<button class="ix-btn go" type="button" data-act="again">한 판 더</button></div>';
+          (!np.active() || np.host() ? '<button class="ix-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div>';
         return;
       }
       var low = lowOf(G.sc[G.turn]);
       h += '<div class="ix-turn" style="background:' + SEATC[G.turn] + '">' + esc(s.name) + (s.kind === 'cpu' ? ' 생각 중…' : ' 차례') +
         (G.extra ? ' <small>(한 번 더!)</small>' : '') + '</div>';
-      if (s.kind === 'p') {
+      if ((s.kind === 'p' && np.mine(s))) {
         if (G.ask) {
           h += '<div class="ix-ask"><p>손에 가장 약한 빛 ' + low.map(function (c) { return symIcon(c) + COL[c].name; }).join(' · ') +
             ' 타일이 없어요.<br>타일 6장을 <b>모두 새로 바꿀까요?</b></p><div class="ix-go-row"><button class="ix-btn" type="button" data-act="keep">그대로</button>' +
@@ -403,7 +422,7 @@ window.GlowGame = (function () {
       }
       /* 손 타일: 지금 차례 사람 것만 보임(컴퓨터 차례엔 장 수만) */
       var hand = G.hands[G.turn];
-      if (s.kind === 'p') {
+      if ((s.kind === 'p' && np.mine(s))) {
         h += '<div class="ix-tray">';
         for (i = 0; i < hand.length; i++) {
           var hasLow = low.length < 6 && (low.indexOf(hand[i][0]) >= 0 || low.indexOf(hand[i][1]) >= 0);
@@ -420,7 +439,8 @@ window.GlowGame = (function () {
         h += '<div class="ix-say">손 타일 ' + hand.length + '장</div>';
       }
       h += '<div class="ix-sys"><span class="ix-bag">주머니 ' + G.bag.length + '장</span><label class="ix-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> 점수 · 놓을 곳 보기</label>' +
-        '<button class="ix-btn small" type="button" data-act="setup">처음 화면</button></div>';
+        '<button class="ix-btn small" type="button" data-act="setup">' + (np.active() ? '판에서 나가기' : '처음 화면') + '</button></div>' +
+        (np.active() && !G.over && !np.mine(seat()) ? '<p class="pgn-wait">' + np.waitText(G) + '</p>' : '') + np.tag();
       side.innerHTML = h;
     }
     function draw() { drawBoard(); drawSide(); }
@@ -493,25 +513,26 @@ window.GlowGame = (function () {
     function beginTurn() {
       if (!G || G.over) return;
       var s = G.turn, p = G.seats[s];
-      if (G.ask) { if (p.kind === 'cpu') { swapHand(G, s); return endTurn(); } return draw(); }
+      if (G.ask) { if (p.kind === 'cpu' && np.mine(p)) { swapHand(G, s); return endTurn(); } return draw(); }
       if (!G.hands[s].length || !pairs(G, s).length) return finish();
       sel = 0; A = B = null; flip = false; cpuShow = null;
       draw();
-      if (p.kind === 'cpu') later(function () {
+      if (p.kind === 'cpu' && np.mine(p)) later(function () {
         var m = cpuPick(G, s, p.lv);
         if (!m) return finish();
         cpuShow = m; draw();
         later(function () { commit(m.ti, m.a, m.b, m.ca, m.cb); }, 900);
       }, 600);
     }
-    function finish() {
+    function finish(remote) {
       G.over = true; sel = null; A = B = null; cpuShow = null; G.extra = 0; G.ask = false;
       var rank = [], i, hasHuman = false;
-      for (i = 0; i < G.seats.length; i++) { rank.push(i); if (G.seats[i].kind === 'p') hasHuman = true; }
+      for (i = 0; i < G.seats.length; i++) { rank.push(i); if (G.seats[i].kind === 'p' && np.mine(G.seats[i])) hasHuman = true; }
       rank.sort(function (x, y) { return x === G.win18 ? -1 : y === G.win18 ? 1 : cmp(G.sc[x], G.sc[y]); });
       var star = false;
-      if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
-      ctx.save('glow_game', null);
+      if (np.active()) { if (!remote && np.mine(G.seats[G.turn])) saveGame(); if (hasHuman && np.starOnce(G)) { ctx.addStars('play', 1); star = true; } }
+      else if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
+      if (!np.active()) ctx.save('glow_game', null);
       draw();
       var winners = [rank[0]];
       if (G.win18 < 0) for (i = 1; i < rank.length; i++) if (cmp(G.sc[rank[i]], G.sc[rank[0]]) === 0) winners.push(rank[i]);
@@ -524,7 +545,7 @@ window.GlowGame = (function () {
       }
       h += '</ol>' + (star ? '<p class="ix-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
         '<div class="ix-go-row"><button class="ix-btn" type="button" data-act="look">판 보기</button><button class="ix-btn" type="button" data-act="setup">처음 화면</button>' +
-        '<button class="ix-btn go" type="button" data-act="again">한 판 더</button></div></div></div>';
+        (!np.active() || np.host() ? '<button class="ix-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div></div></div>';
       var ov = document.createElement('div'); ov.innerHTML = h;
       body.appendChild(ov.firstChild);
       var gbtn = body.querySelector('.ix-over .go'); if (gbtn) gbtn.focus();
@@ -549,10 +570,12 @@ window.GlowGame = (function () {
       if (d.sp) {
         var pk = d.sp.split(','), pi = +pk[0], opt = seatOptions()[+pk[1]];
         /* 같은 식구가 다른 자리에 있으면 두 자리를 맞바꿈 */
-        if (opt.kind === 'p') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
+        if (opt.kind !== 'cpu') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
         draft[pi] = opt; pickOpen = null; focusSeat = pi;
         return showSetup();
       }
+      if (d.act === 'again' && np.active()) { if (np.host()) np.again(); return; }
+      if (d.act === 'start' && np.hasRemote(draft)) return np.start(draft);
       if (d.act === 'start' || d.act === 'again') {
         if (d.act === 'start') ctx.save('glow_setup', { seats: draft });
         var seats = d.act === 'again' && G ? G.seats : draft;
@@ -560,14 +583,15 @@ window.GlowGame = (function () {
       }
       if (d.act === 'resume') { var sv = ctx.load('glow_game', null); if (sv) startGame(sv); return; }
       if (d.act === 'setup') {
+        if (np.active()) { np.leave(G); return; }
         if (G && !G.over && G.moves > 0 && !confirm('지금 판은 저장해 두고 처음 화면으로 갈까요?')) return;
         return showSetup();
       }
       if (d.act === 'look') { var ov = body.querySelector('.ix-over'); if (ov) ov.parentNode.removeChild(ov); return; }
       if (d.act === 'help') return;
       if (!G || G.over || seat().kind !== 'p') return;
-      if (d.act === 'swap' && G.ask) { swapHand(G, G.turn); toast('새 타일 6장!'); return endTurn(); }
-      if (d.act === 'keep' && G.ask) return endTurn();
+      if (d.act === 'swap' && G.ask && np.mine(seat())) { swapHand(G, G.turn); toast('새 타일 6장!'); return endTurn(); }
+      if (d.act === 'keep' && G.ask && np.mine(seat())) return endTurn();
       if (G.ask) return;
       if (d.pc != null) {
         var pi = +d.pc;
@@ -606,10 +630,13 @@ window.GlowGame = (function () {
     if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(host); }
     else on(window, 'resize', fit);
 
-    showSetup();
+    var meOpt = null; seatOptions().forEach(function (o) { if (o.kind === 'p' && o.id === ctx.me) meOpt = o; });
+    if (!np.boot(meOpt || seatOptions()[0])) showSetup();
     return function () {
+      var wasNet = np.active();
+      np.destroy();
       clearTimers(); if (toastT) clearTimeout(toastT);
-      if (G && !G.over) saveGame();
+      if (G && !G.over && !wasNet) saveGame();
       for (var i = 0; i < offs.length; i++) offs[i]();
       if (ro) ro.disconnect();
       host.innerHTML = '';

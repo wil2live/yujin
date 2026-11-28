@@ -60,9 +60,9 @@
       id: 'play', name: '놀이방', hint: '끝까지 하면 놀이 별을 받아요',
       items: [
         { id: 'chess', name: '체스', sub: '2명 · 컴퓨터와도', mark: MARK.chess, mount: function (host, ctx) { return window.ChessGame.mount(host, ctx); } },
-        { id: 'janggi', name: '장기', mark: MARK.janggi },
-        { id: 'baduk', name: '바둑', mark: MARK.baduk },
-        { id: 'omok', name: '오목', mark: MARK.omok },
+        { id: 'janggi', name: '장기', sub: '2명 · 컴퓨터와도', mark: MARK.janggi, mount: function (host, ctx) { return window.JanggiGame.mount(host, ctx); } },
+        { id: 'baduk', name: '바둑', sub: '9 · 13 · 19줄 · 따먹기', mark: MARK.baduk, mount: function (host, ctx) { return window.BadukGame.mount(host, ctx); } },
+        { id: 'omok', name: '오목', sub: '2명 · 컴퓨터와도', mark: MARK.omok, mount: function (host, ctx) { return window.OmokGame.mount(host, ctx); } },
         { id: 'hanyang', name: '한양 거상', orig: '스플렌더', sub: '2~4명 · 컴퓨터와도', mark: MARK.hanyang, mount: function (host, ctx) { return window.HanyangGame.mount(host, ctx); } },
         { id: 'marble', name: '브루마블', mark: MARK.marble },
         { id: 'blokus', name: '조각 땅따먹기', orig: '블로커스', sub: '2~4명 · 컴퓨터와도', mark: MARK.blokus, mount: function (host, ctx) { return window.PiecesGame.mount(host, ctx); } },

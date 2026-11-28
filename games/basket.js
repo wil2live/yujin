@@ -215,7 +215,7 @@ window.BasketGame = (function () {
     function later(fn, ms) { var t = setTimeout(function () { timers.splice(timers.indexOf(t), 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
     function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
-    function saveGame() { ctx.save('basket_game', G && !G.over ? G : null); }
+    function saveGame() { if (np.active()) { if (np.playing()) np.push(G); return; } ctx.save('basket_game', G && !G.over ? G : null); }
 
     host.innerHTML = '<div class="fbk board"><div class="fbk-body" id="fbBody"></div><div class="fbk-toast" id="fbToast" hidden></div></div>';
     var body = host.querySelector('#fbBody'), toastEl = host.querySelector('#fbToast'), toastT = null;
@@ -226,14 +226,31 @@ window.BasketGame = (function () {
     }
 
     /* ----- 자리 고르기 (다른 놀이와 같은 방식) ----- */
+    /* 함께하기(2026-11-28, js/netplay.js) — 다른 기기 사람과 같은 판 */
+    var np = PG_NETPLAY(ctx, {
+      game: 'basket', title: '열매 바구니', startText: '시작하기', el: body, box: host.firstChild, toast: toast,
+      face: function (p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="pgn-bot">🤖</span>'; },
+      newGame: function (seats) { return newGame(seats); }, cur: function (g) { return g.turn; }, turnKey: function (g) { return (g.moves || 0) + ':' + g.turn; },
+      state: function () { return G; },
+      onGame: function (g, fresh) {
+        clearTimers();
+        var ov = body.querySelector('.fbk-over'); if (ov) ov.parentNode.removeChild(ov);
+        if (fresh || !G) startGame(g, true); else { G = g; selB = -1; cpuB = -1; }
+        if (G.over) return finish(true);
+        if (!fresh) beginTurn();
+      },
+      onLobby: function () { clearTimers(); G = null; },
+      onExit: function () { showSetup(); }
+    });
     function seatOptions() {
       var list = [], ppl = ctx.people();
       for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
+      np.options().forEach(function (o) { list.push(o); });
       list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy });
       list.push({ kind: 'cpu', lv: 'normal', name: CPU.normal });
       return list;
     }
-    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.lv === b.lv); }
+    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.kind === 'r' ? a.uid === b.uid : a.lv === b.lv); }
     function freshSeats(n, old) {
       var opts = seatOptions(), out = [], me = null, i;
       for (i = 0; i < opts.length; i++) if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i];
@@ -246,7 +263,7 @@ window.BasketGame = (function () {
     }
     var draft = setup && setup.seats ? freshSeats(setup.seats.length, setup.seats) : freshSeats(3);
     var pickOpen = null, focusSeat = null;
-    function face(p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="fbk-bot">' + (p.lv === 'easy' ? '🙂' : '🤖') + '</span>'; }
+    function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="fbk-bot">' + (p.lv === 'easy' ? '🙂' : '🤖') + '</span>'; }
 
     function showSetup() {
       clearTimers(); G = null;
@@ -270,9 +287,9 @@ window.BasketGame = (function () {
           h += '<div class="fbk-pick" role="listbox">';
           for (var j = 0; j < opts.length; j++) {
             var cur = sameSeat(opts[j], draft[i]), other = -1;
-            if (opts[j].kind === 'p') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
+            if (opts[j].kind !== 'cpu') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
             h += '<button class="fbk-pick-o' + (cur ? ' on' : '') + '" type="button" role="option" aria-selected="' + cur + '" data-sp="' + i + ',' + j + '">' + /* data-pick 은 공통 틀이 쓰는 이름이라 피함 */
-              face(opts[j]) + '<span>' + esc(opts[j].name) + '</span>' +
+              face(opts[j]) + '<span>' + esc(opts[j].name) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' +
               (cur ? '<i>✓</i>' : other >= 0 ? '<i>' + (other + 1) + '번 자리와 바꿈</i>' : '') + '</button>';
           }
           h += '</div>';
@@ -281,7 +298,9 @@ window.BasketGame = (function () {
       }
       h += '</div><div class="fbk-go-row">' +
         (saved && saved.seats ? '<button class="fbk-btn" type="button" data-act="resume">하던 판 이어 하기</button>' : '') +
-        '<button class="fbk-btn go" type="button" data-act="start">시작하기</button></div></div>';
+        np.rejoinBtn('fbk-btn') +
+        '<button class="fbk-btn go" type="button" data-act="start">' + (np.hasRemote(draft) ? '초대하고 대기실로 ▶' : '시작하기') + '</button></div>' +
+        (np.hasRemote(draft) ? '<p class="pgn-note">접속 중인 사람을 고르면 그 사람 화면에 초대가 가요. 모두 들어오면 시작해요.</p>' : '') + '</div>';
       body.className = 'fbk-body at-setup';
       body.innerHTML = h;
       var b = pickOpen != null ? body.querySelector('.fbk-pick-o.on') || body.querySelector('.fbk-pick-o') : focusSeat != null ? body.querySelector('[data-seat="' + focusSeat + '"]') : body.querySelector('.fbk-btn.go');
@@ -290,15 +309,15 @@ window.BasketGame = (function () {
     }
 
     /* ----- 놀이 화면 ----- */
-    function startGame(g) {
+    function startGame(g, fromNet) {
       G = g; selB = -1; cpuB = -1;
       body.className = 'fbk-body at-game';
       body.innerHTML = '<div class="fbk-left" id="fbLeft"></div><div class="fbk-side" id="fbSide"></div>';
-      saveGame();
+      if (!fromNet) saveGame();
       beginTurn();
     }
     function seat() { return G.seats[G.turn]; }
-    function humanTurn() { return G && !G.over && seat().kind === 'p'; }
+    function humanTurn() { return G && !G.over && seat().kind === 'p' && np.mine(seat()); }
     function gainTag(g) { return '<em class="fbk-gain ' + (g > 0 ? 'up' : g < 0 ? 'down' : 'zero') + '">' + (g > 0 ? '+' + g : g) + '점</em>'; }
     function drawLeft() {
       var left = body.querySelector('#fbLeft'), me = humanTurn(), i, j;
@@ -348,11 +367,11 @@ window.BasketGame = (function () {
       h += '</div>';
       if (G.over) {
         side.innerHTML = h + '<div class="fbk-turn done">끝났어요</div><div class="fbk-go-row"><button class="fbk-btn" type="button" data-act="setup">처음 화면</button>' +
-          '<button class="fbk-btn go" type="button" data-act="again">한 판 더</button></div>';
+          (!np.active() || np.host() ? '<button class="fbk-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div>';
         return;
       }
       h += '<div class="fbk-turn" style="background:' + SEATC[G.turn] + '">' + esc(s.name) + (s.kind === 'cpu' ? ' 생각 중…' : ' 차례') + '</div>';
-      if (s.kind === 'p') {
+      if ((s.kind === 'p' && np.mine(s))) {
         h += '<div class="fbk-say">' + sayText() + '</div>';
         if (G.drawn == null) {
           h += '<div class="fbk-ctl"><button class="fbk-btn" type="button" data-act="draw"' + (canDraw(G) ? '' : ' disabled') + '>🃏 열매 뒤집기</button>' +
@@ -360,7 +379,8 @@ window.BasketGame = (function () {
         }
       }
       h += '<div class="fbk-sys"><label class="fbk-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> 점수 미리 보기</label>' +
-        '<button class="fbk-btn small" type="button" data-act="setup">처음 화면</button></div>';
+        '<button class="fbk-btn small" type="button" data-act="setup">' + (np.active() ? '판에서 나가기' : '처음 화면') + '</button></div>' +
+        (np.active() && !G.over && !np.mine(seat()) ? '<p class="pgn-wait">' + np.waitText(G) + '</p>' : '') + np.tag();
       side.innerHTML = h;
     }
     function sayText() {
@@ -395,6 +415,7 @@ window.BasketGame = (function () {
       var s = G.turn, p = G.seats[s];
       selB = -1; cpuB = -1;
       focusKeep(draw);
+      if (!np.mine(p)) return;
       if (p.kind === 'p') {
         if (G.drawn == null && !canDraw(G)) { var any = false; for (var b = 0; b < G.baskets.length; b++) if (canTake(G, b)) any = true; if (!any) return finish(); }
         var f = body.querySelector(G.drawn != null ? '.fbk-bk.can' : '[data-act="draw"]:not([disabled])') || body.querySelector('.fbk-bk.can');
@@ -433,14 +454,15 @@ window.BasketGame = (function () {
       if (help) toast((b + 1) + '번 바구니! ' + (g > 0 ? '+' + g : g) + '점');
       after(takeBasket(G, b));
     }
-    function finish() {
+    function finish(remote) {
       G.over = true; selB = -1; cpuB = -1; G.drawn = null;
       var rank = [], i, hasHuman = false, sc = [];
-      for (i = 0; i < G.seats.length; i++) { rank.push(i); sc.push(scoreOf(G.have[i], G.nc)); if (G.seats[i].kind === 'p') hasHuman = true; }
+      for (i = 0; i < G.seats.length; i++) { rank.push(i); sc.push(scoreOf(G.have[i], G.nc)); if (G.seats[i].kind === 'p' && np.mine(G.seats[i])) hasHuman = true; }
       rank.sort(function (x, y) { return sc[y].total - sc[x].total || G.have[y].p - G.have[x].p; });
       var star = false;
-      if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
-      ctx.save('basket_game', null);
+      if (np.active()) { if (!remote && np.mine(G.seats[G.turn])) saveGame(); if (hasHuman && np.starOnce(G)) { ctx.addStars('play', 1); star = true; } }
+      else if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
+      if (!np.active()) ctx.save('basket_game', null);
       draw();
       var winners = [rank[0]];
       for (i = 1; i < rank.length; i++) if (sc[rank[i]].total === sc[rank[0]].total && G.have[rank[i]].p === G.have[rank[0]].p) winners.push(rank[i]);
@@ -454,7 +476,7 @@ window.BasketGame = (function () {
       }
       h += '</ol>' + (star ? '<p class="fbk-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
         '<div class="fbk-go-row"><button class="fbk-btn" type="button" data-act="look">판 보기</button><button class="fbk-btn" type="button" data-act="setup">처음 화면</button>' +
-        '<button class="fbk-btn go" type="button" data-act="again">한 판 더</button></div></div></div>';
+        (!np.active() || np.host() ? '<button class="fbk-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div></div></div>';
       var ov = document.createElement('div'); ov.innerHTML = h;
       body.appendChild(ov.firstChild);
       var gbtn = body.querySelector('.fbk-over .go'); if (gbtn) gbtn.focus();
@@ -477,10 +499,12 @@ window.BasketGame = (function () {
       }
       if (d.sp) {
         var pk = d.sp.split(','), pi = +pk[0], opt = seatOptions()[+pk[1]];
-        if (opt.kind === 'p') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
+        if (opt.kind !== 'cpu') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
         draft[pi] = opt; pickOpen = null; focusSeat = pi;
         return showSetup();
       }
+      if (d.act === 'again' && np.active()) { if (np.host()) np.again(); return; }
+      if (d.act === 'start' && np.hasRemote(draft)) return np.start(draft);
       if (d.act === 'start' || d.act === 'again') {
         if (d.act === 'start') ctx.save('basket_setup', { seats: draft });
         var seats = d.act === 'again' && G ? G.seats : draft;
@@ -488,6 +512,7 @@ window.BasketGame = (function () {
       }
       if (d.act === 'resume') { var sv = ctx.load('basket_game', null); if (sv) startGame(sv); return; }
       if (d.act === 'setup') {
+        if (np.active()) { np.leave(G); return; }
         if (G && !G.over && G.moves > 0 && !confirm('지금 판은 저장해 두고 처음 화면으로 갈까요?')) return;
         return showSetup();
       }
@@ -521,10 +546,13 @@ window.BasketGame = (function () {
       }
     });
 
-    showSetup();
+    var meOpt = null; seatOptions().forEach(function (o) { if (o.kind === 'p' && o.id === ctx.me) meOpt = o; });
+    if (!np.boot(meOpt || seatOptions()[0])) showSetup();
     return function () {
+      var wasNet = np.active();
+      np.destroy();
       clearTimers(); if (toastT) clearTimeout(toastT);
-      if (G && !G.over) saveGame();
+      if (G && !G.over && !wasNet) saveGame();
       for (var i = 0; i < offs.length; i++) offs[i]();
       host.innerHTML = '';
     };

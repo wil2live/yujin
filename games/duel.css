@@ -1,0 +1,159 @@
+/* 두 사람 판놀이 공통(오목 · 바둑 · 장기, duel.js). 체스 화면을 바탕으로 함. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.du{--du-ink:#3a2a1e;--du-paper:#f7efe1;--du-wood:#6b4528;
+  position:relative;height:100%;background:var(--du-paper);color:var(--du-ink);border-radius:12px;box-shadow:inset 0 0 0 3px #3a80d6,inset 0 0 0 6px #f1c232,inset 0 0 0 8px #e5483d;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.du-body{height:100%;min-height:0}
+.cs button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.cs button:focus-visible,.du-board:focus-visible{outline:4px solid #f1c232;outline-offset:2px}
+.du-btn{border:2px solid var(--du-ink);background:#fffdf6;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.du-btn.go{background:#b0582a;border-color:#b0582a;color:#fff!important}
+.du-btn.small{font-size:.9em;padding:.3em .7em}
+.du-btn[disabled]{opacity:.4;cursor:default}
+.du-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.3em;line-height:1;flex:none}
+.du-ic{width:1.6em;height:1.6em;display:inline-block;vertical-align:-.35em;flex:none}
+.du-ic.side{width:1.4em;height:1.4em;margin-right:.1em}
+.du-ic.cap{width:1.25em;height:1.25em;margin-right:-.3em}
+
+/* 처음 화면 */
+.du-body.at-setup{overflow:auto}
+.du-setup{max-width:38em;margin:0 auto;display:flex;flex-direction:column;gap:.85em;padding:.4em 0 1em}
+.du-setup h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.3em;line-height:1.1;color:var(--du-wood)}
+.du-lineup{display:flex;flex-wrap:wrap;gap:.4em}
+.du-lineup span{display:flex;align-items:center;gap:.2em;background:#fff;border-radius:999px;padding:.15em .75em .15em .35em;font-family:"Jua","Malgun Gothic",sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.du-lineup .du-ic{width:1.9em;height:1.9em}
+.du-rules{margin:0;padding-left:1.4em;line-height:1.55}
+.du-rules b{color:#b0582a;font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.du-seats{display:flex;flex-direction:column;gap:.55em}
+.du-seat{display:flex;align-items:flex-start;gap:.5em}
+.du-col{display:flex;align-items:center;gap:.2em;width:6.2em;flex:none;margin-top:.35em;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.du-col .du-ic{width:1.8em;height:1.8em}
+.du-col em{font-style:normal;display:flex;flex-direction:column;line-height:1.1}
+.du-col small{font-size:.65em;color:#8a6a50}
+.du-seat-w{flex:1;min-width:0;display:flex;flex-direction:column}
+.du-seat-b{display:flex;align-items:center;gap:.1em;border:2px solid #c9b9a3;background:#fff;border-radius:12px;padding:.45em .7em;font-size:1.1em;text-align:left}
+.du-seat-b span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.du-seat-b i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#8a6a50;flex:none}
+.du-seat.open .du-seat-b{border-color:#b0582a;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.du-who{border:2px solid #b0582a;border-top:0;border-radius:0 0 12px 12px;background:#fff;padding:.25em;display:flex;flex-direction:column;gap:.15em;max-height:16em;overflow-y:auto;box-shadow:0 6px 14px rgba(60,35,20,.15)}
+.du-who-o{display:flex;align-items:center;gap:.1em;border:0;background:transparent;border-radius:8px;padding:.45em .6em;font-size:1.05em;text-align:left;cursor:pointer}
+.du-who-o:hover,.du-who-o:focus-visible{background:#fbf0e3;outline:none}
+.du-who-o.on{background:#f6e2cc;font-weight:700}
+.du-who-o span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.du-who-o i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#8a6a50;flex:none}
+.du-who-o.on i{color:#b0582a}
+.du-seat-b .du-bot,.du-who-o .du-bot,.du-pl-h .du-bot,.du-winp .du-bot{flex:none}
+.du-go-row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap}
+.du-sp{flex:1}
+.du-setup .du-go-row .du-btn{font-size:1.2em;padding:.55em 1.2em}
+
+/* 놀이 화면 */
+.du-body.at-game{display:flex;gap:14px}
+.du-left{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.du-board{display:block}
+.du-frame{fill:var(--du-wood)}
+.du-l{fill:#f3dfbf}
+.du-d{fill:#b98457}
+.du-sq{cursor:pointer}
+.du-last{fill:#f6e05e;opacity:.45}
+.du-sel{fill:#7ec46a;opacity:.6}
+.du-chk{fill:#ff4d40;opacity:.55}
+.du-dot{fill:#2f6f3a;opacity:.55;pointer-events:none}
+.du-cap{fill:none;stroke:#2f6f3a;stroke-width:4;opacity:.65;pointer-events:none}
+.du-cur{fill:none;stroke:#1f6fd6;stroke-width:4;rx:5}
+.du-co{fill:#8a6a50;font-size:13px;text-anchor:middle;font-family:"Jua","Malgun Gothic",sans-serif}
+
+.du-side{width:clamp(16em,34%,24em);display:flex;flex-direction:column;gap:.55em;min-height:0;overflow:auto}
+.du-side > *{flex:none}
+.du-players{display:flex;flex-direction:column;gap:.3em}
+.du-pl{padding:.35em .5em;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.55)}
+.du-pl.now{border-color:var(--du-ink);background:#fff}
+.du-pl-h{display:flex;align-items:center;gap:.2em;margin-bottom:.2em}
+.du-pl-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.du-pl-t{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.8em;background:var(--du-ink);color:#fff;border-radius:6px;padding:.05em .4em;flex:none}
+.du-caps{display:flex;align-items:center;flex-wrap:wrap;min-height:1.4em;padding-left:.2em}
+.du-caps b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;margin-left:.6em;color:#2f6f3a}
+.du-caps small{color:#8a6a50;font-size:.85em}
+.du-turn{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.3em;line-height:1.2;padding:.3em .6em;border-radius:10px;border:2px solid var(--du-ink)}
+.du-turn small{font-size:.7em;margin-left:.4em;opacity:.75}
+.du-turn.w{background:#fffaf0;color:var(--du-ink)}
+.du-turn.b{background:#3d3533;color:#fff6e6}
+.du-turn.chk{border-color:#e5483d;box-shadow:0 0 0 2px #e5483d}
+.du-turn.done{background:var(--du-ink);color:#fff}
+.du-say{font-size:.95em;color:#5a4636;min-height:2.6em;line-height:1.4}
+.du-say b{color:#b0582a;font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.du-ctl{display:flex;flex-wrap:wrap;gap:.4em}
+.du-ctl .du-btn{flex:1 1 auto}
+.du-sys{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap;padding-top:.3em}
+.du-help{display:flex;align-items:center;gap:.35em;font-size:.9em;cursor:pointer}
+.du-help input{width:1.2em;height:1.2em}
+
+.du-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--du-ink);color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;padding:.45em 1em;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.du-toast[hidden]{display:none}
+.du-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(30,18,10,.5);padding:16px;box-sizing:border-box}
+.du-over-b{background:#fffdf6;border-radius:16px;padding:1.1em 1.3em;width:min(100%,27em);display:flex;flex-direction:column;gap:.6em;max-height:100%;overflow:auto;box-sizing:border-box}
+.du-over h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2em;color:#b0582a;text-align:center}
+.du-why{margin:0;text-align:center;color:#6b5646;font-size:.95em}
+.du-winp{display:flex;align-items:center;justify-content:center;gap:.3em;font-size:1.6em}
+.du-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif}
+.du-star .pg-star{margin-left:0}
+.du-promo{display:flex;gap:.4em;justify-content:center;flex-wrap:wrap}
+.du-pr{display:flex;flex-direction:column;align-items:center;gap:.1em;border:2px solid #c9b9a3;background:#fff;border-radius:12px;padding:.3em .5em;font-size:1.05em;min-width:4.2em}
+.du-pr:hover{border-color:#b0582a}
+.du-pr .du-ic{width:2.6em;height:2.6em}
+
+/* 세운 화면 · 좁은 화면: 판 위, 옆 칸 아래 */
+@media (max-aspect-ratio:1/1){
+  .du{padding:10px}
+  .du-body.at-game{flex-direction:column;gap:8px}
+  .du-left{flex:1 1 58%}
+  .du-side{width:auto;flex:1 1 42%}
+  .du-players{flex-direction:row;flex-wrap:wrap}
+  .du-pl{flex:1 1 40%;min-width:0}
+  .du-col{width:5.4em}
+}
+
+/* 공통 틀 덧붙임 */
+.du-row{display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.du-lbl{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;min-width:4.6em}
+.du-opt{border:2px solid #c9b9a3;background:#fff;border-radius:999px;padding:.3em .9em;font-size:1em}
+.du-opt.on{border-color:#b0582a;background:#b0582a;color:#fff!important}
+.du-q{cursor:pointer}
+.du-pl-m{display:flex;align-items:center;flex-wrap:wrap;gap:.15em;min-height:1.3em;padding-left:.2em;font-size:.95em}
+.du-pl-m small{color:#8a6a50}
+.du-pl-m b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;color:#2f6f3a}
+.du-turn.s0{background:#3d3533;color:#fff6e6}
+.du-turn.s1{background:#fffaf0;color:var(--du-ink)}
+.du-turn.warn{border-color:#e5483d;box-shadow:0 0 0 2px #e5483d}
+.du-cur{fill:none;stroke:#1f6fd6;stroke-width:4}
+.du-dot{fill:#2f6f3a;opacity:.6;pointer-events:none}
+.du-capring{fill:none;stroke:#2f6f3a;stroke-width:4;opacity:.7;pointer-events:none}
+.du-hint{fill:none;stroke-width:4;pointer-events:none}
+.du-hint.ok{stroke:#2f9a3a}
+.du-hint.no{stroke:#e5483d;stroke-dasharray:5 4}
+.du-lastdot{fill:#e5483d;pointer-events:none}
+.du-think{fill:#f1c232;opacity:.55;pointer-events:none}
+.du-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.3em;line-height:1;flex:none}
+/* 오목 · 바둑 판 */
+.om-wood{fill:#e2b46a;stroke:#8a5a2b;stroke-width:3}
+.om-ln{stroke:#5a3b1c;stroke-width:1.4}
+.om-star{fill:#5a3b1c}
+.om-b{fill:#25211d;stroke:#000;stroke-width:1}
+.om-w{fill:#fbf8ef;stroke:#5a5248;stroke-width:1.2}
+.om-wl{stroke:#e5483d;stroke-width:4}
+.bd-atari{fill:none;stroke:#e5483d;stroke-width:3.5;pointer-events:none}
+.bd-took{fill:none;stroke:#e5483d;stroke-width:2.5;stroke-dasharray:3 3;pointer-events:none}
+.bd-ko{fill:none;stroke:#2d4a7a;stroke-width:3;pointer-events:none}
+/* 장기 말 */
+.jg-p{fill:#fbf3df;stroke-width:3}
+.jg-p.s0{stroke:#1f6b3a}
+.jg-p.s1{stroke:#b8322a}
+.jg-t{font-family:"Jua","Malgun Gothic",sans-serif;pointer-events:none}
+.jg-t.s0{fill:#1f6b3a}
+.jg-t.s1{fill:#b8322a}
+.jg-last{fill:#f6e05e;opacity:.55;pointer-events:none}
+.jg-sel{fill:#7ec46a;opacity:.6;pointer-events:none}
+.jg-chk{fill:#ff4d40;opacity:.5;pointer-events:none}
+.jg-cap{display:inline-flex;align-items:center;justify-content:center;width:1.45em;height:1.45em;border-radius:30%;background:#fbf3df;border:2px solid;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.85em}
+.jg-cap.s0{color:#1f6b3a;border-color:#1f6b3a}
+.jg-cap.s1{color:#b8322a;border-color:#b8322a}
+.du-janggi .du-lineup span{padding:.15em .75em;font-size:1.1em}

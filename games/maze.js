@@ -196,7 +196,7 @@ window.MazeGame = (function () {
     function later(fn, ms) { var t = setTimeout(function () { timers.splice(timers.indexOf(t), 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
     function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
-    function saveGame() { ctx.save('maze_game', G && !G.over ? G : null); }
+    function saveGame() { if (np.active()) { if (np.playing()) np.push(G); return; } ctx.save('maze_game', G && !G.over ? G : null); }
 
     host.innerHTML = '<div class="mzg board"><div class="mzg-body" id="mzBody"></div><div class="mzg-toast" id="mzToast" hidden></div></div>';
     var body = host.querySelector('#mzBody'), toastEl = host.querySelector('#mzToast'), toastT = null;
@@ -207,14 +207,31 @@ window.MazeGame = (function () {
     }
 
     /* ----- 자리 고르기 (다른 놀이와 같은 방식) ----- */
+    /* 함께하기(2026-11-28, js/netplay.js) — 다른 기기 사람과 같은 판 */
+    var np = PG_NETPLAY(ctx, {
+      game: 'maze', title: '움직이는 미로', startText: '시작하기', el: body, box: host.firstChild, toast: toast,
+      face: function (p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="pgn-bot">🤖</span>'; },
+      newGame: function (seats) { return newGame(seats); }, cur: function (g) { return g.turn; }, turnKey: function (g) { return (g.moves || 0) + ':' + g.turn; },
+      state: function () { return G; },
+      onGame: function (g, fresh) {
+        clearTimers();
+        var ov = body.querySelector('.mzg-over'); if (ov) ov.parentNode.removeChild(ov);
+        if (fresh || !G) startGame(g, true); else { G = g; cpuP = -1; slideP = -1; }
+        if (G.over) return finish(true);
+        if (!fresh) beginTurn();
+      },
+      onLobby: function () { clearTimers(); G = null; },
+      onExit: function () { showSetup(); }
+    });
     function seatOptions() {
       var list = [], ppl = ctx.people();
       for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
+      np.options().forEach(function (o) { list.push(o); });
       list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy });
       list.push({ kind: 'cpu', lv: 'normal', name: CPU.normal });
       return list;
     }
-    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.lv === b.lv); }
+    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.kind === 'r' ? a.uid === b.uid : a.lv === b.lv); }
     function freshSeats(n, old) {
       var opts = seatOptions(), out = [], me = null, i;
       for (i = 0; i < opts.length; i++) if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i];
@@ -227,7 +244,7 @@ window.MazeGame = (function () {
     }
     var draft = setup && setup.seats ? freshSeats(setup.seats.length, setup.seats) : freshSeats(2);
     var pickOpen = null, focusSeat = null;
-    function face(p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="mzg-bot">' + (p.lv === 'easy' ? '🙂' : '🤖') + '</span>'; }
+    function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="mzg-bot">' + (p.lv === 'easy' ? '🙂' : '🤖') + '</span>'; }
 
     function showSetup() {
       clearTimers(); G = null; cpuP = -1;
@@ -253,9 +270,9 @@ window.MazeGame = (function () {
           h += '<div class="mzg-pick" role="listbox">';
           for (var j = 0; j < opts.length; j++) {
             var cur = sameSeat(opts[j], draft[i]), other = -1;
-            if (opts[j].kind === 'p') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
+            if (opts[j].kind !== 'cpu') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
             h += '<button class="mzg-pick-o' + (cur ? ' on' : '') + '" type="button" role="option" aria-selected="' + cur + '" data-sp="' + i + ',' + j + '">' + /* data-pick 은 공통 틀이 쓰는 이름이라 피함 */
-              face(opts[j]) + '<span>' + esc(opts[j].name) + '</span>' +
+              face(opts[j]) + '<span>' + esc(opts[j].name) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' +
               (cur ? '<i>✓</i>' : other >= 0 ? '<i>' + (other + 1) + '번 자리와 바꿈</i>' : '') + '</button>';
           }
           h += '</div>';
@@ -264,7 +281,9 @@ window.MazeGame = (function () {
       }
       h += '</div><div class="mzg-go-row">' +
         (saved && saved.seats ? '<button class="mzg-btn" type="button" data-act="resume">하던 판 이어 하기</button>' : '') +
-        '<button class="mzg-btn go" type="button" data-act="start">시작하기</button></div></div>';
+        np.rejoinBtn('mzg-btn') +
+        '<button class="mzg-btn go" type="button" data-act="start">' + (np.hasRemote(draft) ? '초대하고 대기실로 ▶' : '시작하기') + '</button></div>' +
+        (np.hasRemote(draft) ? '<p class="pgn-note">접속 중인 사람을 고르면 그 사람 화면에 초대가 가요. 모두 들어오면 시작해요.</p>' : '') + '</div>';
       body.className = 'mzg-body at-setup';
       body.innerHTML = h;
       var b = pickOpen != null ? body.querySelector('.mzg-pick-o.on') || body.querySelector('.mzg-pick-o') : focusSeat != null ? body.querySelector('[data-seat="' + focusSeat + '"]') : body.querySelector('.mzg-btn.go');
@@ -273,17 +292,17 @@ window.MazeGame = (function () {
     }
 
     /* ----- 놀이 화면 ----- */
-    function startGame(g) {
+    function startGame(g, fromNet) {
       G = g; cpuP = -1; slideP = -1;
       body.className = 'mzg-body at-game';
       body.innerHTML = '<div class="mzg-left" id="mzLeft"><div class="mzg-board" id="mzBoard"></div></div><div class="mzg-side" id="mzSide"></div>';
       if (ro) ro.disconnect();
       if (window.ResizeObserver) { ro = new ResizeObserver(function () { if (G) focusKeep(drawBoard); }); ro.observe(body.querySelector('#mzLeft')); }
-      saveGame();
+      if (!fromNet) saveGame();
       beginTurn();
     }
     function seat() { return G.seats[G.turn]; }
-    function humanTurn() { return G && !G.over && seat().kind === 'p'; }
+    function humanTurn() { return G && !G.over && seat().kind === 'p' && np.mine(seat()); }
     function cellSize() {
       var left = body.querySelector('#mzLeft');
       if (!left) return 40;
@@ -351,19 +370,20 @@ window.MazeGame = (function () {
       h += '</div>';
       if (G.over) {
         side.innerHTML = h + '<div class="mzg-turn done">끝났어요</div><div class="mzg-go-row"><button class="mzg-btn" type="button" data-act="setup">처음 화면</button>' +
-          '<button class="mzg-btn go" type="button" data-act="again">한 판 더</button></div>';
+          (!np.active() || np.host() ? '<button class="mzg-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div>';
         return;
       }
       h += '<div class="mzg-turn" style="background:' + SEATC[G.turn] + '">' + esc(s.name) + (s.kind === 'cpu' ? ' 생각 중…' : ' 차례') + '</div>' + goalHTML(G.turn);
       h += '<div class="mzg-spare"><div class="mzg-sp-t">' + tileSVG(G.so) + (G.st >= 0 ? tIcon(G.st, 'tr') : '') + '</div><div class="mzg-sp-r"><small>남은 길 칸</small>';
-      if (s.kind === 'p' && G.phase === 'push') h += '<button class="mzg-btn" type="button" data-act="rot">↻ 돌리기</button>';
+      if ((s.kind === 'p' && np.mine(s)) && G.phase === 'push') h += '<button class="mzg-btn" type="button" data-act="rot">↻ 돌리기</button>';
       h += '</div></div>';
-      if (s.kind === 'p') {
+      if ((s.kind === 'p' && np.mine(s))) {
         h += '<div class="mzg-say">' + sayText() + '</div>';
         if (G.phase === 'move') h += '<div class="mzg-ctl"><button class="mzg-btn go" type="button" data-act="stay">그대로 있기</button></div>';
       }
       h += '<div class="mzg-sys"><label class="mzg-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> 갈 수 있는 길 보기</label>' +
-        '<button class="mzg-btn small" type="button" data-act="setup">처음 화면</button></div>';
+        '<button class="mzg-btn small" type="button" data-act="setup">' + (np.active() ? '판에서 나가기' : '처음 화면') + '</button></div>' +
+        (np.active() && !G.over && !np.mine(seat()) ? '<p class="pgn-wait">' + np.waitText(G) + '</p>' : '') + np.tag();
       side.innerHTML = h;
     }
     function sayText() {
@@ -398,6 +418,7 @@ window.MazeGame = (function () {
       var s = G.turn, p = G.seats[s];
       cpuP = -1;
       focusKeep(draw);
+      if (!np.mine(p)) return;
       if (p.kind === 'p') return focusFor();
       later(function () {
         if (G.phase === 'move') return finishMove(bestCell(G, G, s).to); /* 밀고 나서 멈췄던 판을 이어 할 때 */
@@ -435,14 +456,15 @@ window.MazeGame = (function () {
       if (!canMove(G, c)) { toast('길이 이어져 있지 않아요'); return; }
       finishMove(c);
     }
-    function finish() {
+    function finish(remote) {
       G.over = true; cpuP = -1;
       var rank = [], i, hasHuman = false;
-      for (i = 0; i < G.seats.length; i++) { rank.push(i); if (G.seats[i].kind === 'p') hasHuman = true; }
+      for (i = 0; i < G.seats.length; i++) { rank.push(i); if (G.seats[i].kind === 'p' && np.mine(G.seats[i])) hasHuman = true; }
       rank.sort(function (x, y) { return (y === G.winner) - (x === G.winner) || G.found[y] - G.found[x]; });
       var star = false;
-      if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
-      ctx.save('maze_game', null);
+      if (np.active()) { if (!remote && np.mine(G.seats[G.turn])) saveGame(); if (hasHuman && np.starOnce(G)) { ctx.addStars('play', 1); star = true; } }
+      else if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
+      if (!np.active()) ctx.save('maze_game', null);
       draw();
       var h = '<div class="mzg-over"><div class="mzg-over-b"><h2>' + esc(G.seats[G.winner].name) + ' 승리!</h2>' +
         '<p class="mzg-why">보물 ' + G.goals[G.winner].length + '개를 모두 찾고 출발점에 먼저 돌아왔어요</p><ol>';
@@ -453,7 +475,7 @@ window.MazeGame = (function () {
       }
       h += '</ol>' + (star ? '<p class="mzg-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
         '<div class="mzg-go-row"><button class="mzg-btn" type="button" data-act="look">판 보기</button><button class="mzg-btn" type="button" data-act="setup">처음 화면</button>' +
-        '<button class="mzg-btn go" type="button" data-act="again">한 판 더</button></div></div></div>';
+        (!np.active() || np.host() ? '<button class="mzg-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div></div></div>';
       var ov = document.createElement('div'); ov.innerHTML = h;
       body.appendChild(ov.firstChild);
       var gbtn = body.querySelector('.mzg-over .go'); if (gbtn) gbtn.focus();
@@ -477,10 +499,12 @@ window.MazeGame = (function () {
       }
       if (d.sp) {
         var pk = d.sp.split(','), pi = +pk[0], opt = seatOptions()[+pk[1]];
-        if (opt.kind === 'p') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
+        if (opt.kind !== 'cpu') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
         draft[pi] = opt; pickOpen = null; focusSeat = pi;
         return showSetup();
       }
+      if (d.act === 'again' && np.active()) { if (np.host()) np.again(); return; }
+      if (d.act === 'start' && np.hasRemote(draft)) return np.start(draft);
       if (d.act === 'start' || d.act === 'again') {
         if (d.act === 'start') ctx.save('maze_setup', { seats: draft, per: per });
         var seats = d.act === 'again' && G ? G.seats : draft, pr = d.act === 'again' && G ? G.per : per;
@@ -488,6 +512,7 @@ window.MazeGame = (function () {
       }
       if (d.act === 'resume') { var sv = ctx.load('maze_game', null); if (sv) startGame(sv); return; }
       if (d.act === 'setup') {
+        if (np.active()) { np.leave(G); return; }
         if (G && !G.over && G.moves > 0 && !confirm('지금 판은 저장해 두고 처음 화면으로 갈까요?')) return;
         if (ro) { ro.disconnect(); ro = null; }
         return showSetup();
@@ -495,7 +520,7 @@ window.MazeGame = (function () {
       if (d.act === 'look') { var ov = body.querySelector('.mzg-over'); if (ov) ov.parentNode.removeChild(ov); return; }
       if (d.act === 'help') return;
       if (!humanTurn()) return;
-      if (d.act === 'rot') { if (G.phase === 'push') { G.so = rotO(G.so); saveGame(); focusKeep(drawSide); } return; }
+      if (d.act === 'rot') { if (G.phase === 'push' && humanTurn()) { G.so = rotO(G.so); saveGame(); focusKeep(drawSide); } return; }
       if (d.act === 'stay') return humanMove(G.pos[G.turn]);
       if (d.p != null) return humanPush(+d.p);
       if (d.c != null) humanMove(+d.c);
@@ -534,11 +559,14 @@ window.MazeGame = (function () {
       }
     });
 
-    showSetup();
+    var meOpt = null; seatOptions().forEach(function (o) { if (o.kind === 'p' && o.id === ctx.me) meOpt = o; });
+    if (!np.boot(meOpt || seatOptions()[0])) showSetup();
     return function () {
+      var wasNet = np.active();
+      np.destroy();
       clearTimers(); if (toastT) clearTimeout(toastT);
       if (ro) ro.disconnect();
-      if (G && !G.over) saveGame();
+      if (G && !G.over && !wasNet) saveGame();
       for (var i = 0; i < offs.length; i++) offs[i]();
       host.innerHTML = '';
     };
