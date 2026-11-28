@@ -1,0 +1,143 @@
+/* 여섯 빛 모으기 — 밤하늘 판 · 밝은 옆 칸. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.ix{--ix-ink:#22283a;--ix-paper:#f6f1e6;--ix-night:#1f2b47;
+  position:relative;height:100%;background:var(--ix-paper);color:var(--ix-ink);border-radius:12px;box-shadow:inset 0 0 0 3px #3a80d6,inset 0 0 0 6px #f1c232,inset 0 0 0 8px #e5483d;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.ix-body{height:100%;min-height:0}
+.ix button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.ix button:focus-visible,.ix-board:focus-visible{outline:4px solid #f1c232;outline-offset:2px}
+.ix-btn{border:2px solid var(--ix-ink);background:#fffdf6;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.ix-btn.go{background:#3a5bb0;border-color:#3a5bb0;color:#fff!important}
+.ix-btn.small{font-size:.9em;padding:.3em .7em}
+.ix-btn[disabled]{opacity:.4;cursor:default}
+.ix-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.3em;line-height:1}
+.ix-no{display:inline-block;min-width:1.5em;height:1.5em;line-height:1.5em;border-radius:.75em;padding:0 .3em;box-sizing:border-box;text-align:center;color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.9em;flex:none;margin-right:.3em}
+.ix-sym{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}
+
+/* 처음 화면 */
+.ix-body.at-setup{overflow:auto}
+.ix-setup{max-width:38em;margin:0 auto;display:flex;flex-direction:column;gap:.85em;padding:.4em 0 1em}
+.ix-setup h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.3em;line-height:1.1;color:var(--ix-night)}
+.ix-setup h1 em{font-style:normal;color:#3a5bb0}
+.ix-lights{display:flex;flex-wrap:wrap;gap:.4em}
+.ix-lights span{display:flex;align-items:center;gap:.25em;background:#fff;border-radius:999px;padding:.2em .7em .2em .45em;font-family:"Jua","Malgun Gothic",sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.ix-lights .ix-sym{width:1.4em;height:1.4em}
+.ix-rules{margin:0;padding-left:1.4em;line-height:1.55}
+.ix-rules b{color:#3a5bb0;font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.ix-row{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.ix-lbl{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.15em;margin-right:.3em}
+.ix-note{color:#5b6378;font-size:.9em}
+.ix-opt{border:2px solid #b8bccb;background:#fff;border-radius:10px;padding:.35em 1em;font-size:1.15em}
+.ix-opt.on{border:3px solid #3a5bb0;color:#3a5bb0!important}
+.ix-seats{display:flex;flex-direction:column;gap:.45em}
+.ix-seat{display:flex;align-items:center;gap:.4em}
+.ix-seat-b{flex:1;min-width:0;display:flex;align-items:center;gap:.1em;border:2px solid #b8bccb;background:#fff;border-radius:12px;padding:.45em .7em;font-size:1.1em;text-align:left}
+.ix-seat-b span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ix-seat-b .ix-bot{flex:none}
+.ix-seat-b i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#5b6378}
+/* 자리 고르기 목록 — 자리 칸을 누르면 바로 아래에 펼쳐짐 */
+.ix-seat{align-items:flex-start}
+.ix-seat .ix-no{margin-top:.55em}
+.ix-seat-w{flex:1;min-width:0;display:flex;flex-direction:column}
+.ix-seat.open .ix-seat-b{border-color:#3a5fb5;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.ix-pick{border:2px solid #3a5fb5;border-top:0;border-radius:0 0 12px 12px;background:#fff;padding:.25em;display:flex;flex-direction:column;gap:.15em;max-height:16em;overflow-y:auto;box-shadow:0 6px 14px rgba(30,40,70,.15)}
+.ix-pick-o{display:flex;align-items:center;gap:.1em;border:0;background:transparent;border-radius:8px;padding:.45em .6em;font-size:1.05em;text-align:left;cursor:pointer}
+.ix-pick-o:hover,.ix-pick-o:focus-visible{background:#eef2fb;outline:none}
+.ix-pick-o.on{background:#e3eafa;font-weight:700}
+.ix-pick-o span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ix-pick-o .ix-bot{flex:none}
+.ix-pick-o i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#5b6378;flex:none}
+.ix-pick-o.on i{color:#3a5fb5}
+.ix-go-row{display:flex;gap:.6em;justify-content:flex-end;flex-wrap:wrap}
+.ix-setup .ix-go-row .ix-btn{font-size:1.25em;padding:.55em 1.3em}
+
+/* 놀이 화면 */
+.ix-body.at-game{display:flex;gap:14px}
+.ix-left{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--ix-night);border-radius:12px;
+  background-image:radial-gradient(circle at 20% 15%,rgba(255,255,255,.08) 0 2px,transparent 3px),radial-gradient(circle at 80% 70%,rgba(255,255,255,.07) 0 2px,transparent 3px)}
+.ix-board{display:block}
+.ix-h{cursor:pointer}
+/* 칸 테두리는 육각 칸(바로 아래 polygon)에만 — 별 무늬도 polygon 이라 '>' 없이 쓰면 별에 굵은 테가 붙어 깨져 보임(2026-11-14 고침) */
+.ix-h.e > polygon{fill:#34446b;stroke:#4b5d88;stroke-width:1.2}
+.ix-h.e:hover > polygon{fill:#45588a}
+.ix-h.e.a > polygon{fill:#5a6fa8;stroke:#fff;stroke-width:2}
+.ix-h.f > polygon{stroke:rgba(0,0,0,.28);stroke-width:1.2}
+.ix-h.st > polygon{stroke:#fff3c4;stroke-width:3}
+.ix-h.st.used > polygon{stroke:rgba(255,243,196,.45)}
+.ix-h.last > polygon{stroke:#fff;stroke-width:2.6}
+.ix-h.pv > polygon{opacity:.82;stroke:#fff;stroke-width:2.6;stroke-dasharray:4 3}
+.ix-h.pv > g{opacity:.82}
+.ix-h.pv.bad > polygon,.ix-h.pv.bad > g{opacity:.45}
+.ix-h.pv.bad > polygon{stroke:#ff7b72}
+.ix-h.cur > polygon{stroke:#f1c232;stroke-width:3.2}
+.ix-ring{fill:none;stroke:#fff;stroke-width:2.4;opacity:.95}
+.ix-dot{fill:#fff3c4;opacity:.9}
+
+.ix-side{width:clamp(16em,36%,26em);min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.55em}
+.ix-side > *{flex:none}
+.ix-side > .ix-sys{margin-top:auto}
+.ix-players{display:flex;flex-direction:column;gap:.3em}
+.ix-pl{padding:.3em .45em;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.55)}
+.ix-pl.now{border-color:var(--ix-ink);background:#fff}
+.ix-pl-h{display:flex;align-items:center;gap:.25em;margin-bottom:.2em}
+.ix-pl-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Jua","Malgun Gothic",sans-serif}
+.ix-pl-t{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.8em;background:var(--ix-ink);color:#fff;border-radius:6px;padding:.05em .4em}
+.ix-chips{display:flex;gap:.2em}
+.ix-ch{flex:1 1 0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;gap:.1em;height:1.75em;border-radius:6px;background:#e9e6de;overflow:hidden;border:2px solid transparent;box-sizing:border-box}
+.ix-ch i{position:absolute;left:0;top:0;bottom:0;opacity:.32}
+.ix-ch .ix-sym,.ix-ch b{position:relative}
+.ix-ch b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:.95em}
+.ix-ch.low{border-color:#d33a2f}
+.ix-ch.full{background:#fff3c4}
+.ix-ch.full b{color:#a06b00}
+.ix-turn{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.3em;line-height:1.2;padding:.3em .6em;border-radius:10px;color:#fff}
+.ix-turn small{font-size:.75em}
+.ix-turn.done{background:var(--ix-ink)}
+.ix-say{font-size:.95em;color:#3a4156;min-height:1.3em;line-height:1.4}
+.ix-say b{color:#3a5bb0;font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.ix-gains{display:flex;flex-wrap:wrap;gap:.3em}
+.ix-gn{display:flex;align-items:center;gap:.15em;background:#fff;border:2px solid #3a5bb0;border-radius:999px;padding:.1em .6em .1em .35em;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.ix-gn small{font-size:.7em;color:#5b6378;margin-left:.2em}
+.ix-gn.zero{border-color:#b8bccb;color:#5b6378;font-size:.95em}
+.ix-tray{display:flex;flex-wrap:wrap;gap:.3em}
+.ix-pc{position:relative;border:2px solid transparent;background:rgba(255,255,255,.7);border-radius:10px;padding:.25em .35em;display:flex;align-items:center;justify-content:center}
+.ix-pc.on{border-color:var(--ix-ink);background:#fff;box-shadow:0 2px 0 var(--ix-ink)}
+.ix-pc[disabled]{opacity:.55;cursor:default}
+.ix-pc em{position:absolute;top:-.35em;right:-.3em;font-style:normal;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.7em;background:#d33a2f;color:#fff;border-radius:6px;padding:0 .3em;line-height:1.4}
+.ix-tile{display:block;width:3.7em;height:2.1em}
+.ix-ctl{display:flex;flex-wrap:wrap;gap:.4em}
+.ix-ctl .ix-btn{flex:1 1 auto}
+.ix-ask{background:#fff;border:2px solid #d33a2f;border-radius:12px;padding:.5em .7em;display:flex;flex-direction:column;gap:.4em}
+.ix-ask p{margin:0;line-height:1.5}
+.ix-ask b{font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif;color:#d33a2f}
+.ix-sys{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap;padding-top:.3em}
+.ix-bag{font-size:.85em;color:#5b6378}
+.ix-help{display:flex;align-items:center;gap:.35em;font-size:.9em;cursor:pointer}
+.ix-help input{width:1.2em;height:1.2em}
+
+.ix-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--ix-ink);color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;padding:.45em 1em;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.ix-toast[hidden]{display:none}
+.ix-toast .ix-sym{background:#fff;border-radius:50%;padding:.1em}
+.ix-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(15,20,35,.55);padding:16px;box-sizing:border-box}
+.ix-over-b{background:#fffdf6;border-radius:16px;padding:1.1em 1.3em;width:min(100%,27em);display:flex;flex-direction:column;gap:.6em;max-height:100%;overflow:auto;box-sizing:border-box}
+.ix-over h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2em;color:#3a5bb0;text-align:center}
+.ix-why{margin:0;text-align:center;color:#5b6378;font-size:.9em}
+.ix-over ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+.ix-over li{padding:.35em .5em;border-radius:8px;background:#f1eee6}
+.ix-over li b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:.95em;white-space:nowrap}
+.ix-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif}
+.ix-star .pg-star{margin-left:0}
+
+/* 세운 화면 · 좁은 화면: 판 위, 타일 아래 */
+@media (max-aspect-ratio:1/1){
+  .ix{padding:10px}
+  .ix-body.at-game{flex-direction:column;gap:8px}
+  .ix-left{flex:1 1 52%}
+  .ix-side{width:auto;flex:1 1 48%}
+  .ix-players{flex-direction:row;flex-wrap:wrap}
+  .ix-pl{flex:1 1 40%;min-width:0}
+  .ix-tile{width:3.2em;height:1.8em}
+  .ix-chips{gap:.12em}
+  .ix-ch{flex-direction:column;height:2.5em;gap:0;line-height:1}
+  .ix-ch .ix-sym{width:1em;height:1em}
+  .ix-ch b{font-size:.85em}
+}

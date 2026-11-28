@@ -1,0 +1,151 @@
+/* 열매 바구니 — 숲 판 · 엮은 바구니 · 밝은 옆 칸. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.fbk{--fb-ink:#2a2a1e;--fb-paper:#f7f2e4;--fb-forest:#2f5d3a;--fb-go:#3f7d3a;
+  position:relative;height:100%;background:var(--fb-paper);color:var(--fb-ink);border-radius:12px;box-shadow:inset 0 0 0 3px #5a9e3a,inset 0 0 0 6px #f2c51f,inset 0 0 0 8px #e0413a;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.fbk-body{height:100%;min-height:0}
+.fbk button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.fbk button:focus-visible{outline:4px solid #f2c51f;outline-offset:2px}
+.fbk-btn{border:2px solid var(--fb-ink);background:#fffdf6;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.fbk-btn.go{background:var(--fb-go);border-color:var(--fb-go);color:#fff!important}
+.fbk-btn.small{font-size:.9em;padding:.3em .7em}
+.fbk-btn[disabled]{opacity:.4;cursor:default}
+.fbk-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.3em;line-height:1}
+.fbk-no{display:inline-block;min-width:1.5em;height:1.5em;line-height:1.5em;border-radius:.75em;padding:0 .3em;box-sizing:border-box;text-align:center;color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.9em;flex:none;margin-right:.3em}
+.fbk-ic{width:1.3em;height:1.3em;display:inline-block;vertical-align:-.25em;flex:none}
+
+/* 처음 화면 */
+.fbk-body.at-setup{overflow:auto}
+.fbk-setup{max-width:38em;margin:0 auto;display:flex;flex-direction:column;gap:.85em;padding:.4em 0 1em;text-align:left}
+.fbk-setup h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.3em;line-height:1.1;color:var(--fb-forest)}
+.fbk-setup h1 em{font-style:normal;color:#c0701a}
+.fbk-fruits{display:flex;flex-wrap:wrap;gap:.4em}
+.fbk-fruits span{display:flex;align-items:center;gap:.25em;background:#fff;border-radius:999px;padding:.2em .7em .2em .45em;font-family:"Jua","Malgun Gothic",sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.fbk-fruits .fbk-ic{width:1.5em;height:1.5em}
+.fbk-rules{margin:0;padding-left:1.4em;line-height:1.55}
+.fbk-rules b{color:var(--fb-go);font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.fbk-row{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.fbk-lbl{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.15em;margin-right:.3em}
+.fbk-note{color:#5e5d4c;font-size:.9em}
+.fbk-opt{border:2px solid #bdbba5;background:#fff;border-radius:10px;padding:.35em 1em;font-size:1.15em}
+.fbk-opt.on{border:3px solid var(--fb-go);color:var(--fb-go)!important}
+.fbk-seats{display:flex;flex-direction:column;gap:.45em}
+.fbk-seat{display:flex;align-items:flex-start;gap:.4em}
+.fbk-seat .fbk-no{margin-top:.55em}
+.fbk-seat-w{flex:1;min-width:0;display:flex;flex-direction:column}
+.fbk-seat-b{flex:1;min-width:0;display:flex;align-items:center;gap:.1em;border:2px solid #bdbba5;background:#fff;border-radius:12px;padding:.45em .7em;font-size:1.1em;text-align:left}
+.fbk-seat-b span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbk-seat-b .fbk-bot{flex:none}
+.fbk-seat-b i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#5e5d4c}
+.fbk-seat.open .fbk-seat-b{border-color:var(--fb-go);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.fbk-pick{border:2px solid var(--fb-go);border-top:0;border-radius:0 0 12px 12px;background:#fff;padding:.25em;display:flex;flex-direction:column;gap:.15em;max-height:16em;overflow-y:auto;box-shadow:0 6px 14px rgba(30,50,30,.15)}
+.fbk-pick-o{display:flex;align-items:center;gap:.1em;border:0;background:transparent;border-radius:8px;padding:.45em .6em;font-size:1.05em;text-align:left;cursor:pointer}
+.fbk-pick-o:hover,.fbk-pick-o:focus-visible{background:#eef5e8;outline:none}
+.fbk-pick-o.on{background:#e1efd8;font-weight:700}
+.fbk-pick-o span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbk-pick-o .fbk-bot{flex:none}
+.fbk-pick-o i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#5e5d4c;flex:none}
+.fbk-pick-o.on i{color:var(--fb-go)}
+.fbk-go-row{display:flex;gap:.6em;justify-content:flex-end;flex-wrap:wrap}
+.fbk-setup .fbk-go-row .fbk-btn{font-size:1.25em;padding:.55em 1.3em}
+
+/* 카드 */
+.fbk-card{position:relative;display:inline-flex;align-items:center;justify-content:center;width:2.6em;height:3.5em;border-radius:.45em;box-sizing:border-box;border:2px solid rgba(0,0,0,.18);background:#fff;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.fbk-card .fbk-ic{width:2em;height:2em}
+.fbk-card i{position:absolute;right:.15em;bottom:.05em;font-style:normal;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.8em;color:#2f6fb5}
+.fbk-card.empty{background:rgba(255,255,255,.12);border:2px dashed rgba(255,240,200,.55);box-shadow:none}
+.fbk-card.ghost{background:transparent;border:2px dashed rgba(255,255,255,.35);box-shadow:none}
+.fbk-card.back{background:#7a4a24;border-color:#f2c51f;color:#fff;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 4px,transparent 4px 9px)}
+.fbk-card.back b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.2em;background:#7a4a24;border-radius:6px;padding:0 .2em}
+.fbk-card.end{background:#e88a2a;color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;text-align:center;line-height:1.1}
+.fbk-card.end b{font-weight:400;font-size:.85em}
+.fbk-card.big{width:3.4em;height:4.6em}
+.fbk-card.big .fbk-ic{width:2.7em;height:2.7em}
+.fbk-card.new{box-shadow:0 0 0 3px #fff,0 2px 0 rgba(0,0,0,.18)}
+
+/* 놀이 화면 */
+.fbk-body.at-game{display:flex;gap:14px}
+.fbk-left{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px;box-sizing:border-box;background:var(--fb-forest);border-radius:12px;color:#fff;
+  background-image:radial-gradient(circle at 15% 20%,rgba(255,255,255,.07) 0 3px,transparent 4px),radial-gradient(circle at 85% 75%,rgba(255,255,255,.06) 0 3px,transparent 4px)}
+.fbk-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.fbk-deck,.fbk-drawn{display:flex;flex-direction:column;align-items:center;gap:.2em}
+.fbk-deck small,.fbk-drawn small{font-size:.85em;color:#e8f0dc}
+.fbk-drawn.has small{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1em;color:#fff}
+.fbk-deck .fbk-card{width:3.4em;height:4.6em}
+.fbk-drawn .fbk-card.ghost{width:3.4em;height:4.6em}
+.fbk-round{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.3em;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.fbk-round b{font-weight:400}
+.fbk-endtag{background:#e88a2a;border-radius:8px;padding:.1em .5em;font-size:.95em}
+.fbk-left{font-size:1.55em}
+.fbk-baskets{flex:1 0 auto;display:flex;flex-wrap:wrap;gap:.5em .7em;justify-content:center;align-content:center}
+.fbk-bk{font-size:inherit;display:flex;flex-direction:column;align-items:center;gap:.35em;min-width:10.4em;padding:.7em .6em .5em;border-radius:14px 14px 22px 22px;border:3px solid #6b4220;color:#fff!important;
+  background:#b97c43;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 3px,transparent 3px 9px),repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 3px,transparent 3px 9px);box-shadow:0 3px 0 #4e2f16}
+.fbk-slots{display:flex;gap:.3em;justify-content:center;min-height:3.5em}
+.fbk-bk-f{display:flex;align-items:center;gap:.25em;font-size:.95em;min-height:1.6em;background:rgba(40,25,10,.55);border-radius:8px;padding:.05em .5em;white-space:nowrap}
+.fbk-bk.can:hover{filter:brightness(1.08)}
+.fbk-bk.sel{border-color:#fff;box-shadow:0 0 0 4px #f2c51f,0 3px 0 #4e2f16}
+.fbk-bk.full{opacity:.7;cursor:default}
+.fbk-bk.taken{opacity:.5;cursor:default}
+.fbk-bk.taken .fbk-slots{visibility:hidden}
+.fbk-gain{font-style:normal;border-radius:6px;padding:0 .35em;font-size:1.05em}
+.fbk-gain.up{background:#3f9d3a}
+.fbk-gain.down{background:#d0412f}
+.fbk-gain.zero{background:#6b6b5a}
+
+.fbk-side{font-size:1.2em;width:clamp(14em,34%,22em);min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.55em}
+.fbk-side > *{flex:none}
+.fbk-side > .fbk-sys{margin-top:auto}
+.fbk-players{display:flex;flex-direction:column;gap:.3em}
+.fbk-pl{padding:.3em .45em;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.55)}
+.fbk-pl.now{border-color:var(--fb-ink);background:#fff}
+.fbk-pl.rest{opacity:.7}
+.fbk-pl-h{display:flex;align-items:center;gap:.25em;margin-bottom:.2em}
+.fbk-pl-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Jua","Malgun Gothic",sans-serif}
+.fbk-pl-t,.fbk-pl-r{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.8em;background:var(--fb-ink);color:#fff;border-radius:6px;padding:.05em .4em}
+.fbk-pl-r{background:#8a8a74}
+.fbk-pl-s{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;margin-left:.3em;color:var(--fb-go)}
+.fbk-have{display:flex;flex-wrap:wrap;gap:.2em}
+.fbk-hv{display:flex;align-items:center;gap:.1em;background:#efebdc;border:2px solid transparent;border-radius:8px;padding:.05em .35em .05em .15em}
+.fbk-hv b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400}
+.fbk-hv.plus{border-color:#3f9d3a;background:#e6f3dc}
+.fbk-hv.minus{border-color:#d0412f;background:#fbe3df}
+.fbk-none{font-size:.85em;color:#8a8a74}
+.fbk-turn{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.3em;line-height:1.2;padding:.3em .6em;border-radius:10px;color:#fff}
+.fbk-turn.done{background:var(--fb-ink)}
+.fbk-say{font-size:.95em;color:#3e3d30;min-height:1.3em;line-height:1.4}
+.fbk-say b{color:var(--fb-go);font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.fbk-ctl{display:flex;flex-wrap:wrap;gap:.4em}
+.fbk-ctl .fbk-btn{flex:1 1 auto;font-size:1.15em;padding:.55em .8em}
+.fbk-sys{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap;padding-top:.3em}
+.fbk-help{display:flex;align-items:center;gap:.35em;font-size:.9em;cursor:pointer}
+.fbk-help input{width:1.2em;height:1.2em}
+
+.fbk-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--fb-ink);color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;padding:.45em 1em;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.fbk-toast[hidden]{display:none}
+.fbk-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(20,30,15,.55);padding:16px;box-sizing:border-box}
+.fbk-over-b{background:#fffdf6;border-radius:16px;padding:1.1em 1.3em;width:min(100%,28em);display:flex;flex-direction:column;gap:.6em;max-height:100%;overflow:auto;box-sizing:border-box}
+.fbk-over h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2em;color:var(--fb-go);text-align:center}
+.fbk-why{margin:0;text-align:center;color:#5e5d4c;font-size:.9em}
+.fbk-over ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+.fbk-over li{padding:.35em .5em;border-radius:8px;background:#f1eee2}
+.fbk-over li b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.05em;white-space:nowrap}
+.fbk-calc{margin:.25em 0 0;font-size:.85em;color:#5e5d4c}
+.fbk-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif}
+.fbk-star .pg-star{margin-left:0}
+
+/* 세운 화면 · 좁은 화면: 바구니 위, 사람 칸 아래 */
+@media (max-aspect-ratio:1/1){
+  .fbk{padding:10px}
+  .fbk-body.at-game{flex-direction:column;gap:8px}
+  .fbk-left{flex:1 1 58%;padding:8px;gap:8px;font-size:1em}
+  .fbk-side{width:auto;flex:1 1 42%}
+  .fbk-players{flex-direction:row;flex-wrap:wrap}
+  .fbk-pl{flex:1 1 40%;min-width:0}
+  .fbk-card{width:2.1em;height:2.9em}
+  .fbk-card .fbk-ic{width:1.6em;height:1.6em}
+  .fbk-deck .fbk-card,.fbk-drawn .fbk-card.ghost,.fbk-card.big{width:2.6em;height:3.5em}
+  .fbk-card.big .fbk-ic{width:2.1em;height:2.1em}
+  .fbk-bk{min-width:8.6em;padding:.5em .4em .4em}
+  .fbk-slots{min-height:2.9em}
+  .fbk-bk-f{font-size:.85em}
+  .fbk-baskets{gap:8px}
+}

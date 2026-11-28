@@ -1,0 +1,113 @@
+/* 체스 — 나무 판 · 밝은 옆 칸. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.cs{--cs-ink:#3a2a1e;--cs-paper:#f7efe1;--cs-wood:#6b4528;
+  position:relative;height:100%;background:var(--cs-paper);color:var(--cs-ink);border-radius:12px;box-shadow:inset 0 0 0 3px #3a80d6,inset 0 0 0 6px #f1c232,inset 0 0 0 8px #e5483d;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.cs-body{height:100%;min-height:0}
+.cs button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.cs button:focus-visible,.cs-board:focus-visible{outline:4px solid #f1c232;outline-offset:2px}
+.cs-btn{border:2px solid var(--cs-ink);background:#fffdf6;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.cs-btn.go{background:#b0582a;border-color:#b0582a;color:#fff!important}
+.cs-btn.small{font-size:.9em;padding:.3em .7em}
+.cs-btn[disabled]{opacity:.4;cursor:default}
+.cs-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.3em;line-height:1;flex:none}
+.cs-ic{width:1.6em;height:1.6em;display:inline-block;vertical-align:-.35em;flex:none}
+.cs-ic.side{width:1.4em;height:1.4em;margin-right:.1em}
+.cs-ic.cap{width:1.25em;height:1.25em;margin-right:-.3em}
+
+/* 처음 화면 */
+.cs-body.at-setup{overflow:auto}
+.cs-setup{max-width:38em;margin:0 auto;display:flex;flex-direction:column;gap:.85em;padding:.4em 0 1em}
+.cs-setup h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.3em;line-height:1.1;color:var(--cs-wood)}
+.cs-lineup{display:flex;flex-wrap:wrap;gap:.4em}
+.cs-lineup span{display:flex;align-items:center;gap:.2em;background:#fff;border-radius:999px;padding:.15em .75em .15em .35em;font-family:"Jua","Malgun Gothic",sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.cs-lineup .cs-ic{width:1.9em;height:1.9em}
+.cs-rules{margin:0;padding-left:1.4em;line-height:1.55}
+.cs-rules b{color:#b0582a;font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.cs-seats{display:flex;flex-direction:column;gap:.55em}
+.cs-seat{display:flex;align-items:flex-start;gap:.5em}
+.cs-col{display:flex;align-items:center;gap:.2em;width:6.2em;flex:none;margin-top:.35em;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.cs-col .cs-ic{width:1.8em;height:1.8em}
+.cs-col em{font-style:normal;display:flex;flex-direction:column;line-height:1.1}
+.cs-col small{font-size:.65em;color:#8a6a50}
+.cs-seat-w{flex:1;min-width:0;display:flex;flex-direction:column}
+.cs-seat-b{display:flex;align-items:center;gap:.1em;border:2px solid #c9b9a3;background:#fff;border-radius:12px;padding:.45em .7em;font-size:1.1em;text-align:left}
+.cs-seat-b span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-seat-b i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#8a6a50;flex:none}
+.cs-seat.open .cs-seat-b{border-color:#b0582a;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cs-who{border:2px solid #b0582a;border-top:0;border-radius:0 0 12px 12px;background:#fff;padding:.25em;display:flex;flex-direction:column;gap:.15em;max-height:16em;overflow-y:auto;box-shadow:0 6px 14px rgba(60,35,20,.15)}
+.cs-who-o{display:flex;align-items:center;gap:.1em;border:0;background:transparent;border-radius:8px;padding:.45em .6em;font-size:1.05em;text-align:left;cursor:pointer}
+.cs-who-o:hover,.cs-who-o:focus-visible{background:#fbf0e3;outline:none}
+.cs-who-o.on{background:#f6e2cc;font-weight:700}
+.cs-who-o span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-who-o i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#8a6a50;flex:none}
+.cs-who-o.on i{color:#b0582a}
+.cs-seat-b .cs-bot,.cs-who-o .cs-bot,.cs-pl-h .cs-bot,.cs-winp .cs-bot{flex:none}
+.cs-go-row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap}
+.cs-sp{flex:1}
+.cs-setup .cs-go-row .cs-btn{font-size:1.2em;padding:.55em 1.2em}
+
+/* 놀이 화면 */
+.cs-body.at-game{display:flex;gap:14px}
+.cs-left{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.cs-board{display:block}
+.cs-frame{fill:var(--cs-wood)}
+.cs-l{fill:#f3dfbf}
+.cs-d{fill:#b98457}
+.cs-sq{cursor:pointer}
+.cs-last{fill:#f6e05e;opacity:.45}
+.cs-sel{fill:#7ec46a;opacity:.6}
+.cs-chk{fill:#ff4d40;opacity:.55}
+.cs-dot{fill:#2f6f3a;opacity:.55;pointer-events:none}
+.cs-cap{fill:none;stroke:#2f6f3a;stroke-width:4;opacity:.65;pointer-events:none}
+.cs-cur{fill:none;stroke:#1f6fd6;stroke-width:4;rx:5}
+.cs-co{fill:#8a6a50;font-size:13px;text-anchor:middle;font-family:"Jua","Malgun Gothic",sans-serif}
+
+.cs-side{width:clamp(16em,34%,24em);display:flex;flex-direction:column;gap:.55em;min-height:0;overflow:auto}
+.cs-side > *{flex:none}
+.cs-players{display:flex;flex-direction:column;gap:.3em}
+.cs-pl{padding:.35em .5em;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.55)}
+.cs-pl.now{border-color:var(--cs-ink);background:#fff}
+.cs-pl-h{display:flex;align-items:center;gap:.2em;margin-bottom:.2em}
+.cs-pl-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.cs-pl-t{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.8em;background:var(--cs-ink);color:#fff;border-radius:6px;padding:.05em .4em;flex:none}
+.cs-caps{display:flex;align-items:center;flex-wrap:wrap;min-height:1.4em;padding-left:.2em}
+.cs-caps b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;margin-left:.6em;color:#2f6f3a}
+.cs-caps small{color:#8a6a50;font-size:.85em}
+.cs-turn{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.3em;line-height:1.2;padding:.3em .6em;border-radius:10px;border:2px solid var(--cs-ink)}
+.cs-turn small{font-size:.7em;margin-left:.4em;opacity:.75}
+.cs-turn.w{background:#fffaf0;color:var(--cs-ink)}
+.cs-turn.b{background:#3d3533;color:#fff6e6}
+.cs-turn.chk{border-color:#e5483d;box-shadow:0 0 0 2px #e5483d}
+.cs-turn.done{background:var(--cs-ink);color:#fff}
+.cs-say{font-size:.95em;color:#5a4636;min-height:2.6em;line-height:1.4}
+.cs-say b{color:#b0582a;font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.cs-ctl{display:flex;flex-wrap:wrap;gap:.4em}
+.cs-ctl .cs-btn{flex:1 1 auto}
+.cs-sys{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap;padding-top:.3em}
+.cs-help{display:flex;align-items:center;gap:.35em;font-size:.9em;cursor:pointer}
+.cs-help input{width:1.2em;height:1.2em}
+
+.cs-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--cs-ink);color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;padding:.45em 1em;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.cs-toast[hidden]{display:none}
+.cs-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(30,18,10,.5);padding:16px;box-sizing:border-box}
+.cs-over-b{background:#fffdf6;border-radius:16px;padding:1.1em 1.3em;width:min(100%,27em);display:flex;flex-direction:column;gap:.6em;max-height:100%;overflow:auto;box-sizing:border-box}
+.cs-over h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2em;color:#b0582a;text-align:center}
+.cs-why{margin:0;text-align:center;color:#6b5646;font-size:.95em}
+.cs-winp{display:flex;align-items:center;justify-content:center;gap:.3em;font-size:1.6em}
+.cs-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif}
+.cs-star .pg-star{margin-left:0}
+.cs-promo{display:flex;gap:.4em;justify-content:center;flex-wrap:wrap}
+.cs-pr{display:flex;flex-direction:column;align-items:center;gap:.1em;border:2px solid #c9b9a3;background:#fff;border-radius:12px;padding:.3em .5em;font-size:1.05em;min-width:4.2em}
+.cs-pr:hover{border-color:#b0582a}
+.cs-pr .cs-ic{width:2.6em;height:2.6em}
+
+/* 세운 화면 · 좁은 화면: 판 위, 옆 칸 아래 */
+@media (max-aspect-ratio:1/1){
+  .cs{padding:10px}
+  .cs-body.at-game{flex-direction:column;gap:8px}
+  .cs-left{flex:1 1 58%}
+  .cs-side{width:auto;flex:1 1 42%}
+  .cs-players{flex-direction:row;flex-wrap:wrap}
+  .cs-pl{flex:1 1 40%;min-width:0}
+  .cs-col{width:5.4em}
+}

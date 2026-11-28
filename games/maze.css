@@ -1,0 +1,142 @@
+/* 움직이는 미로 — 덤불 미로 판 · 둘레 화살표 · 밝은 옆 칸. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.mzg{--mz-ink:#2a2a1e;--mz-paper:#f7f2e4;--mz-forest:#2f5d3a;--mz-go:#3f7d3a;
+  position:relative;height:100%;background:var(--mz-paper);color:var(--mz-ink);border-radius:12px;box-shadow:inset 0 0 0 3px #3d7a3a,inset 0 0 0 6px #f1dfae,inset 0 0 0 8px #2f6fb5;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.mzg-body{height:100%;min-height:0}
+.mzg button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.mzg button:focus-visible{outline:4px solid #f2c51f;outline-offset:2px}
+.mzg-btn{border:2px solid var(--mz-ink);background:#fffdf6;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.mzg-btn.go{background:var(--mz-go);border-color:var(--mz-go);color:#fff!important}
+.mzg-btn.small{font-size:.9em;padding:.3em .7em}
+.mzg-btn[disabled]{opacity:.4;cursor:default}
+.mzg-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.3em;line-height:1}
+.mzg-no{display:inline-block;min-width:1.5em;height:1.5em;line-height:1.5em;border-radius:.75em;padding:0 .3em;box-sizing:border-box;text-align:center;color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.9em;flex:none;margin-right:.3em}
+.mzg-ic{width:1.3em;height:1.3em;display:inline-block;vertical-align:-.25em;flex:none}
+
+/* 처음 화면 */
+.mzg-body.at-setup{overflow:auto}
+.mzg-setup{max-width:38em;margin:0 auto;display:flex;flex-direction:column;gap:.85em;padding:.4em 0 1em;text-align:left}
+.mzg-setup h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.3em;line-height:1.1;color:var(--mz-forest)}
+.mzg-setup h1 em{font-style:normal;color:#2f6fb5}
+.mzg-strip{display:flex;flex-wrap:wrap;gap:.4em}
+.mzg-strip span{display:flex;align-items:center;justify-content:center;width:2.4em;height:2.4em;background:#f1dfae;border-radius:10px;box-shadow:inset 0 0 0 3px #3d7a3a}
+.mzg-strip .mzg-ic{width:1.6em;height:1.6em}
+.mzg-rules{margin:0;padding-left:1.4em;line-height:1.55}
+.mzg-rules b{color:var(--mz-go);font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.mzg-row{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.mzg-lbl{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.15em;margin-right:.3em}
+.mzg-opt{border:2px solid #bdbba5;background:#fff;border-radius:10px;padding:.35em 1em;font-size:1.15em}
+.mzg-opt.on{border:3px solid var(--mz-go);color:var(--mz-go)!important}
+.mzg-seats{display:flex;flex-direction:column;gap:.45em}
+.mzg-seat{display:flex;align-items:flex-start;gap:.4em}
+.mzg-seat .mzg-no{margin-top:.55em}
+.mzg-seat-w{flex:1;min-width:0;display:flex;flex-direction:column}
+.mzg-seat-b{flex:1;min-width:0;display:flex;align-items:center;gap:.1em;border:2px solid #bdbba5;background:#fff;border-radius:12px;padding:.45em .7em;font-size:1.1em;text-align:left}
+.mzg-seat-b span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mzg-seat-b .mzg-bot{flex:none}
+.mzg-seat-b i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#5e5d4c}
+.mzg-seat.open .mzg-seat-b{border-color:var(--mz-go);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.mzg-pick{border:2px solid var(--mz-go);border-top:0;border-radius:0 0 12px 12px;background:#fff;padding:.25em;display:flex;flex-direction:column;gap:.15em;max-height:16em;overflow-y:auto;box-shadow:0 6px 14px rgba(30,50,30,.15)}
+.mzg-pick-o{display:flex;align-items:center;gap:.1em;border:0;background:transparent;border-radius:8px;padding:.45em .6em;font-size:1.05em;text-align:left;cursor:pointer}
+.mzg-pick-o:hover,.mzg-pick-o:focus-visible{background:#eef5e8;outline:none}
+.mzg-pick-o.on{background:#e1efd8;font-weight:700}
+.mzg-pick-o span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mzg-pick-o .mzg-bot{flex:none}
+.mzg-pick-o i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#5e5d4c;flex:none}
+.mzg-pick-o.on i{color:var(--mz-go)}
+.mzg-go-row{display:flex;gap:.6em;justify-content:flex-end;flex-wrap:wrap}
+.mzg-setup .mzg-go-row .mzg-btn{font-size:1.25em;padding:.55em 1.3em}
+
+/* 놀이 화면 */
+.mzg-body.at-game{display:flex;gap:14px}
+.mzg-left{flex:1;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box;background:var(--mz-forest);border-radius:12px}
+.mzg-board{position:relative;flex:none}
+.mzg-tile{position:absolute;padding:0;margin:0;border:0;background:#3d7a3a;overflow:hidden;display:block}
+.mzg-tile[disabled]{cursor:default}
+.mzg-tile .mzg-ts{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.mzg-tile.fixed .mzg-ts{filter:brightness(.92)}
+.mzg-tile .mzg-ic.tr{position:absolute;left:22%;top:22%;width:56%;height:56%}
+.mzg-tile.can::after{content:"";position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:rgba(255,236,120,.55);box-shadow:0 0 0 3px rgba(255,214,60,.7)}
+.mzg-tile.goal{box-shadow:inset 0 0 0 4px #ffd23c;z-index:1}
+.mzg-tile.goal .mzg-ic.tr{animation:mzgPulse 1.1s ease-in-out infinite alternate}
+@keyframes mzgPulse{from{transform:scale(.9)}to{transform:scale(1.12)}}
+.mzg-tile:focus-visible{outline:4px solid #f2c51f;outline-offset:-4px;z-index:2}
+.mzg-home{position:absolute;left:26%;top:26%;width:48%;height:48%;box-sizing:border-box;border:.3em solid;border-radius:50%;background:rgba(255,255,255,.35)}
+.mzg-home.big{position:relative;left:auto;top:auto;display:inline-block;width:2.6em;height:2.6em;flex:none}
+.mzg-pawn{position:absolute;width:40%;height:40%;border-radius:50%;border:2px solid #fff;box-sizing:border-box;color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;
+  display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 2px 3px rgba(0,0,0,.45);z-index:2}
+.mzg-pawn.q0{left:4%;top:4%}
+.mzg-pawn.q1{right:4%;bottom:4%}
+.mzg-pawn.q2{right:4%;top:4%}
+.mzg-pawn.q3{left:4%;bottom:4%}
+.mzg-pawn.now{width:48%;height:48%;border-width:3px;box-shadow:0 0 0 3px #ffd23c,0 2px 4px rgba(0,0,0,.5);z-index:3}
+.mzg-tile.sl-d{animation:mzgD .35s ease-out}
+.mzg-tile.sl-u{animation:mzgU .35s ease-out}
+.mzg-tile.sl-l{animation:mzgL .35s ease-out}
+.mzg-tile.sl-r{animation:mzgR .35s ease-out}
+@keyframes mzgD{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes mzgU{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mzgL{from{transform:translateX(100%)}to{transform:none}}
+@keyframes mzgR{from{transform:translateX(-100%)}to{transform:none}}
+.mzg-ar{position:absolute;padding:0;margin:0;border:0;background:transparent;color:#f1dfae!important;font-size:1.5em;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:8px;opacity:.35}
+.mzg-ar.can{opacity:1;color:#ffd23c!important}
+.mzg-ar.can:hover{background:rgba(255,255,255,.15)}
+.mzg-ar.ban{opacity:.6;color:#f08a7a!important;font-size:1.2em}
+.mzg-ar.sel{opacity:1;color:#fff!important;background:rgba(255,210,60,.55)}
+.mzg-ar:focus-visible{outline:4px solid #f2c51f;outline-offset:-2px;background:rgba(255,255,255,.2)}
+
+.mzg-side{font-size:1.2em;width:clamp(14em,34%,22em);min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.55em}
+.mzg-side > *{flex:none}
+.mzg-players{display:flex;flex-direction:column;gap:.3em}
+.mzg-pl{padding:.3em .45em;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.55)}
+.mzg-pl.now{border-color:var(--mz-ink);background:#fff}
+.mzg-pl-h{display:flex;align-items:center;gap:.25em;margin-bottom:.2em}
+.mzg-pl-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Jua","Malgun Gothic",sans-serif}
+.mzg-pl-t{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.8em;background:var(--mz-ink);color:#fff;border-radius:6px;padding:.05em .4em}
+.mzg-pl-s{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;margin-left:.3em;color:var(--mz-go)}
+.mzg-got{display:flex;flex-wrap:wrap;gap:.15em}
+.mzg-got .mzg-ic{width:1.35em;height:1.35em;background:#f1dfae;border-radius:6px;padding:.08em}
+.mzg-q{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:6px;background:#e4e0cf;color:#8a8a74;font-family:"Jua","Malgun Gothic",sans-serif;font-size:.9em}
+.mzg-turn{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.3em;line-height:1.2;padding:.3em .6em;border-radius:10px;color:#fff}
+.mzg-turn.done{background:var(--mz-ink)}
+.mzg-goal{display:flex;align-items:center;gap:.6em;background:#fff;border:3px solid #ffd23c;border-radius:12px;padding:.4em .6em}
+.mzg-goal .mzg-ic.big{width:3em;height:3em;background:#f1dfae;border-radius:10px;padding:.2em}
+.mzg-goal div{display:flex;flex-direction:column;min-width:0}
+.mzg-goal small{color:#5e5d4c;font-size:.8em}
+.mzg-goal b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.4em;line-height:1.15}
+.mzg-goal small.mzg-hint{color:#c0701a}
+.mzg-spare{display:flex;align-items:center;gap:.7em}
+.mzg-sp-t{position:relative;width:4.2em;height:4.2em;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mzg-sp-t .mzg-ts{position:absolute;left:0;top:0;width:100%;height:100%}
+.mzg-sp-t .mzg-ic.tr{position:absolute;left:22%;top:22%;width:56%;height:56%}
+.mzg-sp-r{display:flex;flex-direction:column;align-items:flex-start;gap:.3em}
+.mzg-sp-r small{color:#5e5d4c;font-size:.85em}
+.mzg-say{font-size:.95em;color:#3e3d30;min-height:1.3em;line-height:1.4}
+.mzg-say b{color:var(--mz-go);font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.mzg-ctl{display:flex;flex-wrap:wrap;gap:.4em}
+.mzg-ctl .mzg-btn{flex:1 1 auto;font-size:1.15em;padding:.55em .8em}
+.mzg-sys{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap;padding-top:.3em}
+.mzg-help{display:flex;align-items:center;gap:.35em;font-size:.9em;cursor:pointer}
+.mzg-help input{width:1.2em;height:1.2em}
+
+.mzg-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--mz-ink);color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;padding:.45em 1em;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.mzg-toast[hidden]{display:none}
+.mzg-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(20,30,15,.55);padding:16px;box-sizing:border-box}
+.mzg-over-b{background:#fffdf6;border-radius:16px;padding:1.1em 1.3em;width:min(100%,28em);display:flex;flex-direction:column;gap:.6em;max-height:100%;overflow:auto;box-sizing:border-box}
+.mzg-over h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2em;color:var(--mz-go);text-align:center}
+.mzg-why{margin:0;text-align:center;color:#5e5d4c;font-size:.9em}
+.mzg-over ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+.mzg-over li{padding:.35em .5em;border-radius:8px;background:#f1eee2}
+.mzg-over li b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.05em;white-space:nowrap}
+.mzg-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif}
+.mzg-star .pg-star{margin-left:0}
+
+/* 세운 화면 · 좁은 화면: 판 위, 옆 칸 아래 */
+@media (max-aspect-ratio:1/1){
+  .mzg{padding:10px}
+  .mzg-body.at-game{flex-direction:column;gap:8px}
+  .mzg-left{flex:1 1 60%}
+  .mzg-side{width:auto;flex:1 1 40%;font-size:1em}
+  .mzg-players{flex-direction:row;flex-wrap:wrap}
+  .mzg-pl{flex:1 1 40%;min-width:0}
+}

@@ -1,0 +1,119 @@
+/* 조각 땅따먹기 — 한지 바탕 · 나무 테 판. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.pz{--pz-blue:#2d5a8c;--pz-red:#b23f36;--pz-yellow:#d9a520;--pz-green:#3a7a52;--pz-paper:#efe4c9;--pz-ink:#2a241c;--pz-line:#d8c9a5;
+  position:relative;height:100%;background:var(--pz-paper);color:var(--pz-ink);border-radius:12px;box-shadow:inset 0 0 0 3px var(--pg-red,#a8322d),inset 0 0 0 6px #2f6b4f,inset 0 0 0 8px #d9a520;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.pz-body{height:100%;min-height:0}
+.pz button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.pz button:focus-visible,.pz-grid:focus-visible{outline:4px solid var(--pg-yellow,#f5d76e);outline-offset:2px}
+.pz-sw{display:inline-block;width:1em;height:1em;border-radius:3px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.22)}
+.pz-sw.blue,.pz-svg.blue rect{background:var(--pz-blue);fill:var(--pz-blue)}
+.pz-sw.red,.pz-svg.red rect{background:var(--pz-red);fill:var(--pz-red)}
+.pz-sw.yellow,.pz-svg.yellow rect{background:var(--pz-yellow);fill:var(--pz-yellow)}
+.pz-sw.green,.pz-svg.green rect{background:var(--pz-green);fill:var(--pz-green)}
+.pz-bot{display:inline-block;width:1.5em;text-align:center;margin-right:.35em;font-size:1em;line-height:1}
+.pz-btn{border:2px solid var(--pz-ink);background:#fffaf0;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.pz-btn.go{background:var(--pg-red,#a8322d);border-color:var(--pg-red,#a8322d);color:#fff7e8!important}
+.pz-btn.small{font-size:.9em;padding:.3em .7em}
+.pz-btn[disabled]{opacity:.4;cursor:default}
+
+/* 처음 화면 */
+.pz-body.at-setup{overflow:auto}
+.pz-setup{max-width:38em;margin:0 auto;display:flex;flex-direction:column;gap:.9em;padding:.4em 0 1em}
+.pz-setup h1{margin:0;color:var(--pz-ink);font-family:"Song Myung","Jua",serif;font-weight:400;font-size:2.3em;line-height:1.1}
+.pz-setup h1 em{font-style:normal;color:var(--pg-red,#a8322d)}
+.pz-rules{margin:0;padding-left:1.4em;line-height:1.55;font-size:1em}
+.pz-rules b{color:var(--pg-red,#a8322d);font-weight:400;font-family:"Jua","Malgun Gothic",sans-serif}
+.pz-row{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.pz-lbl{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.15em;margin-right:.3em}
+.pz-note{color:#6b5a40;font-size:.9em}
+.pz-opt{border:2px solid #b9a37a;background:rgba(255,250,238,.7);border-radius:10px;padding:.35em 1em;font-size:1.15em}
+.pz-opt.on{border:3px solid var(--pg-red,#a8322d);color:var(--pg-red,#a8322d)!important;background:#fff}
+.pz-seats{display:flex;flex-direction:column;gap:.45em}
+.pz-seat{display:flex;align-items:center;gap:.6em}
+.pz-seat .pz-sw{width:1.4em;height:1.4em}
+.pz-seat-c{width:2.6em;font-family:"Jua","Malgun Gothic",sans-serif}
+.pz-seat-b{flex:1;min-width:0;display:flex;align-items:center;gap:.1em;border:2px solid #b9a37a;background:#fffaf0;border-radius:12px;padding:.45em .7em;font-size:1.1em;text-align:left}
+.pz-seat-b span{text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz-seat-b i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#6b5a40}
+/* 자리 고르기 목록 — 자리 칸을 누르면 바로 아래에 펼쳐짐 */
+.pz-seat{align-items:flex-start}
+.pz-seat .pz-sw,.pz-seat .pz-seat-c{margin-top:.6em}
+.pz-seat-w{flex:1;min-width:0;display:flex;flex-direction:column}
+.pz-seat.open .pz-seat-b{border-color:#8a5a32;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.pz-who{border:2px solid #8a5a32;border-top:0;border-radius:0 0 12px 12px;background:#fffaf0;padding:.25em;display:flex;flex-direction:column;gap:.15em;max-height:16em;overflow-y:auto;box-shadow:0 6px 14px rgba(60,40,20,.15)}
+.pz-who-o{display:flex;align-items:center;gap:.1em;border:0;background:transparent;border-radius:8px;padding:.45em .6em;font-size:1.05em;text-align:left;cursor:pointer}
+.pz-who-o:hover,.pz-who-o:focus-visible{background:#f3e7cf;outline:none}
+.pz-who-o.on{background:#efdfbd;font-weight:700}
+.pz-who-o span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz-who-o .pz-bot{flex:none}
+.pz-who-o i{font-style:normal;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.8em;color:#6b5a40;flex:none}
+.pz-who-o.on i{color:#8a5a32}
+.pz-go-row{display:flex;gap:.6em;justify-content:flex-end;flex-wrap:wrap}
+.pz-setup .pz-go-row .pz-btn{font-size:1.25em;padding:.55em 1.3em}
+
+/* 놀이 화면 */
+.pz-body.at-game{display:flex;gap:14px}
+.pz-left{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.pz-grid{display:grid;background:#7a5230;border:5px solid #7a5230;border-radius:6px;gap:1px;box-sizing:content-box;box-shadow:0 3px 0 #5a3b20}
+.pz-c{background:#f7efdc;position:relative;box-sizing:border-box}
+.pz-c.f{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),inset 0 -2px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.25)}
+.pz-c.f.blue{background:var(--pz-blue)} .pz-c.f.red{background:var(--pz-red)} .pz-c.f.yellow{background:var(--pz-yellow)} .pz-c.f.green{background:var(--pz-green)}
+.pz-c.f.new:after{content:"";position:absolute;top:30%;left:30%;width:40%;height:40%;border-radius:50%;background:rgba(255,255,255,.55)}
+.pz-c.st{box-shadow:inset 0 0 0 3px currentColor}
+.pz-c.st.blue{color:var(--pz-blue)} .pz-c.st.red{color:var(--pz-red)} .pz-c.st.yellow{color:var(--pz-yellow)} .pz-c.st.green{color:var(--pz-green)}
+.pz-c.hint:before{content:"";position:absolute;top:34%;left:34%;width:32%;height:32%;border-radius:50%;background:#6b5a40;opacity:.55}
+.pz-c.gh.ok{opacity:1}
+.pz-c.gh.ok.blue{background:rgba(45,90,140,.55)} .pz-c.gh.ok.red{background:rgba(178,63,54,.55)} .pz-c.gh.ok.yellow{background:rgba(217,165,32,.6)} .pz-c.gh.ok.green{background:rgba(58,122,82,.55)}
+.pz-c.gh.ok{box-shadow:inset 0 0 0 2px rgba(42,36,28,.6)}
+.pz-c.gh.bad{background:repeating-linear-gradient(45deg,rgba(120,110,95,.45) 0 3px,rgba(120,110,95,.15) 3px 6px);box-shadow:inset 0 0 0 2px #a8322d}
+.pz-c.f.gh{outline:2px solid #a8322d;outline-offset:-2px}
+
+.pz-side{width:clamp(15em,34%,25em);min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.6em}
+.pz-players{display:flex;flex-direction:column;gap:.3em}
+.pz-pl{display:flex;align-items:center;gap:.45em;padding:.3em .5em;border-radius:10px;border:2px solid transparent;background:rgba(255,250,238,.55)}
+.pz-pl.now{border-color:var(--pz-ink);background:#fffaf0}
+.pz-pl.out{opacity:.6}
+.pz-pl-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Jua","Malgun Gothic",sans-serif}
+.pz-pl-s{font-size:.85em;color:#6b5a40;white-space:nowrap}
+.pz-pl-s b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.25em;color:var(--pz-ink)}
+.pz-turn{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.35em;line-height:1.2;padding:.3em .6em;border-radius:10px;color:#fff7e8}
+.pz-turn.blue{background:var(--pz-blue)} .pz-turn.red{background:var(--pz-red)} .pz-turn.yellow{background:var(--pz-yellow);color:var(--pz-ink)} .pz-turn.green{background:var(--pz-green)}
+.pz-turn.done{background:var(--pz-ink)}
+.pz-say{font-size:.95em;color:#4a3d2c;min-height:1.3em}
+.pz-tray{display:flex;flex-wrap:wrap;gap:.3em;align-content:flex-start}
+.pz-pc{border:2px solid transparent;background:rgba(255,250,238,.7);border-radius:8px;padding:.3em;min-width:2.2em;min-height:2.2em;display:flex;align-items:center;justify-content:center}
+.pz-pc.on{border-color:var(--pz-ink);background:#fff;box-shadow:0 2px 0 var(--pz-ink)}
+.pz-pc.no{opacity:.32}
+.pz-pc[disabled]{cursor:default;opacity:.55}
+.pz-svg{display:block}
+.pz-ctl{display:flex;flex-wrap:wrap;gap:.4em;align-items:center}
+.pz-pick{width:4.2em;height:4.2em;border:2px dashed #b9a37a;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,250,238,.6);flex:none}
+.pz-pick span{font-size:.75em;color:#6b5a40;text-align:center;line-height:1.2}
+.pz-pick .pz-svg{max-width:90%;max-height:90%}
+.pz-ctl .pz-btn{flex:1 1 auto}
+.pz-sys{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap;padding-top:.3em}
+.pz-help{display:flex;align-items:center;gap:.35em;font-size:.9em;cursor:pointer}
+.pz-help input{width:1.2em;height:1.2em}
+
+.pz-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--pz-ink);color:#fff7e8;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;padding:.45em 1em;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.pz-toast[hidden]{display:none}
+.pz-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(27,20,12,.5);padding:16px;box-sizing:border-box}
+.pz-over-b{background:#fff7e8;border-radius:16px;padding:1.2em 1.4em;width:min(100%,24em);display:flex;flex-direction:column;gap:.7em;max-height:100%;overflow:auto;box-sizing:border-box}
+.pz-over h2{margin:0;font-family:"Song Myung","Jua",serif;font-weight:400;font-size:2em;color:var(--pg-red,#a8322d);text-align:center}
+.pz-over ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+.pz-over li{display:flex;align-items:center;gap:.5em;padding:.35em .5em;border-radius:8px;background:rgba(239,228,201,.6)}
+.pz-over li b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.2em}
+.pz-over li small{color:#6b5a40;font-size:.8em;min-width:5.5em;text-align:right}
+.pz-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif}
+.pz-star .pg-star{margin-left:0}
+
+/* 세운 화면 · 좁은 화면: 판 위, 조각 아래 */
+@media (max-aspect-ratio:1/1){
+  .pz{padding:10px}
+  .pz-body.at-game{flex-direction:column;gap:8px}
+  .pz-left{flex:1 1 50%}
+  .pz-side{width:auto;flex:1 1 50%}
+  .pz-players{flex-direction:row;flex-wrap:wrap}
+  .pz-pl{flex:1 1 40%;min-width:0;flex-wrap:wrap;gap:.2em .4em}
+  .pz-pl-s{width:100%;text-align:right;font-size:.8em}
+}

@@ -1,0 +1,671 @@
+/* 체스 — 식구끼리(한 화면) 또는 컴퓨터(쉬움 · 보통 · 어려움)와.
+   원래 규칙 전부(캐슬링 · 앙파상 · 승진 · 체크메이트 · 비김 규칙: 스테일메이트 · 50수 · 같은 모양 3번 · 말 모자람)
+   + 쉬운 표시(말을 누르면 갈 수 있는 칸 점 · 잡을 수 있는 말 테 · 체크면 킹 빨갛게 · 말 움직이는 법 설명, 켜고 끌 수 있음) + 무르기.
+   mount(host, ctx) → 정리 함수. 스탠바이미 엔진에 맞춰 aspect-ratio · inset · cq · :has 를 쓰지 않습니다. */
+window.ChessGame = (function () {
+  var VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  var NAME = { p: '폰', n: '나이트', b: '비숍', r: '룩', q: '퀸', k: '킹' };
+  var HOW = {
+    p: '앞으로 한 칸(처음엔 두 칸까지), 잡을 때는 대각선 앞으로 한 칸.',
+    n: 'ㄱ자(두 칸 + 옆으로 한 칸)로 뛰어요. 다른 말을 넘을 수 있어요.',
+    b: '대각선으로 쭉 가요.',
+    r: '앞뒤 · 옆으로 쭉 가요.',
+    q: '여덟 방향 어디로든 쭉 가요. 가장 힘센 말!',
+    k: '어느 쪽이든 한 칸. 킹이 잡히면 지니까 잘 지켜요!'
+  };
+  var CPU = { easy: '컴퓨터(쉬움)', normal: '컴퓨터(보통)', hard: '컴퓨터(어려움)' };
+  var SIDE = { w: '흰 말', b: '검은 말' };
+  var START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  var MATE = 100000;
+
+  /* ---------- 규칙 ----------
+     판 b[64]: 0 = a8 … 7 = h8, 56 = a1 … 63 = h1. 흰 말 대문자 'PNBRQK', 검은 말 소문자, 빈 칸 ''.
+     상태 s = { b, t: 'w'|'b'(둘 차례), c: 캐슬링 가능 'KQkq', ep: 앙파상 칸 | -1, h: 50수 세기, n: 수 번호 } */
+  function sqOf(s) { return (8 - +s[1]) * 8 + (s.charCodeAt(0) - 97); }
+  function sqName(i) { return String.fromCharCode(97 + (i & 7)) + (8 - (i >> 3)); }
+  function fromFEN(f) {
+    var a = f.split(' '), b = [], rows = a[0].split('/');
+    for (var r = 0; r < 8; r++) for (var i = 0; i < rows[r].length; i++) {
+      var ch = rows[r][i];
+      if (ch >= '1' && ch <= '8') for (var k = 0; k < +ch; k++) b.push(''); else b.push(ch);
+    }
+    return { b: b, t: a[1] || 'w', c: a[2] && a[2] !== '-' ? a[2] : '', ep: a[3] && a[3] !== '-' ? sqOf(a[3]) : -1, h: +(a[4] || 0), n: +(a[5] || 1) };
+  }
+  function colorOf(p) { return p ? (p < 'a' ? 'w' : 'b') : ''; }
+  function typeOf(p) { return p.toLowerCase(); }
+  function other(c) { return c === 'w' ? 'b' : 'w'; }
+
+  var KN = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  var KG = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  var DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]], ORTH = [[-1, 0], [1, 0], [0, -1], [0, 1]], ALL8 = DIAG.concat(ORTH);
+
+  function ray(b, r, f, dirs, set) {
+    for (var d = 0; d < 4; d++) {
+      var rr = r + dirs[d][0], ff = f + dirs[d][1];
+      while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+        var p = b[rr * 8 + ff];
+        if (p) { if (set.indexOf(p) >= 0) return true; break; }
+        rr += dirs[d][0]; ff += dirs[d][1];
+      }
+    }
+    return false;
+  }
+  /* sq 칸을 by 쪽 말이 노리고 있나 */
+  function attacked(b, sq, by) {
+    var r = sq >> 3, f = sq & 7, i, rr, ff;
+    var pr = by === 'w' ? r + 1 : r - 1, pawn = by === 'w' ? 'P' : 'p';
+    if (pr >= 0 && pr < 8) {
+      if (f > 0 && b[pr * 8 + f - 1] === pawn) return true;
+      if (f < 7 && b[pr * 8 + f + 1] === pawn) return true;
+    }
+    var kn = by === 'w' ? 'N' : 'n', kg = by === 'w' ? 'K' : 'k';
+    for (i = 0; i < 8; i++) { rr = r + KN[i][0]; ff = f + KN[i][1]; if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === kn) return true; }
+    for (i = 0; i < 8; i++) { rr = r + KG[i][0]; ff = f + KG[i][1]; if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === kg) return true; }
+    if (ray(b, r, f, DIAG, by === 'w' ? 'BQ' : 'bq')) return true;
+    if (ray(b, r, f, ORTH, by === 'w' ? 'RQ' : 'rq')) return true;
+    return false;
+  }
+  function kingSq(b, c) { return b.indexOf(c === 'w' ? 'K' : 'k'); }
+  function inCheck(s, c) { var k = kingSq(s.b, c); return k >= 0 && attacked(s.b, k, other(c)); }
+
+  function addP(out, f, t, promo, x) {
+    if (promo) { var ps = ['q', 'r', 'b', 'n']; for (var i = 0; i < 4; i++) out.push({ f: f, t: t, p: ps[i], x: x }); }
+    else out.push({ f: f, t: t, x: x });
+  }
+  function castles(s, out) {
+    var b = s.b;
+    if (s.t === 'w') {
+      if (b[60] !== 'K' || attacked(b, 60, 'b')) return;
+      if (s.c.indexOf('K') >= 0 && b[63] === 'R' && !b[61] && !b[62] && !attacked(b, 61, 'b') && !attacked(b, 62, 'b')) out.push({ f: 60, t: 62, k: 'K' });
+      if (s.c.indexOf('Q') >= 0 && b[56] === 'R' && !b[59] && !b[58] && !b[57] && !attacked(b, 59, 'b') && !attacked(b, 58, 'b')) out.push({ f: 60, t: 58, k: 'Q' });
+    } else {
+      if (b[4] !== 'k' || attacked(b, 4, 'w')) return;
+      if (s.c.indexOf('k') >= 0 && b[7] === 'r' && !b[5] && !b[6] && !attacked(b, 5, 'w') && !attacked(b, 6, 'w')) out.push({ f: 4, t: 6, k: 'k' });
+      if (s.c.indexOf('q') >= 0 && b[0] === 'r' && !b[3] && !b[2] && !b[1] && !attacked(b, 3, 'w') && !attacked(b, 2, 'w')) out.push({ f: 4, t: 2, k: 'q' });
+    }
+  }
+  /* 규칙만 맞는 수(내 킹이 잡히는지는 아직 안 봄). tac = 잡기 · 승진만 */
+  function pseudo(s, tac) {
+    var b = s.b, me = s.t, out = [];
+    for (var i = 0; i < 64; i++) {
+      var p = b[i];
+      if (!p || colorOf(p) !== me) continue;
+      var t = typeOf(p), r = i >> 3, f = i & 7, k, rr, ff, to, q;
+      if (t === 'p') {
+        var dir = me === 'w' ? -1 : 1, start = me === 'w' ? 6 : 1, last = me === 'w' ? 0 : 7, r1 = r + dir;
+        if (r1 < 0 || r1 > 7) continue;
+        if (!b[r1 * 8 + f]) {
+          if (r1 === last) addP(out, i, r1 * 8 + f, true, 0);
+          else if (!tac) { out.push({ f: i, t: r1 * 8 + f }); if (r === start && !b[(r + 2 * dir) * 8 + f]) out.push({ f: i, t: (r + 2 * dir) * 8 + f }); }
+        }
+        for (var df = -1; df <= 1; df += 2) {
+          ff = f + df; if (ff < 0 || ff > 7) continue;
+          to = r1 * 8 + ff;
+          if (b[to] && colorOf(b[to]) !== me) addP(out, i, to, r1 === last, 1);
+          else if (to === s.ep && !b[to]) out.push({ f: i, t: to, e: 1, x: 1 });
+        }
+      } else if (t === 'n' || t === 'k') {
+        var L = t === 'n' ? KN : KG;
+        for (k = 0; k < 8; k++) {
+          rr = r + L[k][0]; ff = f + L[k][1];
+          if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+          to = rr * 8 + ff; q = b[to];
+          if (!q) { if (!tac) out.push({ f: i, t: to }); }
+          else if (colorOf(q) !== me) out.push({ f: i, t: to, x: 1 });
+        }
+        if (t === 'k' && !tac) castles(s, out);
+      } else {
+        var dirs = t === 'b' ? DIAG : t === 'r' ? ORTH : ALL8;
+        for (var d = 0; d < dirs.length; d++) {
+          rr = r + dirs[d][0]; ff = f + dirs[d][1];
+          while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+            to = rr * 8 + ff; q = b[to];
+            if (!q) { if (!tac) out.push({ f: i, t: to }); }
+            else { if (colorOf(q) !== me) out.push({ f: i, t: to, x: 1 }); break; }
+            rr += dirs[d][0]; ff += dirs[d][1];
+          }
+        }
+      }
+    }
+    return out;
+  }
+  var RIGHTS = { 60: 'KQ', 63: 'K', 56: 'Q', 4: 'kq', 7: 'k', 0: 'q' };
+  function strip(c, sq) { var r = RIGHTS[sq]; if (!r) return c; for (var i = 0; i < r.length; i++) c = c.replace(r[i], ''); return c; }
+  function make(s, m) {
+    var b = s.b.slice(), p = b[m.f], me = s.t, cap = b[m.t];
+    b[m.t] = p; b[m.f] = '';
+    if (m.e) { b[m.t + (me === 'w' ? 8 : -8)] = ''; cap = 'p'; }
+    if (m.p) b[m.t] = me === 'w' ? m.p.toUpperCase() : m.p;
+    if (m.k === 'K') { b[61] = 'R'; b[63] = ''; }
+    else if (m.k === 'Q') { b[59] = 'R'; b[56] = ''; }
+    else if (m.k === 'k') { b[5] = 'r'; b[7] = ''; }
+    else if (m.k === 'q') { b[3] = 'r'; b[0] = ''; }
+    var c = strip(strip(s.c, m.f), m.t), pawn = typeOf(p) === 'p';
+    return {
+      b: b, t: other(me), c: c,
+      ep: pawn && Math.abs(m.t - m.f) === 16 ? (m.f + m.t) / 2 : -1,
+      h: pawn || cap ? 0 : s.h + 1,
+      n: me === 'b' ? s.n + 1 : s.n
+    };
+  }
+  /* 둘 수 있는 수 + 둔 뒤 상태 */
+  function legalWith(s, tac) {
+    var ps = pseudo(s, tac), out = [];
+    for (var i = 0; i < ps.length; i++) { var n = make(s, ps[i]); if (!inCheck(n, s.t)) out.push({ m: ps[i], n: n }); }
+    return out;
+  }
+  function legal(s) { return legalWith(s, false).map(function (x) { return x.m; }); }
+  function keyOf(s) { var k = ''; for (var i = 0; i < 64; i++) k += s.b[i] || '.'; return k + s.t + s.c + s.ep; }
+  function lackMaterial(b) {
+    var minor = [], i;
+    for (i = 0; i < 64; i++) {
+      var p = b[i]; if (!p) continue;
+      var t = typeOf(p);
+      if (t === 'k') continue;
+      if (t === 'p' || t === 'r' || t === 'q') return false;
+      minor.push({ t: t, sq: i });
+    }
+    if (minor.length <= 1) return true;
+    for (i = 0; i < minor.length; i++) if (minor[i].t !== 'b') return false;
+    var col = ((minor[0].sq >> 3) + (minor[0].sq & 7)) & 1;
+    for (i = 1; i < minor.length; i++) if ((((minor[i].sq >> 3) + (minor[i].sq & 7)) & 1) !== col) return false;
+    return true;
+  }
+  /* 지금 판이 끝났나: null | {kind:'mate'|'stale'|'fifty'|'rep'|'mat', win:'w'|'b'|null} */
+  function verdict(G) {
+    var s = G.s;
+    if (!legalWith(s, false).length) return inCheck(s, s.t) ? { kind: 'mate', win: other(s.t) } : { kind: 'stale', win: null };
+    if (s.h >= 100) return { kind: 'fifty', win: null };
+    var k = keyOf(s), n = 0;
+    for (var i = 0; i < G.keys.length; i++) if (G.keys[i] === k) n++;
+    if (n >= 3) return { kind: 'rep', win: null };
+    if (lackMaterial(s.b)) return { kind: 'mat', win: null };
+    return null;
+  }
+  function newGame(seats) {
+    var s = fromFEN(START);
+    return { s: s, seats: seats, keys: [keyOf(s)], past: [], last: null, over: false, result: null, starGiven: false, flip: seats[0].kind === 'cpu' && seats[1].kind === 'p' };
+  }
+  function play(G, m) {
+    G.past.push({ s: G.s, last: G.last });
+    G.s = make(G.s, m);
+    G.last = { f: m.f, t: m.t };
+    G.keys.push(keyOf(G.s));
+  }
+
+  /* ---------- 컴퓨터 ---------- */
+  var PST = {
+    p: [0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+    n: [-50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50],
+    b: [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20],
+    r: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0],
+    q: [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20],
+    k: [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20]
+  };
+  function kingEnd(i) { var r = i >> 3, f = i & 7; return -Math.round((Math.abs(3.5 - r) + Math.abs(3.5 - f)) * 10); }
+  /* 둘 차례 쪽에서 본 점수 */
+  function evaluate(s) {
+    var b = s.b, sc = 0, heavy = 0, i, p, t;
+    for (i = 0; i < 64; i++) { p = b[i]; if (p) { t = typeOf(p); if (t !== 'p' && t !== 'k') heavy += VAL[t]; } }
+    var end = heavy <= 1400;
+    for (i = 0; i < 64; i++) {
+      p = b[i]; if (!p) continue;
+      t = typeOf(p);
+      var w = p < 'a', sq = w ? i : (7 - (i >> 3)) * 8 + (i & 7);
+      var v = VAL[t] + (t === 'k' && end ? kingEnd(sq) : PST[t][sq]);
+      sc += w ? v : -v;
+    }
+    return s.t === 'w' ? sc : -sc;
+  }
+  function order(list, s) {
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i].m, v = 0;
+      if (m.x) v += 10 * VAL[typeOf(s.b[m.t] || 'p')] - VAL[typeOf(s.b[m.f])] + 1000;
+      if (m.p) v += VAL[m.p] + 800;
+      list[i].o = v;
+    }
+    return list.sort(function (a, c) { return c.o - a.o; });
+  }
+  var STOP = {};
+  function quiesce(s, alpha, beta, q, st) {
+    if ((++st.nodes & 1023) === 0 && Date.now() > st.until) throw STOP;
+    var stand = evaluate(s);
+    if (q >= 4 || stand >= beta) return stand;
+    if (stand > alpha) alpha = stand;
+    var ms = order(legalWith(s, true), s);
+    for (var i = 0; i < ms.length; i++) {
+      var v = -quiesce(ms[i].n, -beta, -alpha, q + 1, st);
+      if (v >= beta) return v;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  function search(s, depth, alpha, beta, ply, st) {
+    if ((++st.nodes & 1023) === 0 && Date.now() > st.until) throw STOP;
+    if (depth <= 0) return st.q ? quiesce(s, alpha, beta, 0, st) : evaluate(s);
+    var ms = order(legalWith(s, false), s);
+    if (!ms.length) return inCheck(s, s.t) ? -MATE + ply : 0;
+    if (s.h >= 100) return 0;
+    for (var i = 0; i < ms.length; i++) {
+      var v = -search(ms[i].n, depth - 1, -beta, -alpha, ply + 1, st);
+      if (v >= beta) return v;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+  /* 첫 수들의 점수(정확한 값 — 쉬움 · 보통이 조금 흔들어 고를 수 있게) */
+  function rootScores(s, depth, st, root) {
+    var out = [];
+    for (var i = 0; i < root.length; i++) out.push({ m: root[i].m, v: -search(root[i].n, depth - 1, -MATE - 1, MATE + 1, 1, st), n: root[i].n });
+    return out;
+  }
+  function cpuPick(G, lv, rnd) {
+    rnd = rnd || Math.random;
+    var s = G.s, root = order(legalWith(s, false), s), i;
+    if (!root.length) return null;
+    if (root.length === 1) return root[0].m;
+    /* 같은 모양을 세 번 만들어 비기지 않게: 이기고 있으면 반복 수에 벌점 */
+    function repPenalty(x) { var k = keyOf(x.n), n = 0; for (var j = 0; j < G.keys.length; j++) if (G.keys[j] === k) n++; return n ? 40 * n : 0; }
+    var st = { nodes: 0, until: Date.now() + (lv === 'hard' ? 1800 : 1200), q: lv !== 'easy' }, best = null;
+    if (lv === 'easy') {
+      if (rnd() < .3) return root[Math.floor(rnd() * root.length)].m;
+      var sc = rootScores(s, 1, st, root);
+      for (i = 0; i < sc.length; i++) sc[i].v += rnd() * 160 - repPenalty(sc[i]);
+      sc.sort(function (a, c) { return c.v - a.v; });
+      return sc[0].m;
+    }
+    if (lv === 'normal') {
+      var sn;
+      try { sn = rootScores(s, 2, st, root); } catch (e) { if (e !== STOP) throw e; st.until = Infinity; st.q = false; sn = rootScores(s, 1, st, root); }
+      for (i = 0; i < sn.length; i++) sn[i].v += rnd() * 40 - (sn[i].v > 0 ? repPenalty(sn[i]) : 0);
+      sn.sort(function (a, c) { return c.v - a.v; });
+      return sn[0].m;
+    }
+    /* 어려움: 깊이 1 → 2 → 3 → 4, 시간이 다 되면 다 본 깊이의 가장 좋은 수 */
+    for (var d = 1; d <= 4; d++) {
+      try {
+        var alpha = -MATE - 1, bm = null;
+        for (i = 0; i < root.length; i++) {
+          var v = -search(root[i].n, d - 1, -MATE - 1, -alpha, 1, st);
+          if (v > 0) v -= repPenalty(root[i]);
+          if (v > alpha || !bm) { alpha = v; bm = root[i]; }
+        }
+        best = bm.m;
+        root.splice(root.indexOf(bm), 1); root.unshift(bm);
+        if (alpha > MATE - 100) break;
+      } catch (e) { if (e !== STOP) throw e; break; }
+    }
+    return best || root[0].m;
+  }
+
+  /* ---------- 말 그림 (45×45, 통통하고 둥글게) ---------- */
+  function pieceSVG(p) {
+    var w = p < 'a', t = typeOf(p);
+    var fill = w ? '#fffaf0' : '#3d3533', line = w ? '#3b2f22' : '#140f0d', dot = w ? '#3b2f22' : '#fff6e6', shine = w ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.18)';
+    var a = ' fill="' + fill + '" stroke="' + line + '" stroke-width="1.8" stroke-linejoin="round"';
+    var base = '<rect x="9" y="34.5" width="27" height="6.5" rx="3.2"' + a + '/>';
+    var eyes = function (y) { return '<circle cx="19.8" cy="' + y + '" r="1.15" fill="' + dot + '"/><circle cx="25.2" cy="' + y + '" r="1.15" fill="' + dot + '"/>'; };
+    var s = '';
+    if (t === 'p') s = '<path d="M15.5 35 Q17 27 19.2 22.5 L25.8 22.5 Q28 27 29.5 35 Z"' + a + '/><ellipse cx="22.5" cy="22.4" rx="7.2" ry="2.3"' + a + '/><circle cx="22.5" cy="14.2" r="6.8"' + a + '/>' + eyes(14) +
+      '<path d="M20.6 16.8 Q22.5 18.3 24.4 16.8" fill="none" stroke="' + dot + '" stroke-width="1" stroke-linecap="round"/><circle cx="20.2" cy="11.6" r="1.6" fill="' + shine + '"/>';
+    else if (t === 'r') s = '<path d="M13.5 35 L15.5 18 L29.5 18 L31.5 35 Z"' + a + '/><path d="M11 9.5 h5 v3 h3.6 v-3 h5.8 v3 h3.6 v-3 h5 v9 h-23 Z"' + a + '/>' +
+      '<path d="M16 24.5 h13 M15.4 29.5 h14.2" stroke="' + line + '" stroke-width="1.2" opacity=".55"/>' + eyes(22.5);
+    else if (t === 'b') s = '<path d="M15.5 35 Q18 29 19.2 25 L25.8 25 Q27 29 29.5 35 Z"' + a + '/><ellipse cx="22.5" cy="25" rx="7" ry="2.2"' + a + '/>' +
+      '<path d="M22.5 7.5 C29.5 13 30.5 19.5 26.5 24 L18.5 24 C14.5 19.5 15.5 13 22.5 7.5 Z"' + a + '/><circle cx="22.5" cy="5.6" r="2.4"' + a + '/>' +
+      '<path d="M25.2 11.8 L21.4 16.8" stroke="' + line + '" stroke-width="1.6" stroke-linecap="round"/>' + eyes(19.2);
+    else if (t === 'n') s = '<path d="M16 35 C16 30 19.5 27.5 21 24.2 C17 25.2 12.8 25 10.8 22.2 C9.6 20.2 11.4 17.2 14.6 15.2 C16.8 12 19.2 10 22 9.2 L23 5 L26.4 9.2 C31.6 10.6 34.6 16.2 33.6 23 C33 28 31.4 32 31.2 35 Z"' + a + '/>' +
+      '<circle cx="20.4" cy="14.6" r="1.5" fill="' + dot + '"/><circle cx="13.4" cy="20.6" r=".9" fill="' + dot + '"/>' +
+      '<path d="M27 11.5 C30 14 31 18 30.4 22" fill="none" stroke="' + line + '" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><circle cx="17.5" cy="17.6" r="1.4" fill="' + (w ? '#f4b7b0' : '#8a5a5a') + '" opacity=".8"/>';
+    else if (t === 'q') s = '<path d="M14 35 L16.5 22 L28.5 22 L31 35 Z"' + a + '/><path d="M13.5 22.5 L10.8 11.5 L17.6 16.5 L22.5 8.2 L27.4 16.5 L34.2 11.5 L31.5 22.5 Z"' + a + '/>' +
+      '<circle cx="10.8" cy="10.5" r="2.3"' + a + '/><circle cx="22.5" cy="7" r="2.4"' + a + '/><circle cx="34.2" cy="10.5" r="2.3"' + a + '/>' + eyes(27.5);
+    else if (t === 'k') s = '<path d="M14 35 L16.5 23 L28.5 23 L31 35 Z"' + a + '/><path d="M14.2 23.2 C11.6 16.6 16.6 13.4 22.5 15.6 C28.4 13.4 33.4 16.6 30.8 23.2 Z"' + a + '/>' +
+      '<rect x="21" y="3.6" width="3" height="11" rx="1"' + a + '/><rect x="17.6" y="6.4" width="9.8" height="3.2" rx="1"' + a + '/>' + eyes(28);
+    return base + s;
+  }
+
+  /* ---------- 붙이기 ---------- */
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var SQ = 50, M = 20;
+
+  function mount(host, ctx) {
+    var G = null, timers = [], offs = [], ro = null;
+    var sel = null, kc = null, promo = null, cpuShow = null, legalCache = null;
+    var help = ctx.load('chess_help', true), setup = ctx.load('chess_setup', null);
+
+    function later(fn, ms) { var t = setTimeout(function () { timers.splice(timers.indexOf(t), 1); fn(); }, ms); timers.push(t); }
+    function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
+    function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
+    function saveGame() { ctx.save('chess_game', G && !G.over ? G : null); }
+
+    host.innerHTML = '<div class="cs board"><div class="cs-body" id="csBody"></div><div class="cs-toast" id="csToast" hidden></div></div>';
+    var body = host.querySelector('#csBody'), toastEl = host.querySelector('#csToast'), toastT = null;
+    function toast(msg, ms) {
+      toastEl.innerHTML = msg; toastEl.hidden = false;
+      if (toastT) clearTimeout(toastT);
+      toastT = setTimeout(function () { toastEl.hidden = true; }, ms || 1700);
+    }
+
+    /* ----- 자리 고르기 (다른 놀이와 같은 목록 방식) ----- */
+    function seatOptions() {
+      var list = [], ppl = ctx.people();
+      for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
+      list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy });
+      list.push({ kind: 'cpu', lv: 'normal', name: CPU.normal });
+      list.push({ kind: 'cpu', lv: 'hard', name: CPU.hard });
+      return list;
+    }
+    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.lv === b.lv); }
+    function freshSeats(old) {
+      var opts = seatOptions(), out = [], me = null, i;
+      for (i = 0; i < opts.length; i++) if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i];
+      for (i = 0; i < 2; i++) {
+        var keep = null;
+        if (old && old[i]) for (var j = 0; j < opts.length; j++) if (sameSeat(opts[j], old[i])) keep = opts[j];
+        out.push(keep || (i === 0 ? me || opts[0] : opts[opts.length - 3]));
+      }
+      return out;
+    }
+    var draft = freshSeats(setup && setup.seats);
+    var pickOpen = null, focusSeat = null;
+    function face(p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="cs-bot">' + ({ easy: '🙂', normal: '🤖', hard: '🦉' })[p.lv] + '</span>'; }
+    function pieceIcon(p, cls) { return '<svg class="cs-ic ' + (cls || '') + '" viewBox="0 0 45 45" aria-hidden="true">' + pieceSVG(p) + '</svg>'; }
+
+    function showSetup() {
+      clearTimers(); G = null; sel = null; promo = null; cpuShow = null;
+      var saved = ctx.load('chess_game', null), i;
+      var h = '<div class="cs-setup"><h1>체스</h1><div class="cs-lineup">';
+      ['k', 'q', 'r', 'b', 'n', 'p'].forEach(function (t) { h += '<span>' + pieceIcon(t.toUpperCase()) + NAME[t] + '</span>'; });
+      h += '</div><ol class="cs-rules">' +
+        '<li><b>흰 말</b>이 먼저, 번갈아 말을 <b>하나씩</b> 움직여요.</li>' +
+        '<li>상대 말이 있는 칸으로 가면 그 말을 <b>잡아요</b>.</li>' +
+        '<li>상대 <b>킹</b>이 도망칠 곳 없이 잡히게 되면(<b>체크메이트</b>) 이겨요!</li>' +
+        '<li>말을 누르면 갈 수 있는 칸이 <b>점</b>으로 보여요.</li></ol><div class="cs-seats">';
+      for (i = 0; i < 2; i++) {
+        var open = pickOpen === i, c = i ? 'b' : 'w';
+        h += '<div class="cs-seat' + (open ? ' open' : '') + '"><span class="cs-col">' + pieceIcon(i ? 'k' : 'K') + '<em>' + SIDE[c] + (i ? '' : '<small>먼저</small>') + '</em></span>' +
+          '<div class="cs-seat-w"><button class="cs-seat-b" type="button" data-seat="' + i + '" aria-expanded="' + open + '">' + face(draft[i]) + '<span>' + esc(draft[i].name) + '</span><i>' + (open ? '▲' : '▼') + '</i></button>';
+        if (open) {
+          var opts = seatOptions();
+          h += '<div class="cs-who" role="listbox">';
+          for (var j = 0; j < opts.length; j++) {
+            var cur = sameSeat(opts[j], draft[i]), oth = opts[j].kind === 'p' && sameSeat(opts[j], draft[1 - i]);
+            h += '<button class="cs-who-o' + (cur ? ' on' : '') + '" type="button" role="option" aria-selected="' + cur + '" data-sp="' + i + ',' + j + '">' +
+              face(opts[j]) + '<span>' + esc(opts[j].name) + '</span>' + (cur ? '<i>✓</i>' : oth ? '<i>' + SIDE[i ? 'w' : 'b'] + '과 바꿈</i>' : '') + '</button>';
+          }
+          h += '</div>';
+        }
+        h += '</div></div>';
+      }
+      h += '</div><div class="cs-go-row"><button class="cs-btn" type="button" data-act="swapc">⇅ 흰 · 검 바꾸기</button><span class="cs-sp"></span>' +
+        (saved && saved.seats ? '<button class="cs-btn" type="button" data-act="resume">하던 판 이어 하기</button>' : '') +
+        '<button class="cs-btn go" type="button" data-act="start">시작하기</button></div></div>';
+      body.className = 'cs-body at-setup';
+      body.innerHTML = h;
+      var b = pickOpen != null ? body.querySelector('.cs-who-o.on') || body.querySelector('.cs-who-o') : focusSeat != null ? body.querySelector('[data-seat="' + focusSeat + '"]') : body.querySelector('.cs-btn.go');
+      focusSeat = null;
+      if (b) b.focus();
+    }
+
+    /* ----- 놀이 화면 ----- */
+    function seatOf(c) { return G.seats[c === 'w' ? 0 : 1]; }
+    function humanTurn() { return G && !G.over && !promo && seatOf(G.s.t).kind === 'p'; }
+    function legalNow() {
+      if (!legalCache || legalCache.k !== G.keys.length + ':' + G.past.length) legalCache = { k: G.keys.length + ':' + G.past.length, list: legal(G.s) };
+      return legalCache.list;
+    }
+    function startGame(g) {
+      clearTimers();
+      G = g; sel = null; promo = null; cpuShow = null; kc = null; legalCache = null;
+      body.className = 'cs-body at-game';
+      body.innerHTML = '<div class="cs-left" id="csLeft"><svg class="cs-board" id="csBoard" tabindex="0" aria-label="체스판" viewBox="0 0 ' + (M + 8 * SQ + 6) + ' ' + (8 * SQ + M + 6) + '"></svg></div><div class="cs-side" id="csSide"></div>';
+      fit();
+      saveGame();
+      beginTurn();
+    }
+    function fit() {
+      var left = body.querySelector('#csLeft'), svg = body.querySelector('#csBoard');
+      if (!left || !svg || !G) return;
+      var W = M + 8 * SQ + 6, k = Math.min(left.clientWidth / W, left.clientHeight / W);
+      if (!(k > 0)) return;
+      svg.setAttribute('width', Math.floor(W * k));
+      svg.setAttribute('height', Math.floor(W * k));
+    }
+    /* 보이는 자리(줄 dr, 칸 dc) ↔ 판 칸 */
+    function sqAt(dr, dc) { return G.flip ? (7 - dr) * 8 + (7 - dc) : dr * 8 + dc; }
+    function posOf(sq) { var r = sq >> 3, f = sq & 7; return G.flip ? [7 - r, 7 - f] : [r, f]; }
+
+    function drawBoard() {
+      var svg = body.querySelector('#csBoard');
+      if (!G || !svg) return;
+      var b = G.s.b, tg = {}, i, s = '', moves = legalNow();
+      if (sel != null) for (i = 0; i < moves.length; i++) if (moves[i].f === sel) tg[moves[i].t] = moves[i].x ? 'x' : 'm';
+      var chk = inCheck(G.s, G.s.t) ? kingSq(b, G.s.t) : -1;
+      var last = cpuShow || G.last;
+      s += '<rect x="' + (M - 6) + '" y="0" width="' + (8 * SQ + 12) + '" height="' + (8 * SQ + 12) + '" rx="8" class="cs-frame"/>';
+      for (var dr = 0; dr < 8; dr++) for (var dc = 0; dc < 8; dc++) {
+        var sq = sqAt(dr, dc), x = M + dc * SQ, y = 6 + dr * SQ, light = (((sq >> 3) + (sq & 7)) & 1) === 0, p = b[sq];
+        var g = '<rect x="' + x + '" y="' + y + '" width="' + SQ + '" height="' + SQ + '" class="' + (light ? 'cs-l' : 'cs-d') + '"/>';
+        if (last && (sq === last.f || sq === last.t)) g += '<rect x="' + x + '" y="' + y + '" width="' + SQ + '" height="' + SQ + '" class="cs-last"/>';
+        if (sq === sel) g += '<rect x="' + x + '" y="' + y + '" width="' + SQ + '" height="' + SQ + '" class="cs-sel"/>';
+        if (sq === chk) g += '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="23" class="cs-chk"/>';
+        if (p) g += '<g transform="translate(' + (x + 2.5) + ' ' + (y + 2) + ')">' + pieceSVG(p) + '</g>';
+        if (tg[sq] && help) g += tg[sq] === 'x' ? '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="21.5" class="cs-cap"/>' : '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="7.5" class="cs-dot"/>';
+        if (sq === kc) g += '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (SQ - 4) + '" height="' + (SQ - 4) + '" class="cs-cur"/>';
+        s += '<g class="cs-sq' + (tg[sq] ? ' tg' : '') + '" data-q="' + sq + '">' + g + '</g>';
+      }
+      for (i = 0; i < 8; i++) {
+        var fl = G.flip ? 7 - i : i, rk = G.flip ? i + 1 : 8 - i;
+        s += '<text x="' + (M + i * SQ + SQ / 2) + '" y="' + (8 * SQ + M + 2) + '" class="cs-co">' + String.fromCharCode(97 + fl) + '</text>';
+        s += '<text x="' + (M / 2 - 2) + '" y="' + (6 + i * SQ + SQ / 2 + 5) + '" class="cs-co">' + rk + '</text>';
+      }
+      svg.innerHTML = s;
+    }
+    function captured(by) {
+      /* by 쪽이 잡은 상대 말 (처음 개수 − 지금 개수) */
+      var start = { p: 8, n: 2, b: 2, r: 2, q: 1 }, now = { p: 0, n: 0, b: 0, r: 0, q: 0 }, oc = other(by), b = G.s.b, out = [];
+      for (var i = 0; i < 64; i++) if (b[i] && colorOf(b[i]) === oc && b[i].toLowerCase() !== 'k') now[typeOf(b[i])]++;
+      ['q', 'r', 'b', 'n', 'p'].forEach(function (t) { for (var k = now[t]; k < start[t]; k++) out.push(t); });
+      return out;
+    }
+    function material(c) { var v = 0, b = G.s.b; for (var i = 0; i < 64; i++) if (b[i] && colorOf(b[i]) === c) v += VAL[typeOf(b[i])]; return v; }
+    function playerCard(c) {
+      var p = seatOf(c), now = !G.over && G.s.t === c, caps = captured(c), lead = Math.round((material(c) - material(other(c))) / 100), h = '';
+      h += '<div class="cs-pl' + (now ? ' now' : '') + '"><div class="cs-pl-h">' + pieceIcon(c === 'w' ? 'K' : 'k', 'side') + face(p) + '<span class="cs-pl-n">' + esc(p.name) + '</span>' +
+        (now ? '<span class="cs-pl-t">차례</span>' : '') + '</div><div class="cs-caps">';
+      for (var i = 0; i < caps.length; i++) h += pieceIcon(c === 'w' ? caps[i] : caps[i].toUpperCase(), 'cap');
+      h += (lead > 0 ? '<b>+' + lead + '</b>' : '') + (caps.length ? '' : '<small>잡은 말 없음</small>') + '</div></div>';
+      return h;
+    }
+    function drawSide() {
+      if (!G) return;
+      var side = body.querySelector('#csSide'), t = G.s.t, sp = seatOf(t), top = G.flip ? 'w' : 'b';
+      var h = '<div class="cs-players">' + playerCard(top) + playerCard(other(top)) + '</div>';
+      if (G.over) {
+        h += '<div class="cs-turn done">끝났어요</div><div class="cs-ctl"><button class="cs-btn" type="button" data-act="setup">처음 화면</button><button class="cs-btn go" type="button" data-act="again">한 판 더</button></div>';
+      } else {
+        var chk = inCheck(G.s, t);
+        h += '<div class="cs-turn ' + t + (chk ? ' chk' : '') + '">' + (chk ? '체크! ' : '') + esc(sp.name) + (sp.kind === 'cpu' ? ' 생각 중…' : ' 차례') + '<small>' + SIDE[t] + '</small></div>';
+        h += '<div class="cs-say">' + sayText(chk) + '</div>';
+        h += '<div class="cs-ctl"><button class="cs-btn" type="button" data-act="undo"' + (canUndo() ? '' : ' disabled') + '>↶ 무르기</button>' +
+          '<button class="cs-btn" type="button" data-act="rot">⟲ 판 돌리기</button></div>';
+      }
+      h += '<div class="cs-sys"><label class="cs-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> 갈 수 있는 칸 보기</label>' +
+        '<button class="cs-btn small" type="button" data-act="setup">처음 화면</button></div>';
+      side.innerHTML = h;
+    }
+    function sayText(chk) {
+      if (!humanTurn()) return cpuShow ? NAME[typeOf(G.s.b[cpuShow.f])] + '을(를) 움직여요.' : '';
+      if (sel == null) return (chk ? '킹이 공격받고 있어요. <b>킹을 지키는 수</b>만 둘 수 있어요. ' : '') + '움직일 ' + SIDE[G.s.t] + '을 누르세요.';
+      var t = typeOf(G.s.b[sel]), n = 0, mv = legalNow();
+      for (var i = 0; i < mv.length; i++) if (mv[i].f === sel) n++;
+      return '<b>' + NAME[t] + '</b> — ' + HOW[t] + (n ? (help ? ' 점 칸을 누르면 가요.' : ' 갈 칸을 누르세요.') : ' <b>지금은 갈 수 있는 칸이 없어요.</b>');
+    }
+    function draw() { drawBoard(); drawSide(); }
+    function canUndo() {
+      if (!G || G.over || !humanTurn() || !G.past.length) return false;
+      /* 컴퓨터가 먼저 둔 첫 수만 남았으면 무를 게 없음 */
+      for (var i = G.past.length - 1; i >= 0; i--) if (seatOf(G.past[i].s.t).kind === 'p') return true;
+      return false;
+    }
+    function undo() {
+      if (!canUndo()) return;
+      do {
+        var e = G.past.pop();
+        G.s = e.s; G.last = e.last; G.keys.pop();
+      } while (G.past.length && seatOf(G.s.t).kind !== 'p');
+      sel = null; legalCache = null;
+      saveGame(); toast('한 수 물렀어요'); draw();
+    }
+
+    function tap(sq) {
+      if (!humanTurn()) return;
+      var p = G.s.b[sq], mv = legalNow(), i;
+      if (sel != null) {
+        var cand = [];
+        for (i = 0; i < mv.length; i++) if (mv[i].f === sel && mv[i].t === sq) cand.push(mv[i]);
+        if (cand.length) {
+          if (cand[0].p) { promo = { f: sel, t: sq }; draw(); return showPromo(); }
+          return commit(cand[0]);
+        }
+      }
+      if (p && colorOf(p) === G.s.t) {
+        sel = sel === sq ? null : sq;
+        return draw();
+      }
+      if (sel != null) toast(p ? '그 말은 잡을 수 없어요' : '거기로는 갈 수 없어요');
+      else toast(p ? '상대 말이에요. ' + SIDE[G.s.t] + '을 누르세요' : '먼저 움직일 말을 누르세요');
+    }
+    function showPromo() {
+      var c = G.s.t, h = '<div class="cs-over"><div class="cs-over-b"><h2>폰이 끝까지 왔어요!</h2><p class="cs-why">무엇으로 바꿀까요?</p><div class="cs-promo">';
+      ['q', 'r', 'b', 'n'].forEach(function (t) { h += '<button class="cs-pr" type="button" data-pr="' + t + '">' + pieceIcon(c === 'w' ? t.toUpperCase() : t) + '<span>' + NAME[t] + '</span></button>'; });
+      h += '</div><div class="cs-ctl"><button class="cs-btn" type="button" data-act="nopromo">취소</button></div></div></div>';
+      var ov = document.createElement('div'); ov.innerHTML = h; body.appendChild(ov.firstChild);
+      var f = body.querySelector('.cs-pr'); if (f) f.focus();
+    }
+    function closeOver() { var ov = body.querySelector('.cs-over'); if (ov) ov.parentNode.removeChild(ov); }
+    function commit(m) {
+      var cap = G.s.b[m.t] || (m.e ? 'p' : ''), mover = G.s.b[m.f], who = seatOf(G.s.t);
+      play(G, m);
+      sel = null; promo = null; cpuShow = null; legalCache = null;
+      if (m.k) toast('캐슬링! 킹과 룩이 함께 움직였어요');
+      else if (m.e) toast('앙파상! 지나간 폰을 잡았어요');
+      else if (m.p) toast('폰이 ' + NAME[m.p] + '(으)로 바뀌었어요!');
+      else if (cap && who.kind === 'p') toast(NAME[typeOf(cap)] + '을(를) 잡았어요!');
+      else if (cap) toast(esc(who.name) + '이(가) ' + NAME[typeOf(cap)] + '을(를) 잡았어요');
+      void mover;
+      saveGame();
+      beginTurn();
+    }
+    function beginTurn() {
+      if (!G || G.over) return;
+      var v = verdict(G);
+      if (v) return finish(v);
+      draw();
+      var p = seatOf(G.s.t);
+      if (p.kind === 'cpu') later(function () {
+        var m = cpuPick(G, p.lv);
+        if (!m) return finish(verdict(G) || { kind: 'stale', win: null });
+        cpuShow = { f: m.f, t: m.t }; draw();
+        later(function () { commit(m); }, 650);
+      }, 450);
+    }
+    var WHY = {
+      mate: '체크메이트! 킹이 도망칠 곳이 없어요.',
+      stale: '스테일메이트 — 체크는 아닌데 움직일 수가 없어서 비겨요.',
+      fifty: '50번씩 두는 동안 잡거나 폰을 움직이지 않아서 비겨요.',
+      rep: '같은 모양이 세 번 나와서 비겨요.',
+      mat: '남은 말로는 체크메이트를 할 수 없어서 비겨요.'
+    };
+    function finish(v) {
+      G.over = true; G.result = v; sel = null; cpuShow = null;
+      var star = false, hasHuman = G.seats[0].kind === 'p' || G.seats[1].kind === 'p';
+      if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
+      ctx.save('chess_game', null);
+      draw();
+      var title = v.win ? esc(seatOf(v.win).name) + ' 승리!' : '비겼어요!';
+      var h = '<div class="cs-over"><div class="cs-over-b"><h2>' + title + '</h2>' + (v.win ? '<div class="cs-winp">' + pieceIcon(v.win === 'w' ? 'K' : 'k') + face(seatOf(v.win)) + '</div>' : '') +
+        '<p class="cs-why">' + WHY[v.kind] + '</p>' + (star ? '<p class="cs-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
+        '<div class="cs-ctl"><button class="cs-btn" type="button" data-act="look">판 보기</button><button class="cs-btn" type="button" data-act="setup">처음 화면</button>' +
+        '<button class="cs-btn go" type="button" data-act="again">한 판 더</button></div></div></div>';
+      var ov = document.createElement('div'); ov.innerHTML = h; body.appendChild(ov.firstChild);
+      var g = body.querySelector('.cs-over .go'); if (g) g.focus();
+    }
+
+    /* ----- 누르기 ----- */
+    on(host, 'click', function (e) {
+      var b = e.target.closest('[data-seat],[data-sp],[data-act],[data-pr],[data-q]');
+      if (!G && pickOpen != null && !e.target.closest('.cs-seat.open')) {
+        var was = pickOpen; pickOpen = null;
+        if (!b) { focusSeat = was; return showSetup(); }
+      }
+      if (!b || b.disabled) return;
+      var d = b.dataset || {};
+      if (d.seat) {
+        var si = +d.seat;
+        if (pickOpen === si) { pickOpen = null; focusSeat = si; } else pickOpen = si;
+        return showSetup();
+      }
+      if (d.sp) {
+        var pk = d.sp.split(','), pi = +pk[0], opt = seatOptions()[+pk[1]];
+        if (opt.kind === 'p' && sameSeat(opt, draft[1 - pi])) draft[1 - pi] = draft[pi];
+        draft[pi] = opt; pickOpen = null; focusSeat = pi;
+        return showSetup();
+      }
+      if (d.act === 'swapc') { draft = [draft[1], draft[0]]; pickOpen = null; return showSetup(); }
+      if (d.act === 'start' || d.act === 'again') {
+        if (d.act === 'start') ctx.save('chess_setup', { seats: draft });
+        var seats = d.act === 'again' && G ? G.seats : draft;
+        return startGame(newGame(seats.map(function (s) { return { kind: s.kind, id: s.id, lv: s.lv, name: s.name, avatar: s.avatar }; })));
+      }
+      if (d.act === 'resume') { var sv = ctx.load('chess_game', null); if (sv) startGame(sv); return; }
+      if (d.act === 'setup') {
+        if (G && !G.over && G.past.length > 0 && !confirm('지금 판은 저장해 두고 처음 화면으로 갈까요?')) return;
+        return showSetup();
+      }
+      if (d.act === 'look') return closeOver();
+      if (d.act === 'help') return;
+      if (!G) return;
+      if (d.act === 'rot') { G.flip = !G.flip; saveGame(); return draw(); }
+      if (d.pr && promo) { var pm = promo; closeOver(); var mv = legalNow(); for (var i = 0; i < mv.length; i++) if (mv[i].f === pm.f && mv[i].t === pm.t && mv[i].p === d.pr) return commit(mv[i]); return; }
+      if (d.act === 'nopromo') { promo = null; sel = null; closeOver(); return draw(); }
+      if (d.act === 'undo') return undo();
+      if (d.q != null) tap(+d.q);
+    });
+    on(host, 'change', function (e) {
+      if (e.target.dataset && e.target.dataset.act === 'help') { help = e.target.checked; ctx.save('chess_help', help); draw(); }
+    });
+    /* 리모컨 · 자판: 판에 초점이 있을 때 화살표로 칸 옮기기, 확인(Enter) = 그 칸 누르기, Esc = 고른 말 놓기 */
+    on(document, 'keydown', function (e) {
+      if (!G && pickOpen != null) {
+        var os = [].slice.call(body.querySelectorAll('.cs-who-o')), at = os.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); focusSeat = pickOpen; pickOpen = null; showSetup(); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var nx = os[Math.max(0, Math.min(os.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]; if (nx) nx.focus(); }
+        return;
+      }
+      if (!humanTurn()) return;
+      var svg = body.querySelector('#csBoard'), k = e.key;
+      if (document.activeElement !== svg) return;
+      var dv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[k];
+      if (dv) {
+        e.preventDefault();
+        if (kc == null) kc = sel != null ? sel : kingSq(G.s.b, G.s.t);
+        else { var ps = posOf(kc), r = Math.max(0, Math.min(7, ps[0] + dv[0])), c = Math.max(0, Math.min(7, ps[1] + dv[1])); kc = sqAt(r, c); }
+        drawBoard();
+      } else if ((k === 'Enter' || k === ' ') && kc != null) { e.preventDefault(); tap(kc); }
+      else if (k === 'Escape' && sel != null) { e.preventDefault(); sel = null; draw(); }
+    });
+    if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(host); }
+    else on(window, 'resize', fit);
+
+    showSetup();
+    return function () {
+      clearTimers(); if (toastT) clearTimeout(toastT);
+      if (G && !G.over) saveGame();
+      for (var i = 0; i < offs.length; i++) offs[i]();
+      if (ro) ro.disconnect();
+      host.innerHTML = '';
+    };
+  }
+
+  return { mount: mount, _rules: { fromFEN: fromFEN, legal: legal, legalWith: legalWith, make: make, inCheck: inCheck, verdict: verdict, newGame: newGame, play: play, cpuPick: cpuPick, keyOf: keyOf, sqName: sqName, evaluate: evaluate, lackMaterial: lackMaterial } };
+})();

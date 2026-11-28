@@ -1,0 +1,144 @@
+/* 자판 연습 — 공책 느낌 종이 + 화면 자판. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · cq · :has 를 쓰지 않습니다. */
+.tp{--tp-ink:#24324a;--tp-paper:#f5f8fc;--tp-blue:#2f6fd0;
+  --f-p:#f6b3cb;--f-r:#f8cf86;--f-m:#a9dd8a;--f-i:#93c6f2;--f-t:#cdbaf2;
+  position:relative;height:100%;background:var(--tp-paper);color:var(--tp-ink);border-radius:12px;box-shadow:inset 0 0 0 3px #3a80d6,inset 0 0 0 6px #f1c232,inset 0 0 0 8px #e5483d;
+  box-sizing:border-box;padding:14px;overflow:hidden;font-family:"Gowun Dodum","Malgun Gothic",sans-serif}
+.tp-body{height:100%;min-height:0}
+.tp button{font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer;color:inherit}
+.tp button:focus-visible{outline:4px solid #f1c232;outline-offset:2px}
+.tp-btn{border:2px solid var(--tp-ink);background:#fff;border-radius:10px;padding:.45em .9em;font-size:1.05em;line-height:1.2}
+.tp-btn.go{background:var(--tp-blue);border-color:var(--tp-blue);color:#fff!important}
+.tp-btn.small{font-size:.9em;padding:.3em .7em}
+
+/* 단계 목록 */
+.tp-body.at-home{overflow:auto}
+.tp-home{max-width:52em;margin:0 auto;display:flex;flex-direction:column;gap:.8em;padding:.3em 0 1em}
+.tp-top{display:flex;align-items:center;gap:.8em;flex-wrap:wrap}
+.tp-top h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.2em;line-height:1.1;color:var(--tp-blue);flex:1}
+.tp-tabs{display:flex;gap:.3em}
+.tp-tab{border:2px solid #b9c6da;background:#fff;border-radius:999px;padding:.35em 1.1em;font-size:1.1em}
+.tp-tab.on{border-color:var(--tp-blue);background:var(--tp-blue);color:#fff!important}
+.tp-note{margin:0;line-height:1.55;color:#4b5a73;font-size:.95em}
+.tp-note b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;color:var(--tp-blue)}
+.tp-note .pg-star{margin-left:.15em}
+.tp-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5em,1fr));gap:.5em}
+.tp-st{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.15em;border:2px solid #c9d3e3;background:#fff;border-radius:12px;padding:.5em .7em .55em 2.7em;text-align:left;min-height:4.4em}
+.tp-st b{position:absolute;left:.45em;top:.5em;width:1.7em;height:1.7em;line-height:1.7em;border-radius:50%;background:#e4ebf6;text-align:center;font-weight:400;font-size:1em}
+.tp-st span{font-size:1.05em}
+.tp-st small{font-family:"Gowun Dodum","Malgun Gothic",sans-serif;color:#6b7891;font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tp-st em{position:absolute;right:.5em;top:.45em;font-style:normal;font-size:.85em;color:#2f8a4a}
+.tp-st.done{border-color:#7cc49a;background:#f3fbf5}
+.tp-st.done b{background:#7cc49a;color:#fff}
+.tp-st.next{border-color:var(--tp-blue);box-shadow:0 0 0 3px rgba(47,111,208,.18)}
+.tp-st.next b{background:var(--tp-blue);color:#fff}
+.tp-st[disabled]{opacity:.5;cursor:default}
+.tp-game-card{display:flex;align-items:center;gap:.5em;flex-wrap:wrap;background:#fff7dc;border:2px solid #f1c232;border-radius:12px;padding:.6em .8em}
+.tp-game-card > div{flex:1;min-width:12em;display:flex;flex-direction:column;gap:.15em}
+.tp-game-card b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.2em}
+.tp-game-card small{color:#6b5a2a;font-size:.88em}
+.tp-opt{display:flex;align-items:center;gap:.4em;font-size:.95em;cursor:pointer}
+.tp-opt input{width:1.2em;height:1.2em}
+
+/* 연습 · 놀이 화면 */
+.tp-body.at-lesson,.tp-body.at-game{display:flex;flex-direction:column;gap:8px}
+.tp-head{flex:none;display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+.tp-title{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.2em;flex:1;min-width:8em}
+.tp-stat{display:flex;gap:.9em;align-items:baseline;font-size:.95em;color:#4b5a73}
+.tp-stat b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.25em;color:var(--tp-ink)}
+.tp-paper{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:.25em;background:#fff;border-radius:12px;padding:.5em 1em;
+  background-image:repeating-linear-gradient(transparent 0,transparent 2.3em,#e3eaf5 2.3em,#e3eaf5 calc(2.3em + 1px));box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.tp-line{font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:2.2em;letter-spacing:.06em;line-height:1.35;color:#9aa6ba;word-break:keep-all}
+.tp-line span.d{color:#2f8a4a}
+.tp-line span.c{color:var(--tp-ink);background:#fff3c4;border-radius:4px;box-shadow:inset 0 -3px 0 var(--tp-blue)}
+.tp-line span.oops{animation:tp-oops .3s}
+@keyframes tp-oops{0%,100%{transform:translateX(0);background:#ffd6d2}30%{transform:translateX(-3px)}70%{transform:translateX(3px)}}
+.tp-line span{display:inline-block;min-width:.3em}
+.tp-typed{font-size:2.2em;letter-spacing:.06em;line-height:1.35;min-height:1.35em;color:var(--tp-ink);word-break:keep-all}
+.tp-typed u{text-decoration:none;color:var(--tp-blue)}
+.tp-caret{display:inline-block;width:3px;height:1em;background:var(--tp-blue);vertical-align:-.12em;margin-left:1px;animation:tp-blink 1s steps(1) infinite}
+@keyframes tp-blink{50%{opacity:0}}
+.tp-nextline{font-size:1.1em;color:#b3bccb;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-hint{flex:none;min-height:1.6em;font-size:1.05em;display:flex;align-items:center;flex-wrap:wrap;gap:.3em}
+.tp-hint b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400}
+.tp-big{font-size:1.35em;color:var(--tp-blue);margin-right:.2em}
+.tp-sh{color:#a0522d}
+.tp-fc{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.12em;border:1.5px solid rgba(0,0,0,.25);flex:none}
+.tp-fc.f-lp,.tp-fc.f-rp{background:var(--f-p)}.tp-fc.f-lr,.tp-fc.f-rr{background:var(--f-r)}.tp-fc.f-lm,.tp-fc.f-rm{background:var(--f-m)}.tp-fc.f-li,.tp-fc.f-ri{background:var(--f-i)}.tp-fc.f-th{background:var(--f-t)}
+
+/* 화면 자판 */
+.tp-kbw{flex:none;display:flex;flex-direction:column;align-items:center;gap:.2em}
+.tp-kb{display:block;width:100%;max-width:56em;height:auto;max-height:36vh}
+.tp-k{cursor:pointer}
+.tp-k rect{fill:#fff;stroke:#a9b6ca;stroke-width:2}
+.tp-k.dim rect{fill:#e9eef5;stroke:#d3dbe7}
+.tp-k.dim{cursor:default}
+.tp-km{font-family:"Jua","Malgun Gothic",sans-serif;font-size:26px;text-anchor:middle;fill:var(--tp-ink);pointer-events:none}
+.tp-km.wide{font-size:19px}
+.tp-ks{font-size:14px;fill:#7a869b;pointer-events:none}
+.tp-ke{font-size:12px;text-anchor:end;fill:#a5afc0;pointer-events:none}
+.tp-bump{fill:#7a869b;stroke:none}
+.tp-k.tp-k rect.tp-bump{fill:#7a869b;stroke:none}
+.fing .tp-k.f-lp rect,.fing .tp-k.f-rp rect{fill:#fde7ef}
+.fing .tp-k.f-lr rect,.fing .tp-k.f-rr rect{fill:#fdf0d8}
+.fing .tp-k.f-lm rect,.fing .tp-k.f-rm rect{fill:#e8f6de}
+.fing .tp-k.f-li rect,.fing .tp-k.f-ri rect{fill:#e0eefb}
+.fing .tp-k.f-th rect{fill:#efe8fb}
+.tp-k.nx rect{stroke:var(--tp-blue);stroke-width:5}
+.fing .tp-k.nx.f-lp rect,.fing .tp-k.nx.f-rp rect{fill:var(--f-p)}
+.fing .tp-k.nx.f-lr rect,.fing .tp-k.nx.f-rr rect{fill:var(--f-r)}
+.fing .tp-k.nx.f-lm rect,.fing .tp-k.nx.f-rm rect{fill:var(--f-m)}
+.fing .tp-k.nx.f-li rect,.fing .tp-k.nx.f-ri rect{fill:var(--f-i)}
+.fing .tp-k.nx.f-th rect{fill:var(--f-t)}
+.tp-k.nx rect{fill:#dbe8fb}
+.tp-k.stk rect{fill:#ffe9a8;stroke:#c99400;stroke-width:4}
+.tp-k.hit rect{fill:#b8e6c4!important}
+.tp-k.miss rect{fill:#ffb3ab!important;stroke:#e5483d!important;stroke-width:5}
+.tp-k rect.tp-bump,.fing .tp-k rect.tp-bump{fill:#7a869b!important;stroke:none!important}
+.tp-legend{display:flex;gap:.8em;flex-wrap:wrap;justify-content:center;font-size:.85em;color:#4b5a73}
+.tp-legend span{display:flex;align-items:center;gap:.25em}
+.tp-kbw:not(.fing) .tp-legend{display:none}
+
+/* 결과 */
+.tp-body.at-result{display:flex;align-items:center;justify-content:center;overflow:auto}
+.tp-result{background:#fff;border-radius:16px;padding:1.2em 1.4em;width:min(100%,30em);display:flex;flex-direction:column;gap:.8em;box-sizing:border-box;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.tp-result h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.7em;color:var(--tp-blue);text-align:center;line-height:1.25}
+.tp-nums{display:flex;gap:.5em}
+.tp-nums div{flex:1;display:flex;flex-direction:column;align-items:center;background:#f1f5fb;border-radius:10px;padding:.4em}
+.tp-nums small{color:#6b7891}
+.tp-nums b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.9em}
+.tp-star{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em}
+.tp-star .pg-star{margin-left:0}
+.tp-ctl{display:flex;flex-wrap:wrap;gap:.4em}
+.tp-ctl .tp-btn{flex:1 1 auto}
+
+/* 글자 비 */
+.tp-sky{flex:1 1 auto;min-height:8em;position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(#cfe6ff,#eef6ff 70%,#d9f0d0 70%,#c4e6b6)}
+.tp-sky.hurt{animation:tp-hurt .4s}
+@keyframes tp-hurt{0%,100%{box-shadow:inset 0 0 0 0 rgba(229,72,61,0)}40%{box-shadow:inset 0 0 0 8px rgba(229,72,61,.6)}}
+.tp-drop{position:absolute;top:0;transform:translateX(-50%);background:#fff;border:2px solid #9fb6d6;border-radius:999px;padding:.15em .8em;font-size:1.5em;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.2;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+.tp-drop.tg{border-color:var(--tp-blue);border-width:3px;background:#fffbe8;z-index:2}
+.tp-dt span.d{color:#2f8a4a}
+.tp-dt span.c{box-shadow:inset 0 -3px 0 var(--tp-blue)}
+.tp-dp{font-size:.6em;color:var(--tp-blue)}
+.tp-dp .tp-caret{display:none}
+.tp-drop.pop{animation:tp-pop .3s forwards}
+@keyframes tp-pop{to{transform:translateX(-50%) scale(1.6);opacity:0}}
+.tp-hearts{color:#e5483d;font-size:1.3em;letter-spacing:.05em}
+.tp-hearts s{text-decoration:none;color:#d3dbe7}
+.tp-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(20,30,50,.5);padding:16px;box-sizing:border-box}
+.tp-over-b{background:#fff;border-radius:16px;padding:1.1em 1.3em;width:min(100%,24em);display:flex;flex-direction:column;gap:.5em;box-sizing:border-box}
+.tp-over h2{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.9em;color:var(--tp-blue);text-align:center}
+.tp-big-n{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif;font-size:2.4em}
+.tp-why{margin:0;text-align:center;color:#6b7891}
+
+/* 세운 화면 · 좁은 화면 */
+@media (max-aspect-ratio:1/1){
+  .tp{padding:10px}
+  .tp-line,.tp-typed{font-size:1.6em}
+  .tp-stat{width:100%;justify-content:flex-end}
+  .tp-kb{max-height:30vh}
+}
+@media (max-width:520px){
+  .tp-line,.tp-typed{font-size:1.35em}
+  .tp-drop{font-size:1.2em}
+}
