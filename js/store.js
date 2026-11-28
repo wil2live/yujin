@@ -406,12 +406,30 @@ window.PG_STORE = (function () {
       if (mem.last === id) mem.last = null;
       saveLocal(); emit();
     },
-    /* 접속 알림 + 지금 접속한 사람 목록(Promise → 목록 또는 null) */
+    /* 지금 고른 사람의 DB 번호(계정 방식) */
+    uid: function () { var p = cur(); return p && !p.needPw ? p.uid || null : null; },
+    /* 함께하기(다른 기기 사람과 같은 판) — 모두 Promise → {ok, err, …}. 연결이 안 되면 {ok:false, err:'net'}(저장 상태는 안 바꿈) */
+    net: (function () {
+      function call(fn, args) {
+        var p = cur();
+        if (!ACCT || !p || !p.token || p.needPw) return Promise.resolve({ ok: false, err: 'auth' });
+        args.p_token = p.token;
+        return rpc(fn, args).then(function (r) { return r || { ok: false, err: 'net' }; }, function () { return { ok: false, err: 'net' }; });
+      }
+      return {
+        create: function (game, seats) { return call('pg_room_create', { p_game: game, p_seats: seats }); },
+        invite: function (room, to) { return call('pg_invite', { p_room: room, p_to: to }); },
+        answer: function (inv, ans) { return call('pg_invite_answer', { p_invite: inv, p_answer: ans }); },
+        get: function (room, ver) { return call('pg_room_get', { p_room: room, p_ver: ver || 0 }); },
+        put: function (room, ver, state, seats, status) { return call('pg_room_put', { p_room: room, p_ver: ver, p_state: state, p_seats: seats || null, p_status: status || null }); }
+      };
+    })(),
+    /* 접속 알림 → {online:[…], invites:[나에게 온 초대], answers:[내가 보낸 초대의 답]} 또는 null */
     ping: function (place) {
       var p = cur();
       if (!ACCT || !p || !p.token || p.needPw) return Promise.resolve(null);
       return rpc('pg_ping', { p_token: p.token, p_place: place || '' }).then(function (r) {
-        if (r && r.ok) { if (acct.state === 'offline') { acct.state = 'cloud'; if (p.dirty) acct.push(); } return r.online; }
+        if (r && r.ok) { if (acct.state === 'offline') { acct.state = 'cloud'; if (p.dirty) acct.push(); } return { online: r.online || [], invites: r.invites || [], answers: r.answers || [] }; }
         if (r && r.err === 'auth') { p.needPw = true; saveLocal(); emit(); }
         return null;
       }, function () { if (acct.state !== 'offline') { acct.state = 'offline'; emit(); } return null; });

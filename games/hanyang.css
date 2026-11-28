@@ -197,3 +197,17 @@
   .hyg-sheet{flex-direction:column;padding:14px}
 }
 @media (prefers-reduced-motion:reduce){.hyg *{animation:none!important}}
+
+/* 함께하기 (2026-11-28) */
+.hyg-sub{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;color:#2d4a7a;font-size:1.15em}
+.hyg-lobby .hyg-seat-w{display:flex;flex-direction:column;gap:.3em}
+.hyg-seat-b.hyg-static{cursor:default}
+.hyg-seat-b .hyg-st{white-space:nowrap;border-radius:999px;padding:.1em .6em;font-size:.78em}
+.hyg-st.ok{background:#dff3d8;color:#2f6b2f}
+.hyg-st.wait{background:#fff1c4;color:#8a6514}
+.hyg-st.no{background:#f8dcd8;color:#a8322d}
+.hyg-lobby .hyg-go-row{justify-content:flex-start}
+.hyg-pick-o small,.hyg-seat-b small{font-size:.75em;color:#2d6a9a}
+.hyg-off{background:#fff1c4;border:2px solid #e0b020;border-radius:10px;padding:.4em .6em;font-size:.92em;text-align:center}
+.hyg-off .hyg-go-row{justify-content:center;margin-top:.3em}
+.hyg-netnote{margin:.2em 0 0;font-size:.82em;color:#2d4a7a;text-align:center}

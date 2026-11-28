@@ -273,11 +273,13 @@ window.HanyangGame = (function () {
   function mount(host, ctx) {
     var G = null, timers = [], offs = [], ro = null, sel = [], modal = null, cpuMark = null, busy = false;
     var help = ctx.load('hanyang_help', true), setup = ctx.load('hanyang_setup', null);
+    /* 함께하기(2026-11-28): NET = {room, ver, host, online, invites, seats, …} — 다른 기기 사람과 같은 판. 자리마다 ctrl(그 자리를 두는 사람 uid) */
+    var ME = ctx.uid || null, netOK = !!(ctx.net && ME), NET = null;
 
     function later(fn, ms) { var t = setTimeout(function () { timers.splice(timers.indexOf(t), 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; busy = false; }
     function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
-    function saveGame() { ctx.save('hanyang_game', G && !G.over ? G : null); }
+    function saveGame() { if (NET) return push(); ctx.save('hanyang_game', G && !G.over ? G : null); }
 
     var ac = null;
     function beep(ok) {
@@ -304,12 +306,13 @@ window.HanyangGame = (function () {
     function seatOptions() {
       var list = [], ppl = ctx.people();
       for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
+      if (netOK) ctx.online().forEach(function (o) { list.push({ kind: 'r', uid: o.uid, name: o.name, avatar: o.avatar, tag: '접속 중 · 초대' }); });
       list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy });
       list.push({ kind: 'cpu', lv: 'normal', name: CPU.normal });
       list.push({ kind: 'cpu', lv: 'hard', name: CPU.hard });
       return list;
     }
-    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.lv === b.lv); }
+    function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.kind === 'r' ? a.uid === b.uid : a.lv === b.lv); }
     function freshSeats(n, old) {
       var opts = seatOptions(), out = [], me = null, i, easy = null;
       for (i = 0; i < opts.length; i++) { if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i]; if (opts[i].kind === 'cpu' && opts[i].lv === 'easy') easy = opts[i]; }
@@ -322,9 +325,10 @@ window.HanyangGame = (function () {
     }
     var draft = setup && setup.seats ? freshSeats(setup.seats.length, setup.seats) : freshSeats(2);
     var pickOpen = null, focusSeat = null;
-    function face(p) { return p.kind === 'p' ? ctx.avatar(p.avatar, 'mini') : '<span class="hyg-bot">' + BOT[p.lv] + '</span>'; }
+    function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="hyg-bot">' + BOT[p.lv] + '</span>'; }
 
     function showSetup() {
+      if (NET) { stopPoll(); NET = null; }
       clearTimers(); G = null; sel = []; modal = null; cpuMark = null;
       if (ro) { ro.disconnect(); ro = null; }
       var saved = ctx.load('hanyang_game', null), n = draft.length, i;
@@ -347,9 +351,9 @@ window.HanyangGame = (function () {
           h += '<div class="hyg-pick" role="listbox">';
           for (var j = 0; j < opts.length; j++) {
             var cur = sameSeat(opts[j], draft[i]), other = -1;
-            if (opts[j].kind === 'p') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
+            if (opts[j].kind !== 'cpu') for (var m = 0; m < n; m++) if (m !== i && sameSeat(opts[j], draft[m])) other = m;
             h += '<button class="hyg-pick-o' + (cur ? ' on' : '') + '" type="button" role="option" aria-selected="' + cur + '" data-sp="' + i + ',' + j + '">' + /* data-pick 은 공통 틀이 쓰는 이름이라 피함 */
-              face(opts[j]) + '<span>' + esc(opts[j].name) + '</span>' +
+              face(opts[j]) + '<span>' + esc(opts[j].name) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' +
               (cur ? '<i>✓</i>' : other >= 0 ? '<i>' + (other + 1) + '번 자리와 바꿈</i>' : '') + '</button>';
           }
           h += '</div>';
@@ -358,7 +362,9 @@ window.HanyangGame = (function () {
       }
       h += '</div><p class="hyg-note">1번 자리부터 차례대로 해요.</p><div class="hyg-go-row">' +
         (saved && saved.seats ? '<button class="hyg-btn" type="button" data-act="resume">하던 판 이어 하기</button>' : '') +
-        '<button class="hyg-btn go" type="button" data-act="start">장사 시작!</button></div></div>';
+        (netOK && ctx.load('hanyang_room', null) ? '<button class="hyg-btn" type="button" data-act="netrejoin">함께하던 판 다시 들어가기</button>' : '') +
+        '<button class="hyg-btn go" type="button" data-act="start">' + (hasRemote() ? '초대하고 대기실로 ▶' : '장사 시작!') + '</button></div>' +
+        (hasRemote() ? '<p class="hyg-note">접속 중인 사람을 고르면 그 사람 화면에 초대가 가요. 모두 들어오면 시작해요.</p>' : '') + '</div>';
       body.className = 'hyg-body at-setup';
       body.innerHTML = h;
       var b = pickOpen != null ? body.querySelector('.hyg-pick-o.on') || body.querySelector('.hyg-pick-o') : focusSeat != null ? body.querySelector('[data-seat="' + focusSeat + '"]') : body.querySelector('.hyg-btn.go');
@@ -373,18 +379,19 @@ window.HanyangGame = (function () {
       seats.forEach(function (s, i) { var c = {}; for (var k in s) c[k] = s[k]; if (cnt[s.name] > 1) c.name = s.name + ' ' + (i + 1); out.push(c); });
       return out;
     }
-    function startGame(g) {
-      G = g; sel = []; modal = null; cpuMark = null;
+    function startGame(g, fromNet) {
+      clearTimers(); G = g; sel = []; modal = null; cpuMark = null;
       body.className = 'hyg-body at-game';
       body.innerHTML = '<div class="hyg-left" id="hyLeft"><div class="hyg-cb" id="hyBoard"></div></div><div class="hyg-side" id="hySide"></div><div id="hyOv"></div>';
       if (ro) ro.disconnect();
       if (window.ResizeObserver) { ro = new ResizeObserver(function () { if (G) sizeBoard(); }); ro.observe(body.querySelector('#hyLeft')); }
-      saveGame();
+      if (!fromNet) saveGame();
       beginTurn();
     }
     function P() { return G.pl[G.cur]; }
     function seat() { return G.seats[G.cur]; }
-    function humanTurn() { return G && !G.over && seat().kind === 'p' && !busy; }
+    function mine(i) { return !NET || G.seats[i].ctrl === ME; }
+    function humanTurn() { return G && !G.over && seat().kind === 'p' && mine(G.cur) && !busy; }
     function sizeBoard() {
       var left = body.querySelector('#hyLeft'), cb = body.querySelector('#hyBoard');
       if (!left || !cb) return;
@@ -440,17 +447,19 @@ window.HanyangGame = (function () {
         var q = G.pl[i], now = i === G.cur && !G.over;
         h += '<div class="hyg-pl' + (now ? ' now' : '') + '"><div class="hyg-pl-h"><span class="hyg-no" style="background:' + SEATC[i] + '">' + (i + 1) + '</span>' +
           face(G.seats[i]) + '<span class="hyg-pl-n">' + esc(G.seats[i].name) + '</span>' + (now ? '<span class="hyg-pl-t">차례</span>' : '') +
-          '<span class="hyg-pl-s">' + pts(q) + '<small>점</small></span></div>' + miniTok(q, i, now && G.phase === 'discard' && s.kind === 'p' && !busy) + bonusRow(q) + '</div>';
+          '<span class="hyg-pl-s">' + pts(q) + '<small>점</small></span></div>' + miniTok(q, i, now && G.phase === 'discard' && s.kind === 'p' && mine(i) && !busy) + bonusRow(q) + '</div>';
       }
       h += '</div>';
       if (G.over) {
         side.innerHTML = h + '<div class="hyg-turn done">끝났어요</div><div class="hyg-go-row"><button class="hyg-btn" type="button" data-act="setup">처음 화면</button>' +
-          '<button class="hyg-btn go" type="button" data-act="again">한 판 더</button></div>';
+          (!NET || NET.host ? '<button class="hyg-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div>';
         return;
       }
+      var wait = NET && !mine(G.cur);
       h += (G.last ? '<div class="hyg-last">마지막 바퀴예요!</div>' : '') +
-        '<div class="hyg-turn" style="background:' + SEATC[G.cur] + '">' + esc(s.name) + (s.kind === 'cpu' ? ' 생각 중…' : ' 차례') + '</div>';
-      if (s.kind === 'p' && !busy) {
+        '<div class="hyg-turn" style="background:' + SEATC[G.cur] + '">' + esc(s.name) + (s.kind === 'cpu' ? ' 생각 중…' : wait ? ' 차례 — 기다리는 중' : ' 차례') + '</div>';
+      if (NET) h += offLine();
+      if (s.kind === 'p' && mine(G.cur) && !busy) {
         h += '<div class="hyg-say">' + sayText() + '</div>';
         if (G.phase === 'act') {
           if (sel.length) {
@@ -466,8 +475,23 @@ window.HanyangGame = (function () {
         }
       }
       h += '<div class="hyg-sys"><label class="hyg-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> 살 수 있는 상점 보기</label>' +
-        '<button class="hyg-btn small" type="button" data-act="setup">처음 화면</button></div>';
+        '<button class="hyg-btn small" type="button" data-act="setup">' + (NET ? '판에서 나가기' : '처음 화면') + '</button></div>';
+      if (NET) h += '<p class="hyg-netnote">🌐 함께하는 판 · ' + (NET.host ? '내가 방장' : '방장 ' + esc(hostName())) + '</p>';
       side.innerHTML = h;
+    }
+    /* 지금 차례인 자리를 두는 사람이 40초 넘게 소식이 없으면: 방장은 [기다리기] [컴퓨터가 대신] */
+    function offLine() {
+      var c = seat().ctrl;
+      if (mine(G.cur) || !NET.online || NET.online.indexOf(c) >= 0 || Date.now() < (NET.waitUntil || 0)) return '';
+      var who = c === NET.hostUid ? hostName() : seat().name;
+      return '<div class="hyg-off">' + esc(who) + ' 연결이 끊긴 것 같아요' +
+        (NET.host && seat().kind === 'p' ? '<div class="hyg-go-row"><button class="hyg-btn small" type="button" data-act="netwait">기다리기</button><button class="hyg-btn small go" type="button" data-act="netcpu">컴퓨터가 대신</button></div>' : ' — 기다려 볼게요') + '</div>';
+    }
+    function hostName() {
+      if (!NET) return '';
+      var nm = '방장';
+      (NET.seats || (G && G.seats) || []).forEach(function (s) { if (s.kind === 'p' && s.uid === NET.hostUid) nm = s.name; });
+      return nm;
     }
     function sayText() {
       var pl = P();
@@ -527,7 +551,13 @@ window.HanyangGame = (function () {
       if (!G) return;
       if (G.over) return finish();
       cpuMark = null; modal = null; sel = [];
-      if (seat().kind === 'p') { busy = false; focusKeep(draw); return focusFor(); }
+      if (seat().kind === 'p') {
+        busy = false; focusKeep(draw);
+        if (NET && mine(G.cur) && NET.beeped !== G.turns) { NET.beeped = G.turns; if (G.turns) { beep(true); toast((NET.justMsg ? NET.justMsg + '<br>' : '') + '<b>내 차례예요!</b>', 2400); } }
+        if (NET) NET.justMsg = null;
+        return focusFor();
+      }
+      if (NET && !mine(G.cur)) { busy = false; return draw(); }   /* 다른 기기가 두는 컴퓨터 자리 */
       busy = true; draw();
       var s = G.cur, lv = seat().lv;
       later(function () {
@@ -545,14 +575,22 @@ window.HanyangGame = (function () {
           if (back.length) msg += ', ' + back.join(' · ') + ' 돌려줌';
           cpuMark = null; toast(msg, 2000);
           if (ev && (ev.noble || ev.hit15)) later(function () { afterEvent(ev, s); }, 900);
+          note(msg, ev, s);
           saveGame();
           later(beginTurn, ev && (ev.noble || ev.hit15) ? 1500 : 700);
           draw();
         }, 850);
       }, 600);
     }
-    function humanDone(ev) {
+    /* 함께하는 판: 마지막에 한 일을 판에 적어 두면 다른 기기가 받아서 알림으로 보여 줌 */
+    function note(msg, ev, who) {
+      if (!NET) return;
+      G.lastMsg = msg; G.msgId = (G.msgId || 0) + 1; G.msgBy = ME;
+      G.lastEv = ev && (ev.noble || ev.hit15) ? { noble: ev.noble ? ev.noble.name : '', hit15: !!ev.hit15, who: who } : null;
+    }
+    function humanDone(ev, plan) {
       sel = []; modal = null;
+      if (plan && ev) note(describe(ev, ev.who != null ? ev.who : G.cur, plan), ev, ev.who != null ? ev.who : G.cur);
       if (ev && ev.discard) { saveGame(); focusKeep(draw); return focusFor(); }
       if (ev && ev.who != null) afterEvent(ev, ev.who);
       saveGame();
@@ -561,10 +599,14 @@ window.HanyangGame = (function () {
     function finish() {
       G.over = true; busy = false; cpuMark = null; modal = null; sel = [];
       var rank = ranking(G), i, hasHuman = false;
-      for (i = 0; i < G.n; i++) if (G.seats[i].kind === 'p') hasHuman = true;
+      for (i = 0; i < G.n; i++) if (G.seats[i].kind === 'p' && mine(i)) hasHuman = true;
       var star = false;
-      if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
-      ctx.save('hanyang_game', null);
+      if (NET) {   /* 별은 기기마다(이 판에서 한 번만) */
+        if (hasHuman && ctx.load('hanyang_starred', null) !== NET.room + ':' + (G.gid || 0)) { ctx.save('hanyang_starred', NET.room + ':' + (G.gid || 0)); ctx.addStars('play', 1); star = true; }
+      } else {
+        if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
+        ctx.save('hanyang_game', null);
+      }
       beep(true);
       draw();
       var w = rank[0], h = '<div class="hyg-over"><div class="hyg-over-b"><h2>' + esc(G.seats[w].name) + ' 승리!</h2>' +
@@ -575,10 +617,182 @@ window.HanyangGame = (function () {
           '<span class="hyg-pl-n">' + esc(G.seats[si].name) + '</span><b>' + pts(q) + '점</b></div><div class="hyg-over-m">상점 ' + q.cards.length + '개 · 귀인 ' + q.nobles.length + '명</div></li>';
       }
       h += '</ol>' + (star ? '<p class="hyg-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
+        (NET && !NET.host ? '<p class="hyg-why c">방장이 [한 판 더]를 누르면 이 화면에서 바로 시작해요</p>' : '') +
         '<div class="hyg-go-row"><button class="hyg-btn" type="button" data-act="look">판 보기</button><button class="hyg-btn" type="button" data-act="setup">처음 화면</button>' +
-        '<button class="hyg-btn go" type="button" data-act="again">한 판 더</button></div></div></div>';
+        (!NET || NET.host ? '<button class="hyg-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div></div></div>';
       body.querySelector('#hyOv').innerHTML = h;
       var gbtn = body.querySelector('.hyg-over .go'); if (gbtn) gbtn.focus();
+    }
+
+    /* ----- 함께하기: 다른 기기 사람과 같은 판 (2026-11-28) -----
+       판 전체 G 를 차례마다 DB(pg_rooms.state)에 통째로 저장하고, 2초마다 새 판이 있는지 봄.
+       자리마다 ctrl = 그 자리를 두는 사람 uid(방장 기기의 식구 · 컴퓨터 자리는 방장). 내 ctrl 자리만 누를 수 있음. */
+    function iga(n) { var c = String(n).charCodeAt(String(n).length - 1); return n + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : c >= 0xAC00 && c <= 0xD7A3 ? '가' : '이(가)'); }
+    function hasRemote() { for (var i = 0; i < draft.length; i++) if (draft[i].kind === 'r') return true; return false; }
+    function uidOf(id) { var m = /^u(\d+)$/.exec(id || ''); return m ? +m[1] : null; }
+    function netSeats(list) {
+      return uniqueNames(list.map(function (s) {
+        if (s.kind === 'cpu') return { kind: 'cpu', lv: s.lv, name: s.name, ctrl: ME };
+        if (s.kind === 'r') return { kind: 'p', id: 'u' + s.uid, uid: s.uid, name: s.name, avatar: s.avatar, ctrl: s.uid };
+        return { kind: 'p', id: s.id, uid: uidOf(s.id), name: s.name, avatar: s.avatar, ctrl: ME };
+      }));
+    }
+    function netMsg(r) { return r.err === 'net' ? '저장소에 연결이 안 돼요. 잠시 뒤에 다시 해 보세요' : r.err === 'auth' ? '다시 로그인해 주세요' : '잘 안 됐어요 (' + esc(r.err || '') + ')'; }
+    function startNet(seats) {
+      body.innerHTML = '<div class="hyg-setup"><h1>한양 <em>거상</em></h1><p class="hyg-note">대기실을 여는 중…</p></div>';
+      ctx.net.create('hanyang', seats).then(function (r) {
+        if (!r.ok) { toast(netMsg(r), 2600); return showSetup(); }
+        NET = { room: r.room.id, ver: 0, hostUid: ME, host: true };
+        ctx.save('hanyang_room', NET.room);
+        var sent = {};
+        seats.forEach(function (s) { if (s.ctrl !== ME && !sent[s.ctrl]) { sent[s.ctrl] = 1; ctx.net.invite(NET.room, s.ctrl); } });
+        startPoll();
+      });
+    }
+    function joinNet(room) {
+      stopPoll();
+      NET = { room: room, ver: 0, hostUid: null, host: false };
+      ctx.save('hanyang_room', room);
+      body.className = 'hyg-body at-setup';
+      body.innerHTML = '<div class="hyg-setup"><h1>한양 <em>거상</em></h1><p class="hyg-note">함께하는 판에 들어가는 중…</p></div>';
+      startPoll();
+    }
+    function leaveNet(msg, forget) {
+      stopPoll();
+      if (forget) ctx.save('hanyang_room', null);
+      NET = null; G = null;
+      if (msg) toast(msg, 2600);
+      showSetup();
+    }
+    function startPoll() { stopPoll(); NET.timer = setInterval(pollOnce, 2000); pollOnce(); }
+    function stopPoll() { if (NET && NET.timer) { clearInterval(NET.timer); NET.timer = null; } }
+    function pollOnce() {
+      if (!NET || NET.getting || NET.pushing || NET.queue) return;
+      var n = NET; n.getting = true;
+      ctx.net.get(n.room, n.ver).then(function (r) {
+        n.getting = false;
+        if (NET !== n) return;
+        if (!r.ok) {
+          if (r.err === 'room') return leaveNet('이 함께하는 판은 없어졌어요', true);
+          return;   /* 연결이 잠깐 안 되면 다음에 다시 */
+        }
+        onRoom(r.room);
+      });
+    }
+    function onRoom(rm) {
+      var changed = rm.ver !== NET.ver;
+      NET.ver = rm.ver; NET.hostUid = rm.host; NET.host = rm.host === ME;
+      NET.online = rm.online || []; NET.invites = rm.invites || []; NET.seats = rm.seats; NET.status = rm.status;
+      if (rm.status === 'closed') return leaveNet(NET.host ? '' : '방장이 판을 접었어요', true);
+      if (rm.status === 'lobby') { if (G) { clearTimers(); G = null; } return showLobby(); }
+      if (changed && rm.state) return applyRemote(rm.state);
+      if (G && !G.over && !busy) { var ol = offLine(); if (ol !== NET.lastOff) { NET.lastOff = ol; focusKeep(drawSide); } }
+    }
+    function applyRemote(state) {
+      var fresh = !G || (G.over && !state.over) || G.gid !== state.gid;
+      if (fresh) startGame(state, true);
+      else { clearTimers(); G = state; sel = []; modal = null; cpuMark = null; }
+      if (G.msgId && G.msgId !== NET.seenMsg) {
+        NET.seenMsg = G.msgId;
+        if (G.msgBy !== ME && G.lastMsg) { toast(G.lastMsg, 2200); NET.justMsg = G.lastMsg; }
+        var le = G.lastEv;
+        if (G.msgBy !== ME && le) later(function () { var nm = esc(G.seats[le.who].name); toast(le.noble ? '🎩 ' + esc(le.noble) + ' 대감이 ' + nm + '에게 왔어요! +3점' : '🏮 ' + nm + ' 15점! 이번 바퀴까지 해요', 2300); }, 1300);
+      }
+      if (!fresh) { if (G.over) return finish(); beginTurn(); }
+    }
+    /* 판 저장: 하나씩 차례로(앞 저장이 끝나야 다음) */
+    function push(status) {
+      if (!NET || !G) return;
+      NET.queue = { state: JSON.parse(JSON.stringify(G)), status: status || (G.over ? 'over' : 'play') };
+      flushPush();
+    }
+    function flushPush() {
+      var n = NET;
+      if (!n || n.pushing || !n.queue) return;
+      var q = n.queue; n.queue = null; n.pushing = true;
+      ctx.net.put(n.room, n.ver, q.state, null, q.status).then(function (r) {
+        n.pushing = false;
+        if (NET !== n) return;
+        if (r.ok) n.ver = r.ver;
+        else if (r.err === 'conflict') { toast('판이 다른 기기와 엇갈려서 맞췄어요', 2200); n.ver = r.room.ver; n.queue = null; if (r.room.state) applyRemote(r.room.state); return; }
+        else { if (!n.queue) n.queue = q; setTimeout(flushPush, 2500); return; }
+        flushPush();
+      });
+    }
+    /* 대기실 */
+    var lobbyHTML = '';
+    function seatState(s) {
+      if (s.kind === 'cpu') return { t: '컴퓨터', c: 'ok' };
+      if (s.ctrl === NET.hostUid) return { t: '방장 기기', c: 'ok' };
+      var inv = null; (NET.invites || []).forEach(function (i) { if (i.to === s.ctrl) inv = i; });
+      var on = (NET.online || []).indexOf(s.ctrl) >= 0, st = inv ? inv.status : 'none';
+      if (st === 'accepted') return on ? { t: '들어왔어요 ✓', c: 'ok', ready: true } : { t: '들어오는 중…', c: 'wait' };
+      if (st === 'wait') return { t: '곧 와요 (대기 요청)', c: 'wait' };
+      if (st === 'pending') return { t: '초대 보냄 — 기다리는 중', c: 'wait' };
+      if (st === 'declined') return { t: '다음에 하재요', c: 'no', redo: true };
+      return { t: '초대 시간이 지났어요', c: 'no', redo: true };
+    }
+    function showLobby() {
+      clearTimers(); G = null; sel = []; modal = null; cpuMark = null;
+      if (ro) { ro.disconnect(); ro = null; }
+      var seats = NET.seats || [], ready = true, h = '<div class="hyg-setup hyg-lobby"><h1>한양 <em>거상</em></h1><p class="hyg-sub">🌐 함께하는 판 — 대기실</p><div class="hyg-seats">';
+      seats.forEach(function (s, i) {
+        var st = seatState(s);
+        if (s.kind === 'p' && s.ctrl !== NET.hostUid && !st.ready) ready = false;
+        h += '<div class="hyg-seat"><span class="hyg-no" style="background:' + SEATC[i] + '">' + (i + 1) + '</span><div class="hyg-seat-w"><div class="hyg-seat-b hyg-static">' +
+          face(s) + '<span>' + esc(s.name) + (s.ctrl === ME && s.kind === 'p' ? ' <small>(나)</small>' : '') + '</span><i class="hyg-st ' + st.c + '">' + st.t + '</i></div>' +
+          (NET.host && st.redo ? '<div class="hyg-go-row"><button class="hyg-btn small" type="button" data-act="reinv" data-i="' + i + '">다시 초대</button><button class="hyg-btn small" type="button" data-act="tocpu" data-i="' + i + '">컴퓨터로 바꾸기</button></div>' : '') +
+          '</div></div>';
+      });
+      h += '</div>';
+      if (NET.host) h += '<p class="hyg-note">' + (ready ? '모두 들어왔어요! <b>장사 시작!</b>을 누르세요.' : '초대한 사람이 들어오면 시작할 수 있어요.') + '</p>' +
+        '<div class="hyg-go-row"><button class="hyg-btn" type="button" data-act="netclose">판 접기</button><button class="hyg-btn go" type="button" data-act="netstart"' + (ready ? '' : ' disabled') + '>장사 시작!</button></div>';
+      else h += '<p class="hyg-note"><b>' + esc(iga(hostName())) + '</b> 시작하기를 기다려요…</p><div class="hyg-go-row"><button class="hyg-btn" type="button" data-act="netleave">나가기</button></div>';
+      h += '</div>';
+      if (h === lobbyHTML && body.querySelector('.hyg-lobby')) return;
+      lobbyHTML = h;
+      var a = document.activeElement, key = a && a.getAttribute && body.contains(a) ? a.getAttribute('data-act') + '|' + a.getAttribute('data-i') : null;
+      body.className = 'hyg-body at-setup';
+      body.innerHTML = h;
+      var f = null;
+      if (key) [].slice.call(body.querySelectorAll('[data-act]')).forEach(function (el) { if (el.getAttribute('data-act') + '|' + el.getAttribute('data-i') === key) f = el; });
+      f = f && !f.disabled ? f : body.querySelector('.hyg-btn.go:not([disabled])') || body.querySelector('.hyg-btn');
+      if (f) f.focus();
+    }
+    function netAct(act, d) {
+      if (act === 'netrejoin') { var rid = ctx.load('hanyang_room', null); if (rid) joinNet(rid); return true; }
+      if (!NET) return false;
+      if (act === 'netstart' && NET.host) {
+        var g = newGame(NET.seats); g.gid = Date.now();
+        var n = NET;
+        ctx.net.put(n.room, n.ver, g, null, 'play').then(function (r) {
+          if (!r.ok) return toast(r.err === 'conflict' ? '대기실이 바뀌었어요. 다시 눌러 주세요' : netMsg(r), 2400);
+          n.ver = r.ver; NET.status = 'play'; startGame(g, true);
+        });
+        return true;
+      }
+      if (act === 'netclose' && NET.host) { ctx.net.put(NET.room, NET.ver, null, null, 'closed'); leaveNet('판을 접었어요', true); return true; }
+      if (act === 'netleave') {
+        (NET.invites || []).forEach(function (i) { if (i.to === ME) ctx.net.answer(i.id, 'no'); });
+        leaveNet('', true); return true;
+      }
+      if (act === 'reinv' && NET.host) { var s = NET.seats[+d.i]; if (s) ctx.net.invite(NET.room, s.ctrl).then(function (r) { toast(r.ok ? esc(s.name) + '에게 다시 초대를 보냈어요' : netMsg(r), 2000); }); return true; }
+      if (act === 'tocpu' && NET.host) {
+        var ns = NET.seats.slice(); ns[+d.i] = { kind: 'cpu', lv: 'normal', name: CPU.normal, ctrl: ME };
+        ns = uniqueNames(ns.map(function (x) { var c = {}; for (var k in x) c[k] = x[k]; c.name = c.kind === 'cpu' ? CPU[c.lv] : c.name.replace(/ \d$/, ''); return c; }));
+        ctx.net.put(NET.room, NET.ver, null, ns, null).then(function (r) { if (r.ok) { NET.ver = r.ver; NET.seats = ns; showLobby(); } else toast(netMsg(r), 2000); });
+        return true;
+      }
+      if (act === 'netwait') { NET.waitUntil = Date.now() + 60000; drawSide(); return true; }
+      if (act === 'netcpu' && NET.host && G && !G.over && seat().kind === 'p' && !mine(G.cur)) {
+        var old = seat().name;
+        G.seats[G.cur] = { kind: 'cpu', lv: 'normal', name: old + '(컴퓨터)', ctrl: ME };
+        note(esc(old) + ' 자리를 컴퓨터가 대신해요');
+        toast(esc(old) + ' 자리를 컴퓨터가 대신해요', 2000);
+        saveGame(); beginTurn();
+        return true;
+      }
+      return false;
     }
 
     /* ----- 사람 차례 누르기 ----- */
@@ -613,10 +827,18 @@ window.HanyangGame = (function () {
       }
       if (d.sp) {
         var pk = d.sp.split(','), pi = +pk[0], opt = seatOptions()[+pk[1]];
-        if (opt.kind === 'p') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
+        if (opt.kind !== 'cpu') for (var m = 0; m < draft.length; m++) if (m !== pi && sameSeat(opt, draft[m])) draft[m] = draft[pi];
         draft[pi] = opt; pickOpen = null; focusSeat = pi;
         return showSetup();
       }
+      if (d.act && netAct(d.act, d)) return;
+      if (d.act === 'again' && NET) {
+        if (!NET.host) return;
+        /* 처음 대기실 자리로(컴퓨터가 대신하던 사람도 돌아옴) */
+        var g2 = newGame((NET.seats || G.seats).map(function (x) { var c = {}; for (var k in x) c[k] = x[k]; return c; })); g2.gid = Date.now();
+        startGame(g2); return;
+      }
+      if (d.act === 'start' && hasRemote()) { ctx.save('hanyang_setup', { seats: draft }); return startNet(netSeats(draft)); }
       if (d.act === 'start' || d.act === 'again') {
         if (d.act === 'start') ctx.save('hanyang_setup', { seats: draft });
         var seats = d.act === 'again' && G ? G.seats : uniqueNames(draft);
@@ -624,6 +846,10 @@ window.HanyangGame = (function () {
       }
       if (d.act === 'resume') { var sv = ctx.load('hanyang_game', null); if (sv) startGame(sv); return; }
       if (d.act === 'setup') {
+        if (NET) {
+          if (G && !G.over && !confirm('함께하는 판에서 나갈까요? 처음 화면의 [함께하던 판 다시 들어가기]로 돌아올 수 있어요.')) return;
+          return leaveNet('', !G || G.over);
+        }
         if (G && !G.over && G.moves > 0 && !confirm('지금 판은 저장해 두고 처음 화면으로 갈까요?')) return;
         return showSetup();
       }
@@ -635,18 +861,18 @@ window.HanyangGame = (function () {
       if (G.phase !== 'act') return toast('먼저 물건을 돌려주세요');
       if (d.act === 'close') { modal = null; draw(); return focusFor(); }
       if (d.act === 'cancel') { sel = []; focusKeep(draw); return focusFor(); }
-      if (d.act === 'pass') { if (G.moves > 0 && anyTake(G) && !confirm('아무것도 안 하고 차례를 넘길까요?')) return; return humanDone(doPass(G)); }
-      if (d.act === 'take') { if (!takeOK(G, sel)) return toast('고른 물건을 다시 확인해요'); beep(true); return humanDone(doTake(G, sel.slice())); }
+      if (d.act === 'pass') { if (G.moves > 0 && anyTake(G) && !confirm('아무것도 안 하고 차례를 넘길까요?')) return; return humanDone(doPass(G), { type: 'pass' }); }
+      if (d.act === 'take') { if (!takeOK(G, sel)) return toast('고른 물건을 다시 확인해요'); beep(true); var tk = sel.slice(); return humanDone(doTake(G, tk), { type: 'take', sel: tk }); }
       if (d.act === 'buy' && modal) {
         var src = modal.type === 'm' ? { from: 'm', t: modal.t, i: modal.i } : { from: 'r', i: modal.i };
         if (!canBuy(pl, cardAt(G, src))) return;
-        beep(true); return humanDone(doBuy(G, src));
+        beep(true); return humanDone(doBuy(G, src), { type: 'buy' });
       }
       if (d.act === 'reserve' && modal) {
         if (pl.res.length >= 3 || modal.type === 'r') return;
         var rs = modal.type === 'm' ? { from: 'm', t: modal.t, i: modal.i } : { from: 'd', t: modal.t };
         if (!cardAt(G, rs)) return;
-        return humanDone(doReserve(G, rs));
+        return humanDone(doReserve(G, rs), { type: 'reserve' });
       }
       if (d.bank) return pickBank(d.bank);
       if (sel.length) return toast('물건 가져오기를 먼저 끝내거나 취소해요');
@@ -693,11 +919,19 @@ window.HanyangGame = (function () {
       e.preventDefault(); navMove(dir);
     });
 
-    showSetup();
+    var cmd = netOK ? ctx.room : null;
+    if (cmd && cmd.join) joinNet(cmd.join);
+    else if (cmd && cmd.invite) {
+      var meOpt = null; seatOptions().forEach(function (o) { if (o.kind === 'p' && o.id === ctx.me) meOpt = o; });
+      draft = [meOpt || seatOptions()[0], { kind: 'r', uid: cmd.invite.uid, name: cmd.invite.name, avatar: cmd.invite.avatar }];
+      startNet(netSeats(draft));
+    } else showSetup();
     return function () {
+      if (NET) { stopPoll(); if (NET.queue) flushPush(); }
       clearTimers(); if (toastT) clearTimeout(toastT);
       if (ro) ro.disconnect();
-      if (G && !G.over) saveGame();
+      if (G && !G.over && !NET) saveGame();
+      NET = null;
       for (var i = 0; i < offs.length; i++) offs[i]();
       host.innerHTML = '';
     };

@@ -4,7 +4,11 @@
   var C = window.PG_CONFIG, D = window.PG_STORE, ROOMS = window.PG_ROOMS, AV = window.PG_AVATARS, RW = window.PG_REWARD;
   var root = document.getElementById('pg');
   var unmount = null, overlay = null;
-  var ACCT = D.mode() === 'account', online = null;   // online: 지금 접속한 사람 목록(계정 방식, 30초마다)
+  var ACCT = D.mode() === 'account', online = null;   // online: 지금 접속한 사람 목록(계정 방식, 10초마다)
+  var inbox = [];        // 나에게 온 초대(기다림 · 대기 요청)
+  var joinCmd = null;    // 놀이를 열 때 넘길 함께하기 명령 {join: 판 번호} 또는 {invite: {uid, name, avatar}}
+  /* 함께하기를 지원하는 놀이(mount 가 ctx.room 을 받음) */
+  var NET_GAMES = { hanyang: '한양 거상' };
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -52,6 +56,7 @@
       '<div class="pg-chips">' +
       '<button class="pg-chip" data-do="reward" type="button" aria-label="별과 스티커"><i class="pg-star study"></i>공부 ' + D.left('study') + '<i class="pg-star play"></i>놀이 ' + D.left('play') + '</button>' +
       (canFs() ? '<button class="pg-chip pg-fs" data-do="fs" type="button" aria-label="' + (fsOn() ? '전체 화면 끄기' : '전체 화면') + '">' + (fsOn() ? '⤡<span> 작게</span>' : '⛶<span> 전체 화면</span>') + '</button>' : '') +
+      (ACCT && inbox.length ? '<button class="pg-chip pg-inv" data-do="inbox" type="button">📨<span> 초대</span> ' + inbox.length + '</button>' : '') +
       (ACCT && online ? '<button class="pg-chip pg-on" data-do="online" type="button" aria-label="지금 접속한 사람 ' + online.length + '명"><i class="pg-dot"></i>' + online.length + '<span>명</span></button>' : '') +
       '<button class="pg-chip pg-me" data-do="' + (p ? 'me' : 'who') + '" type="button">' + (p ? AV.html(p.avatar, 'mini') + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small>' : '누가 할까요?') + '</button>' +
       '</div></header>';
@@ -111,10 +116,17 @@
       /* 활동 기록: 놀이가 끝났을 때 무엇을 했는지(text)와 받은 별(stars) */
       log: function (text, stars, kind) { lastLog = Date.now(); D.log({ room: found.item.name, text: text, stars: stars || 0, kind: kind || '' }); },
       load: D.load, save: D.save,
+      /* 함께하기(계정 방식에서만): uid = 내 DB 번호, online() = 지금 접속한 다른 사람, net = 판 · 초대 저장, room = 이번에 넘겨받은 명령 */
+      uid: ACCT ? D.uid() : null,
+      online: function () { return ACCT && online ? online.filter(function (o) { return !o.me; }).map(function (o) { return { uid: o.id, name: o.name, avatar: o.avatar, place: o.place }; }) : []; },
+      net: ACCT ? D.net : null,
+      room: NET_GAMES[id] ? joinCmd : null,
+      toast: function (msg) { toast(msg); },
       showBar: function (on) { var b = document.getElementById('pgBar'); if (b) b.hidden = !on; },
       exit: function () { location.hash = '#home'; }
     };
     unmount = found.item.mount(document.getElementById('pgHost'), ctx);
+    joinCmd = null;
   }
   function refreshBar(found) {
     var b = document.getElementById('pgBar');
@@ -501,39 +513,125 @@
     }, 1000);
   }
 
-  /* ---------- 지금 접속한 사람 (계정 방식) ---------- */
+  /* ---------- 지금 접속한 사람 · 초대 (계정 방식) ---------- */
   function placeName() {
     var f = itemOf((location.hash || '').replace('#', ''));
     return f && f.item.mount ? f.item.name : '첫 화면';
   }
+  /* 이름 뒤 '이/가' (받침 있으면 이) */
+  function iga(n) { var c = String(n).charCodeAt(String(n).length - 1); return n + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : c >= 0xAC00 && c <= 0xD7A3 ? '가' : '이(가)'); }
+  var shownInv = {}, shownAns = {};
   function ping() {
     if (!ACCT) return;
-    D.ping(placeName()).then(function (list) {
-      var was = JSON.stringify(online);
-      online = list;
-      if (JSON.stringify(online) === was) return;
+    D.ping(placeName()).then(function (r) {
+      if (!r) return;
+      var was = JSON.stringify([online, inbox]);
+      online = r.online;
+      inbox = r.invites;
+      /* 내가 보낸 초대의 답(한 번씩만 알림) */
+      r.answers.forEach(function (a) {
+        var k = a.id + a.status; if (shownAns[k]) return; shownAns[k] = 1;
+        var nm = esc(iga(a.to)); toast(a.status === 'declined' ? nm + ' 다음에 하재요' : a.status === 'wait' ? nm + ' 조금 뒤에 온대요' : nm + ' 들어와요!');
+      });
+      /* 새로 온 초대 → 창(지금 보고 있는 창이 초대 창이 아니면) */
+      var fresh = null;
+      inbox.forEach(function (i) { if (i.status === 'pending' && !shownInv[i.id]) fresh = fresh || i; });
+      if (fresh) { shownInv[fresh.id] = 1; showInvite(fresh); }
+      if (JSON.stringify([online, inbox]) === was) return;
       refreshBarAny();
       if (overlay && overlay.getAttribute('data-kind') === 'online') showOnline();
+      if (overlay && overlay.getAttribute('data-kind') === 'inbox') showInbox();
     });
   }
   function showOnline() {
-    var list = online || [], h = '<h3>지금 접속한 사람 ' + list.length + '명</h3><ul class="pg-online">';
+    var list = online || [], me = D.current(), h = '<h3>지금 접속한 사람 ' + list.length + '명</h3><ul class="pg-online">';
     list.forEach(function (o) {
-      h += '<li' + (o.me ? ' class="me"' : '') + '>' + AV.html(o.avatar) + '<b>' + esc(o.name) + (o.me ? ' <small>(나)</small>' : '') + '</b><span>' + esc(o.place || '') + '</span></li>';
+      h += '<li' + (o.me ? ' class="me"' : '') + '>' + AV.html(o.avatar) + '<b>' + esc(o.name) + (o.me ? ' <small>(나)</small>' : '') + '</b><span>' + esc(o.place || '') + '</span>' +
+        (!o.me && me ? '<button class="pg-btn small" data-invite="' + o.id + '" type="button">한양 거상 초대</button>' : '') + '</li>';
     });
-    showOverlay(h + '</ul><p class="pg-who-sub">30초마다 새로 봐요</p><button class="pg-btn" data-do="close" type="button">닫기</button>');
+    showOverlay(h + '</ul><p class="pg-who-sub">10초마다 새로 봐요 · 초대하면 그 사람 화면에 초대 창이 떠요</p><button class="pg-btn" data-do="close" type="button">닫기</button>');
     overlay.setAttribute('data-kind', 'online');
   }
+  /* 초대 받기: [지금 이동] [대기 요청] [거절] */
+  function showInvite(i) {
+    var g = NET_GAMES[i.game] || '놀이';
+    showOverlay('<div class="pg-who-one">' + AV.html(i.from.avatar) + '</div><h3>함께하기 초대</h3>' +
+      '<p><b>' + esc(iga(i.from.name)) + '</b> <b>' + esc(g) + '</b>에 함께하자고 초대했어요</p>' +
+      '<p class="pg-err" id="pgErr" role="alert"></p>' +
+      '<div class="pg-inv-btns"><button class="pg-btn go" data-ans="go" data-inv="' + i.id + '" type="button">지금 이동</button>' +
+      '<button class="pg-btn" data-ans="wait" data-inv="' + i.id + '" type="button">대기 요청</button>' +
+      '<button class="pg-btn" data-ans="no" data-inv="' + i.id + '" type="button">거절</button></div>' +
+      '<p class="pg-who-sub">대기 요청을 하면 맨 위 \'📨 초대\'에 남아요. 10분 안에 들어가면 돼요</p>', 'invite');
+    overlay.setAttribute('data-kind', 'invite');
+    beepIn();
+  }
+  function showInbox() {
+    var h = '<h3>받은 초대</h3>';
+    if (!inbox.length) h += '<p>지금 받은 초대가 없어요.</p>';
+    inbox.forEach(function (i) {
+      h += '<div class="pg-inv-row">' + AV.html(i.from.avatar) + '<span><b>' + esc(i.from.name) + '</b> · ' + esc(NET_GAMES[i.game] || '놀이') + (i.status === 'wait' ? ' <small>(대기 요청함)</small>' : '') + '</span>' +
+        '<button class="pg-btn go small" data-ans="go" data-inv="' + i.id + '" type="button">지금 이동</button><button class="pg-btn small" data-ans="no" data-inv="' + i.id + '" type="button">거절</button></div>';
+    });
+    showOverlay(h + '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn" data-do="close" type="button">닫기</button>', 'wide');
+    overlay.setAttribute('data-kind', 'inbox');
+  }
+  function answer(id, ans) {
+    var inv = null; inbox.forEach(function (i) { if (String(i.id) === String(id)) inv = i; });
+    D.net.answer(+id, ans).then(function (r) {
+      if (!r.ok) {
+        setErr(r.err === 'gone' ? '이 초대는 끝났어요(시간이 지났거나 판이 접혔어요).' : r.err === 'net' ? ERR.net : '잘 안 됐어요. 다시 해 보세요.');
+        if (r.err === 'gone') { inbox = inbox.filter(function (x) { return x !== inv; }); refreshBarAny(); }
+        return;
+      }
+      inbox = inbox.filter(function (x) { return x !== inv; });
+      if (ans === 'go') return goPlay(r.game, { join: r.room });
+      closeOverlay(); refreshBarAny();
+      if (ans === 'wait') { inbox.push({ id: inv.id, room: inv.room, game: inv.game, status: 'wait', from: inv.from }); refreshBarAny(); toast('맨 위 📨 초대를 누르면 들어갈 수 있어요'); }
+    });
+  }
+  /* 함께하기 놀이 열기(이미 그 놀이 안이면 다시 열기) */
+  function goPlay(game, cmd) {
+    joinCmd = cmd;
+    closeOverlay();
+    if ((location.hash || '').replace('#', '') === game) route(); else location.hash = '#' + game;
+  }
+  var toastT = null;
+  function toast(msg) {
+    var t = document.getElementById('pgToast');
+    if (!t) { t = document.createElement('div'); t.id = 'pgToast'; t.className = 'pg-toast'; }
+    if (t.parentNode !== root) root.appendChild(t);
+    t.innerHTML = msg; t.hidden = false;
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+  var bac = null;
+  function beepIn() {
+    try {
+      bac = bac || new (window.AudioContext || window.webkitAudioContext)();
+      [523, 659, 784].forEach(function (f, k) {
+        var o = bac.createOscillator(), g = bac.createGain(), t = bac.currentTime + k * .13;
+        o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+        o.connect(g); g.connect(bac.destination); o.start(t); o.stop(t + .22);
+      });
+    } catch (e) {}
+  }
   if (ACCT) {
-    setInterval(function () { if (document.visibilityState !== 'hidden') ping(); }, 30000);
+    setInterval(function () { if (document.visibilityState !== 'hidden') ping(); }, 10000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') ping(); });
   }
 
   /* ---------- 눌렀을 때 ---------- */
   root.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-wear],[data-rsid],[data-buy],.pg-av-b');
+    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-wear],[data-rsid],[data-buy],[data-invite],[data-ans],.pg-av-b');
     if (!b || b.disabled) return;
     var d = b.dataset;
+    if (d.ans) { b.disabled = true; return answer(d.inv, d.ans); }
+    if (d.invite) {
+      var who = null; (online || []).forEach(function (o) { if (String(o.id) === d.invite) who = o; });
+      if (who) goPlay('hanyang', { invite: { uid: who.id, name: who.name, avatar: who.avatar } });
+      return;
+    }
+    if (d.do === 'inbox') return showInbox();
     if (d.rtab) { rwLast = null; return showReward(d.rtab); }
     if (d.metab) { meGot = null; return showMe(d.metab); }
     if (d.wear !== undefined) {

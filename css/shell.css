@@ -217,3 +217,16 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-online b small{font-size:.75em;color:var(--pg-muted)}
 .pg-online span{margin-left:auto;color:var(--pg-muted);font-size:.9em;white-space:nowrap}
 @media (max-width:560px){.pg-chip.pg-on span{display:none}}
+
+/* 함께하기 · 초대 (2026-11-28) */
+.pg-chip.pg-inv{background:#fff3c4;border-color:#e0b020}
+.pg-sheet.invite{width:min(100%,25em)}
+.pg-inv-btns{display:flex;gap:.5em;justify-content:center;flex-wrap:wrap}
+#pg .pg-btn.small{font-size:.9em;padding:.3em .7em}
+.pg-online li .pg-btn{margin-left:.4em;white-space:nowrap}
+.pg-inv-row{display:flex;align-items:center;gap:.5em;background:#fff;border-radius:12px;padding:.4em .6em;text-align:left}
+.pg-inv-row .pg-av{width:2.4em;height:2.4em}
+.pg-inv-row span{flex:1;min-width:0}
+.pg-toast{position:absolute;top:3.6em;left:50%;transform:translateX(-50%);z-index:40;background:rgba(27,20,12,.88);color:#fff;border-radius:999px;padding:.5em 1.2em;font-size:1em;max-width:90%;text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.pg-toast[hidden]{display:none}
+@media (max-width:560px){.pg-chip.pg-inv span{display:none}}
