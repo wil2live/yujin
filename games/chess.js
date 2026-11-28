@@ -298,29 +298,30 @@ window.ChessGame = (function () {
     return best || root[0].m;
   }
 
-  /* ---------- 말 그림 (45×45, 통통하고 둥글게) ---------- */
+  /* ---------- 말 그림 (45×45, 입체: 빛 그라데이션 · 바닥 그림자 · 테두리 빛) — 2026-11-28 사용자 요청으로 눈 그림 없앰 ---------- */
   function pieceSVG(p) {
     var w = p < 'a', t = typeOf(p);
-    var fill = w ? '#fffaf0' : '#3d3533', line = w ? '#3b2f22' : '#140f0d', dot = w ? '#3b2f22' : '#fff6e6', shine = w ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.18)';
-    var a = ' fill="' + fill + '" stroke="' + line + '" stroke-width="1.8" stroke-linejoin="round"';
-    var base = '<rect x="9" y="34.5" width="27" height="6.5" rx="3.2"' + a + '/>';
-    var eyes = function (y) { return '<circle cx="19.8" cy="' + y + '" r="1.15" fill="' + dot + '"/><circle cx="25.2" cy="' + y + '" r="1.15" fill="' + dot + '"/>'; };
+    var fill = w ? 'url(#csGW) #fffaf0' : 'url(#csGB) #3d3533', line = w ? '#6b5537' : '#050302', hi = w ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.32)';
+    var a = ' fill="' + fill + '" stroke="' + line + '" stroke-width="1.4" stroke-linejoin="round"';
+    var shade = '<ellipse cx="23.5" cy="40.6" rx="14.5" ry="3" fill="rgba(0,0,0,.32)"/>';
+    var base = '<path d="M9 40 Q9 35.5 12 34.8 L33 34.8 Q36 35.5 36 40 Z"' + a + '/><path d="M11.5 34.9 Q12 32.2 15 31.6 L30 31.6 Q33 32.2 33.5 34.9 Z"' + a + '/>';
+    var gl = function (d) { return '<path d="' + d + '" fill="none" stroke="' + hi + '" stroke-width="1.6" stroke-linecap="round"/>'; };
     var s = '';
-    if (t === 'p') s = '<path d="M15.5 35 Q17 27 19.2 22.5 L25.8 22.5 Q28 27 29.5 35 Z"' + a + '/><ellipse cx="22.5" cy="22.4" rx="7.2" ry="2.3"' + a + '/><circle cx="22.5" cy="14.2" r="6.8"' + a + '/>' + eyes(14) +
-      '<path d="M20.6 16.8 Q22.5 18.3 24.4 16.8" fill="none" stroke="' + dot + '" stroke-width="1" stroke-linecap="round"/><circle cx="20.2" cy="11.6" r="1.6" fill="' + shine + '"/>';
-    else if (t === 'r') s = '<path d="M13.5 35 L15.5 18 L29.5 18 L31.5 35 Z"' + a + '/><path d="M11 9.5 h5 v3 h3.6 v-3 h5.8 v3 h3.6 v-3 h5 v9 h-23 Z"' + a + '/>' +
-      '<path d="M16 24.5 h13 M15.4 29.5 h14.2" stroke="' + line + '" stroke-width="1.2" opacity=".55"/>' + eyes(22.5);
-    else if (t === 'b') s = '<path d="M15.5 35 Q18 29 19.2 25 L25.8 25 Q27 29 29.5 35 Z"' + a + '/><ellipse cx="22.5" cy="25" rx="7" ry="2.2"' + a + '/>' +
-      '<path d="M22.5 7.5 C29.5 13 30.5 19.5 26.5 24 L18.5 24 C14.5 19.5 15.5 13 22.5 7.5 Z"' + a + '/><circle cx="22.5" cy="5.6" r="2.4"' + a + '/>' +
-      '<path d="M25.2 11.8 L21.4 16.8" stroke="' + line + '" stroke-width="1.6" stroke-linecap="round"/>' + eyes(19.2);
-    else if (t === 'n') s = '<path d="M16 35 C16 30 19.5 27.5 21 24.2 C17 25.2 12.8 25 10.8 22.2 C9.6 20.2 11.4 17.2 14.6 15.2 C16.8 12 19.2 10 22 9.2 L23 5 L26.4 9.2 C31.6 10.6 34.6 16.2 33.6 23 C33 28 31.4 32 31.2 35 Z"' + a + '/>' +
-      '<circle cx="20.4" cy="14.6" r="1.5" fill="' + dot + '"/><circle cx="13.4" cy="20.6" r=".9" fill="' + dot + '"/>' +
-      '<path d="M27 11.5 C30 14 31 18 30.4 22" fill="none" stroke="' + line + '" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><circle cx="17.5" cy="17.6" r="1.4" fill="' + (w ? '#f4b7b0' : '#8a5a5a') + '" opacity=".8"/>';
-    else if (t === 'q') s = '<path d="M14 35 L16.5 22 L28.5 22 L31 35 Z"' + a + '/><path d="M13.5 22.5 L10.8 11.5 L17.6 16.5 L22.5 8.2 L27.4 16.5 L34.2 11.5 L31.5 22.5 Z"' + a + '/>' +
-      '<circle cx="10.8" cy="10.5" r="2.3"' + a + '/><circle cx="22.5" cy="7" r="2.4"' + a + '/><circle cx="34.2" cy="10.5" r="2.3"' + a + '/>' + eyes(27.5);
-    else if (t === 'k') s = '<path d="M14 35 L16.5 23 L28.5 23 L31 35 Z"' + a + '/><path d="M14.2 23.2 C11.6 16.6 16.6 13.4 22.5 15.6 C28.4 13.4 33.4 16.6 30.8 23.2 Z"' + a + '/>' +
-      '<rect x="21" y="3.6" width="3" height="11" rx="1"' + a + '/><rect x="17.6" y="6.4" width="9.8" height="3.2" rx="1"' + a + '/>' + eyes(28);
-    return base + s;
+    if (t === 'p') s = '<path d="M16.5 31.8 Q18.5 25 20 21.5 L25 21.5 Q26.5 25 28.5 31.8 Z"' + a + '/><ellipse cx="22.5" cy="21.2" rx="6.4" ry="2"' + a + '/><circle cx="22.5" cy="14" r="6"' + a + '/>' +
+      gl('M19 11.2 Q20 9.4 22 9') + gl('M18.6 29.5 Q19.6 26 20.8 23.2');
+    else if (t === 'r') s = '<path d="M14.5 31.8 L16 16.5 L29 16.5 L30.5 31.8 Z"' + a + '/><path d="M12.5 8 h4.4 v3 h3.4 v-3 h4.4 v3 h3.4 v-3 h4.4 v8.6 h-20 Z"' + a + '/>' +
+      '<path d="M15.8 20 h13.4" stroke="' + line + '" stroke-width="1" opacity=".5"/>' + gl('M17.4 29.5 L18.4 19') + gl('M14 9.5 v4.5');
+    else if (t === 'b') s = '<path d="M16.5 31.8 Q19 27 19.6 23.4 L25.4 23.4 Q26 27 28.5 31.8 Z"' + a + '/><ellipse cx="22.5" cy="23.4" rx="6.8" ry="2.1"' + a + '/>' +
+      '<path d="M22.5 6.8 C29.5 12.4 30.4 18.6 26.4 22.6 L18.6 22.6 C14.6 18.6 15.5 12.4 22.5 6.8 Z"' + a + '/><circle cx="22.5" cy="5" r="2.2"' + a + '/>' +
+      '<path d="M25.4 11 L21.4 16.4" stroke="' + line + '" stroke-width="1.5" stroke-linecap="round"/>' + gl('M18.4 19.5 Q17.4 15 20 11.2');
+    else if (t === 'n') s = '<path d="M15.5 31.8 C15.5 27.5 19 25 20.5 22.4 C16.8 23.4 12.8 23.2 10.8 20.6 C9.6 18.6 11.4 15.6 14.4 13.8 C16.6 10.8 19 8.8 21.8 8 L22.8 4 L26.2 8 C31.4 9.4 34.4 15 33.4 21.6 C32.8 26.4 31.2 29.8 31 31.8 Z"' + a + '/>' +
+      '<circle cx="20.2" cy="13.4" r="1.4" fill="' + line + '"/><circle cx="13.2" cy="19" r=".8" fill="' + line + '"/>' +
+      '<path d="M26.6 10.4 C29.6 13 30.6 17 30 21" fill="none" stroke="' + line + '" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>' + gl('M14.6 15.4 Q17.4 11.8 21 10') + gl('M18.4 29.4 Q19 26.6 21.4 24');
+    else if (t === 'q') s = '<path d="M15 31.8 L17 21.5 L28 21.5 L30 31.8 Z"' + a + '/><path d="M13.6 22 L10.8 11 L17.6 16 L22.5 7.8 L27.4 16 L34.2 11 L31.4 22 Z"' + a + '/>' +
+      '<circle cx="10.8" cy="10" r="2.2"' + a + '/><circle cx="22.5" cy="6.4" r="2.3"' + a + '/><circle cx="34.2" cy="10" r="2.2"' + a + '/>' + gl('M18.4 29.6 L19.6 23.6') + gl('M14.6 19.8 L13.2 14.4');
+    else if (t === 'k') s = '<path d="M15 31.8 L17 22.5 L28 22.5 L30 31.8 Z"' + a + '/><path d="M14.2 22.8 C11.6 16.2 16.6 13 22.5 15.2 C28.4 13 33.4 16.2 30.8 22.8 Z"' + a + '/>' +
+      '<rect x="21" y="3.4" width="3" height="11" rx="1"' + a + '/><rect x="17.6" y="6.2" width="9.8" height="3.2" rx="1"' + a + '/>' + gl('M18.4 29.6 L19.6 24.4') + gl('M15 20.4 Q14.2 17 17 16');
+    return shade + base + gl('M12 38.6 Q12.4 36.4 14 36') + s;
   }
 
   /* ---------- 붙이기 ---------- */
@@ -461,7 +462,7 @@ window.ChessGame = (function () {
       if (sel != null) for (i = 0; i < moves.length; i++) if (moves[i].f === sel) tg[moves[i].t] = moves[i].x ? 'x' : 'm';
       var chk = inCheck(G.s, G.s.t) ? kingSq(b, G.s.t) : -1;
       var last = cpuShow || G.last;
-      s += '<rect x="' + (M - 6) + '" y="0" width="' + (8 * SQ + 12) + '" height="' + (8 * SQ + 12) + '" rx="8" class="cs-frame"/>';
+      s += '<rect x="' + (M - 6) + '" y="0" width="' + (8 * SQ + 12) + '" height="' + (8 * SQ + 12) + '" rx="8" class="cs-frame"/><rect x="' + (M - 2) + '" y="4" width="' + (8 * SQ + 4) + '" height="' + (8 * SQ + 4) + '" rx="3" class="cs-inset"/>';
       for (var dr = 0; dr < 8; dr++) for (var dc = 0; dc < 8; dc++) {
         var sq = sqAt(dr, dc), x = M + dc * SQ, y = 6 + dr * SQ, light = (((sq >> 3) + (sq & 7)) & 1) === 0, p = b[sq];
         var g = '<rect x="' + x + '" y="' + y + '" width="' + SQ + '" height="' + SQ + '" class="' + (light ? 'cs-l' : 'cs-d') + '"/>';

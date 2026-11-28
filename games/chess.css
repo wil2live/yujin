@@ -111,3 +111,11 @@
   .cs-pl{flex:1 1 40%;min-width:0}
   .cs-col{width:5.4em}
 }
+
+/* 입체 표현(2026-11-28): 나무 테 그라데이션 · 칸 결 · 판 그림자 · 말 그림자 */
+.cs-frame{fill:url(#csFrame) var(--cs-wood)}
+.cs-inset{fill:none;stroke:rgba(0,0,0,.45);stroke-width:2}
+.cs-l{fill:url(#csSqL) #f3dfbf}
+.cs-d{fill:url(#csSqD) #b98457}
+.cs-board{filter:drop-shadow(0 6px 10px rgba(40,22,8,.45))}
+.cs-ic{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}

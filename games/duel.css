@@ -157,3 +157,26 @@
 .jg-cap.s0{color:#1f6b3a;border-color:#1f6b3a}
 .jg-cap.s1{color:#b8322a;border-color:#b8322a}
 .du-janggi .du-lineup span{padding:.15em .75em;font-size:1.1em}
+
+/* ---------- 입체 표현(2026-11-28 사용자 요청) ---------- */
+.du-board{filter:drop-shadow(0 6px 10px rgba(40,22,8,.4))}
+.om-wood{fill:url(#wdBoard) #e2b46a;stroke:#9a6a35;stroke-width:2}
+.om-edge{fill:url(#wdEdge) #7a4e25}
+.om-grain{fill:none;stroke:#a8743a;stroke-width:1.2;opacity:.16;pointer-events:none}
+.om-b{fill:url(#stB) #25211d;stroke:#000;stroke-width:.6;filter:drop-shadow(1.4px 2.4px 1.4px rgba(0,0,0,.5))}
+.om-w{fill:url(#stW) #fbf8ef;stroke:#9c9584;stroke-width:.8;filter:drop-shadow(1.4px 2.4px 1.4px rgba(0,0,0,.4))}
+.du-ic .om-b,.du-ic .om-w{filter:none}
+/* 장기 말: 옆면 두께 · 나무 윗면 · 새김 테 · 새긴 한자 */
+.jg-shadow{fill:rgba(0,0,0,.3);pointer-events:none}
+.jg-side{fill:url(#jgSide) #9a6a35;stroke:#5a3a18;stroke-width:1}
+.jg-top{fill:url(#jgTop) #f3dcaa;stroke-width:2.4}
+.jg-top.s0{stroke:#1f6b3a}
+.jg-top.s1{stroke:#b8322a}
+.jg-ring{fill:none;stroke-width:1;opacity:.55}
+.jg-ring.s0{stroke:#1f6b3a}
+.jg-ring.s1{stroke:#b8322a}
+.jg-t{font-family:"Noto Serif KR","Batang","BatangChe","SimSun","Song Myung",serif;font-weight:700;pointer-events:none}
+.jg-glow{fill:rgba(255,255,255,.85)}
+.jg-cap{font-family:"Noto Serif KR","Batang","SimSun",serif;font-weight:700;background:linear-gradient(160deg,#fff6e0,#e8c88c);box-shadow:0 2px 0 #8a5a2b}
+.jg-ic{width:1.9em;height:1.9em;vertical-align:-.55em}
+.du-janggi .du-lineup span{display:inline-flex;align-items:center;gap:.25em}

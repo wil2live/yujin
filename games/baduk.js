@@ -160,7 +160,7 @@ window.BadukGame = (function () {
     return out;
   }
   function render(s, ui) {
-    var n = s.n, V = MG * 2 + SP * (n - 1), h = '<rect x="0" y="0" width="' + V + '" height="' + V + '" rx="12" class="om-wood"/>', i;
+    var n = s.n, V = MG * 2 + SP * (n - 1), h = '<rect x="0" y="5" width="' + V + '" height="' + V + '" rx="12" class="om-edge"/><rect x="0" y="0" width="' + V + '" height="' + V + '" rx="12" class="om-wood"/>' + PG_DUEL.grain(V, V), i;
     for (i = 0; i < n; i++) {
       var p = MG + i * SP;
       h += '<line x1="' + MG + '" y1="' + p + '" x2="' + (V - MG) + '" y2="' + p + '" class="om-ln"/><line x1="' + p + '" y1="' + MG + '" x2="' + p + '" y2="' + (V - MG) + '" class="om-ln"/>';
@@ -202,7 +202,7 @@ window.BadukGame = (function () {
     side: [{ name: '흑돌', short: '흑', icon: stoneIcon(false) }, { name: '백돌', short: '백', icon: stoneIcon(true) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
     can: function (s, q) { var r = tryPlace(s, q); return typeof r === 'string' ? r : true; },
-    render: render, view: function (s) { var V = MG * 2 + SP * (s.n - 1); return [V, V]; }, grid: function (s) { return { cols: s.n, rows: s.n }; },
+    render: render, view: function (s) { var V = MG * 2 + SP * (s.n - 1); return [V, V + 6]; }, grid: function (s) { return { cols: s.n, rows: s.n }; },
     card: function (s, i) { return '<small>잡은 돌 <b>' + s.cap[i] + '</b>개' + (MODES[s.mode].cap ? ' / ' + MODES[s.mode].cap + '개' : i ? ' · 덤 ' + s.komi : '') + '</small>'; },
     warn: function (s) { return myAtari(s) ? '단수!' : ''; },
     say: function (s, ui) {

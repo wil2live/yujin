@@ -347,3 +347,13 @@ window.PG_DUEL = function (host, ctx, S) {
     host.innerHTML = '';
   };
 };
+/* 나무 결(입체 판, 2026-11-28): 엷은 물결 줄 몇 개 — 판마다 같은 모양이 되게 고정 값 */
+window.PG_DUEL.grain = function (w, h) {
+  var s = '', n = 9;
+  for (var i = 0; i < n; i++) {
+    var y = h * (i + .5) / n, a = 4 + (i * 7) % 9, b = 3 + (i * 5) % 7;
+    s += '<path d="M8 ' + y.toFixed(1) + ' C' + (w * .25).toFixed(0) + ' ' + (y - a).toFixed(1) + ' ' + (w * .45).toFixed(0) + ' ' + (y + b).toFixed(1) + ' ' + (w * .62).toFixed(0) + ' ' + (y - 1).toFixed(1) +
+      ' S' + (w * .9).toFixed(0) + ' ' + (y + a * .6).toFixed(1) + ' ' + (w - 8) + ' ' + (y - 2).toFixed(1) + '" class="om-grain"/>';
+  }
+  return s;
+};

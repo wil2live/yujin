@@ -98,7 +98,7 @@ window.OmokGame = (function () {
     return { win: win, block: block };
   }
   function render(s, ui) {
-    var h = '<rect x="0" y="0" width="' + V + '" height="' + V + '" rx="12" class="om-wood"/>', i, k;
+    var h = '<rect x="0" y="5" width="' + V + '" height="' + V + '" rx="12" class="om-edge"/><rect x="0" y="0" width="' + V + '" height="' + V + '" rx="12" class="om-wood"/>' + PG_DUEL.grain(V, V), i, k;
     for (i = 0; i < N; i++) {
       var p = MG + i * SP;
       h += '<line x1="' + MG + '" y1="' + p + '" x2="' + (V - MG) + '" y2="' + p + '" class="om-ln"/><line x1="' + p + '" y1="' + MG + '" x2="' + p + '" y2="' + (V - MG) + '" class="om-ln"/>';
@@ -131,7 +131,7 @@ window.OmokGame = (function () {
     side: [{ name: '흑돌', short: '흑', icon: stoneIcon(false) }, { name: '백돌', short: '백', icon: stoneIcon(true) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
     can: function (s, q) { return s.b[q] ? '이미 돌이 있어요' : true; },
-    render: render, view: function () { return [V, V]; }, grid: function () { return { cols: N, rows: N }; },
+    render: render, view: function () { return [V, V + 6]; }, grid: function () { return { cols: N, rows: N }; },
     card: function (s, i) { return '<small>놓은 돌 ' + count(s, i + 1) + '개</small>'; },
     say: function (s, ui) {
       var t = ui.help ? threats(s) : null, w = t && Object.keys(t.win).length, bl = t && Object.keys(t.block).length;

@@ -17,11 +17,24 @@ window.JanggiGame = (function () {
     P: '앞이나 옆으로 한 칸. 뒤로는 못 가요. 상대 궁성에서는 대각선 앞으로도.'
   };
   var MATE = 100000;
-  function sideIcon(i) { return '<svg class="du-ic" viewBox="0 0 40 40" aria-hidden="true">' + octa(20, 20, 17, i) + '<text x="20" y="27" text-anchor="middle" font-size="19" class="jg-t s' + i + '">' + (i ? '한' : '초') + '</text></svg>'; }
-  function octa(x, y, r, i) {
+  /* 한자 말(2026-11-28 사용자 요청): 楚 · 漢 궁, 車 包 馬 象 士, 卒(초) · 兵(한) */
+  var HJ = { R: '車', C: '包', H: '馬', E: '象', A: '士' };
+  function hj(ty, si) { return ty === 'K' ? (si ? '漢' : '楚') : ty === 'P' ? (si ? '兵' : '卒') : HJ[ty]; }
+  function sideIcon(i) { return '<svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 16, i, i ? '漢' : '楚') + '</svg>'; }
+  function octPts(x, y, r) {
     var p = '';
     for (var k = 0; k < 8; k++) { var a = Math.PI / 8 + k * Math.PI / 4; p += (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1) + ' '; }
-    return '<polygon points="' + p + '" class="jg-p s' + i + '"/>';
+    return p;
+  }
+  /* 입체 장기 말: 바닥 그림자 → 옆면(두께) → 윗면 나무 → 안쪽 새김 테 → 새긴 글자(밝은 그림자 + 색 글자) */
+  function piece3d(x, y, r, i, ch) {
+    var th = Math.max(2.5, r * .2), fs = Math.round(r * 1.12), ty = y + r * .4;
+    return '<ellipse cx="' + (x + r * .1) + '" cy="' + (y + th + r * .78) + '" rx="' + (r * .95) + '" ry="' + (r * .3) + '" class="jg-shadow"/>' +
+      '<polygon points="' + octPts(x, y + th, r) + '" class="jg-side"/>' +
+      '<polygon points="' + octPts(x, y, r) + '" class="jg-top s' + i + '"/>' +
+      '<polygon points="' + octPts(x, y, r * .8) + '" class="jg-ring s' + i + '"/>' +
+      '<text x="' + x + '" y="' + (ty + 1) + '" text-anchor="middle" font-size="' + fs + '" class="jg-t jg-glow">' + ch + '</text>' +
+      '<text x="' + x + '" y="' + ty + '" text-anchor="middle" font-size="' + fs + '" class="jg-t s' + i + '">' + ch + '</text>';
   }
 
   /* ---------- 판 ---------- 칸 q = r * 9 + c, 0줄이 위(한), 9줄이 아래(초). 말 = 'cR'(초 차) · 'hP'(한 병) */
@@ -132,7 +145,7 @@ window.JanggiGame = (function () {
     if (chk) msg = (msg ? msg + ' ' : '') + '장군!';
     return { s: ns, cap: !!ok.x, msg: msg, note: pn + ' 움직임' + (ok.x ? ' (' + pname(ok.x) + ' 잡음)' : '') + (chk ? ' 장군!' : ''), last: { f: ok.f, to: ok.to } };
   }
-  function pname(p) { return p[1] === 'P' ? (p[0] === 'c' ? '졸' : '병') : p[1] === 'K' ? (p[0] === 'c' ? '초' : '한') + ' 궁' : NAME[p[1]]; }
+  function pname(p) { var si = p[0] === 'c' ? 0 : 1; return hj(p[1], si) + '(' + (p[1] === 'P' ? (si ? '병' : '졸') : p[1] === 'K' ? (si ? '한' : '초') + ' 궁' : NAME[p[1]]) + ')'; }
   function points(b, side) { var n = 0; for (var i = 0; i < 90; i++) if (b[i] && sd(b[i]) === side) n += PT[b[i][1]]; return n + (side ? 1.5 : 0); }
   function end(s) {
     if (!legal(s).length) return inCheck(s.b, s.t) ? { win: 1 - s.t, why: '외통수! 궁이 피할 곳이 없어요.' } : { win: 1 - s.t, why: '둘 수 있는 수가 하나도 없어요 — 궁이 갇혔어요.' };
@@ -190,7 +203,7 @@ window.JanggiGame = (function () {
 
   /* ---------- 그리기 ---------- */
   function render(s, ui) {
-    var fl = ui.flip, h = '<rect x="0" y="0" width="' + VW + '" height="' + VH + '" rx="12" class="om-wood"/>', i;
+    var fl = ui.flip, h = '<rect x="0" y="5" width="' + VW + '" height="' + VH + '" rx="12" class="om-edge"/><rect x="0" y="0" width="' + VW + '" height="' + VH + '" rx="12" class="om-wood"/>' + PG_DUEL.grain(VW, VH), i;
     function P(q) { var r = Math.floor(q / C), c = q % C; if (fl) { r = R - 1 - r; c = C - 1 - c; } return [MG + c * SP, MG + r * SP]; }
     for (i = 0; i < R; i++) h += '<line x1="' + MG + '" y1="' + (MG + i * SP) + '" x2="' + (VW - MG) + '" y2="' + (MG + i * SP) + '" class="om-ln"/>';
     for (i = 0; i < C; i++) h += '<line x1="' + (MG + i * SP) + '" y1="' + MG + '" x2="' + (MG + i * SP) + '" y2="' + (VH - MG) + '" class="om-ln"/>';
@@ -208,8 +221,7 @@ window.JanggiGame = (function () {
       if (q === chk) h += '<circle cx="' + x + '" cy="' + y + '" r="31" class="jg-chk"/>';
       if (p) {
         var si = sd(p), ty = p[1], rad = ty === 'K' ? 27 : ty === 'A' || ty === 'P' ? 19 : 23;
-        h += octa(x, y, rad, si) + '<text x="' + x + '" y="' + (y + rad * .36) + '" text-anchor="middle" font-size="' + Math.round(rad * 1.05) + '" class="jg-t s' + si + '">' +
-          (ty === 'K' ? (si ? '한' : '초') : ty === 'P' ? (si ? '병' : '졸') : NAME[ty]) + '</text>';
+        h += piece3d(x, y - 2, rad, si, hj(ty, si));
       }
       if (tg[q] && ui.help) h += tg[q] === 'x' ? '<circle cx="' + x + '" cy="' + y + '" r="28" class="du-capring"/>' : '<circle cx="' + x + '" cy="' + y + '" r="8" class="du-dot"/>';
       if (ui.cur === q && ui.mine) h += '<rect x="' + (x - 28) + '" y="' + (y - 28) + '" width="56" height="56" rx="8" class="du-cur"/>';
@@ -219,13 +231,13 @@ window.JanggiGame = (function () {
   }
   function capHTML(s, i) {
     var list = s.cap[i].slice().sort(function (a, b) { return VAL[b] - VAL[a]; }), h = '';
-    list.forEach(function (t) { h += '<span class="jg-cap s' + (1 - i) + '">' + (t === 'P' ? (i ? '졸' : '병') : NAME[t]) + '</span>'; });
+    list.forEach(function (t) { h += '<span class="jg-cap s' + (1 - i) + '">' + hj(t, 1 - i) + '</span>'; });
     return (h || '<small>잡은 말 없음</small>') + ' <small>· ' + points(s.b, i) + '점</small>';
   }
 
   var S = {
     id: 'janggi', title: '장기', mode: 'move', flip: true,
-    lineup: ['K', 'R', 'C', 'H', 'E', 'A', 'P'].map(function (t) { return '<span>' + NAME[t] + '</span>'; }).join(''),
+    lineup: ['K', 'R', 'C', 'H', 'E', 'A', 'P'].map(function (t) { return '<span><svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 15, t === 'P' ? 1 : 0, hj(t, t === 'P' ? 1 : 0)) + '</svg>' + (t === 'K' ? '궁(楚 · 漢)' : t === 'P' ? '졸 · 병(卒 · 兵)' : NAME[t]) + '</span>'; }).join(''),
     rules: ['<b>초</b>(초록)가 먼저, 번갈아 말을 <b>하나씩</b> 움직여요. 상대 말이 있는 곳으로 가면 <b>잡아요</b>.',
       '상대 궁을 노리면 <b>장군!</b> — 장군을 받으면 꼭 피하거나 막아야 해요.',
       '상대 궁이 피할 곳이 없으면(<b>외통수</b>) 이겨요!',
@@ -236,7 +248,7 @@ window.JanggiGame = (function () {
     targets: function (s, q) { return legal(s).filter(function (m) { return m.f === q; }); },
     noMove: function (s, q) { return s.b[q] ? '그 말은 잡을 수 없어요' : '거기로는 갈 수 없어요'; },
     pickFirst: '먼저 움직일 내 말을 누르세요',
-    render: render, view: function () { return [VW, VH]; }, grid: function () { return { cols: C, rows: R }; },
+    render: render, view: function () { return [VW, VH + 6]; }, grid: function () { return { cols: C, rows: R }; },
     first: function (s) { return kingOf(s.b, s.t); },
     card: function (s, i) { return capHTML(s, i); },
     warn: function (s) { return inCheck(s.b, s.t) ? '장군!' : ''; },
