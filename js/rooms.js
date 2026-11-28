@@ -43,10 +43,6 @@
     quoridor: svg('<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="11" height="11"/><rect x="18" y="5" width="11" height="11"/><rect x="31" y="5" width="11" height="11"/><rect x="5" y="18" width="11" height="11"/><rect x="18" y="18" width="11" height="11"/><rect x="31" y="18" width="11" height="11"/><rect x="5" y="31" width="11" height="11"/><rect x="18" y="31" width="11" height="11"/><rect x="31" y="31" width="11" height="11"/></g><rect x="4" y="15.5" width="26" height="3.5" fill="#a8322d"/><circle cx="23.5" cy="36.5" r="4" fill="#2d4a7a"/>')
   };
 
-  function mountYujin(entry) {
-    return function (host, ctx) { return window.YujinMath.mount(host, ctx, entry); };
-  }
-
   window.PG_ROOMS = [
     {
       id: 'study', name: '공부방', hint: '문제를 풀면 공부 별을 받아요',
@@ -67,7 +63,7 @@
         { id: 'janggi', name: '장기', mark: MARK.janggi },
         { id: 'baduk', name: '바둑', mark: MARK.baduk },
         { id: 'omok', name: '오목', mark: MARK.omok },
-        { id: 'hanyang', name: '한양 거상', orig: '스플렌더', sub: '2~4명 보드게임', mark: MARK.hanyang, mount: mountYujin('hanyang') },
+        { id: 'hanyang', name: '한양 거상', orig: '스플렌더', sub: '2~4명 · 컴퓨터와도', mark: MARK.hanyang, mount: function (host, ctx) { return window.HanyangGame.mount(host, ctx); } },
         { id: 'marble', name: '브루마블', mark: MARK.marble },
         { id: 'blokus', name: '조각 땅따먹기', orig: '블로커스', sub: '2~4명 · 컴퓨터와도', mark: MARK.blokus, mount: function (host, ctx) { return window.PiecesGame.mount(host, ctx); } },
         { id: 'dobble', name: '도블', mark: MARK.dobble },

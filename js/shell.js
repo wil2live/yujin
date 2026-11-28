@@ -4,6 +4,7 @@
   var C = window.PG_CONFIG, D = window.PG_STORE, ROOMS = window.PG_ROOMS, AV = window.PG_AVATARS, RW = window.PG_REWARD;
   var root = document.getElementById('pg');
   var unmount = null, overlay = null;
+  var ACCT = D.mode() === 'account', online = null;   // online: 지금 접속한 사람 목록(계정 방식, 30초마다)
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -51,7 +52,8 @@
       '<div class="pg-chips">' +
       '<button class="pg-chip" data-do="reward" type="button" aria-label="별과 스티커"><i class="pg-star study"></i>공부 ' + D.left('study') + '<i class="pg-star play"></i>놀이 ' + D.left('play') + '</button>' +
       (canFs() ? '<button class="pg-chip pg-fs" data-do="fs" type="button" aria-label="' + (fsOn() ? '전체 화면 끄기' : '전체 화면') + '">' + (fsOn() ? '⤡<span> 작게</span>' : '⛶<span> 전체 화면</span>') + '</button>' : '') +
-      '<button class="pg-chip pg-me" data-do="who" type="button">' + (p ? AV.html(p.avatar, 'mini') + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small>' : '누가 할까요?') + '</button>' +
+      (ACCT && online ? '<button class="pg-chip pg-on" data-do="online" type="button" aria-label="지금 접속한 사람 ' + online.length + '명"><i class="pg-dot"></i>' + online.length + '<span>명</span></button>' : '') +
+      '<button class="pg-chip pg-me" data-do="' + (p ? 'me' : 'who') + '" type="button">' + (p ? AV.html(p.avatar, 'mini') + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small>' : '누가 할까요?') + '</button>' +
       '</div></header>';
   }
 
@@ -76,7 +78,9 @@
     }
     root.className = 'at-home';
     root.innerHTML = h + '</main>';
-    if (!D.current()) showWho();
+    var c = D.current();
+    if (!c) showWho();
+    else if (c.needPw) showLogin(c.login, '이 기기 열쇠가 풀렸어요. 비밀번호를 한 번 더 넣어 주세요.');
   }
 
   function closeGame() {
@@ -143,6 +147,12 @@
   }
   function syncLine() {
     var s = D.sync();
+    if (s.acct) {
+      if (s.needPw) return '<p class="pg-sync warn">다시 로그인해야 계정에 저장돼요. 그동안은 이 기기에 저장해요.</p>';
+      if (s.state === 'offline') return '<p class="pg-sync warn">인터넷(저장소)에 연결이 안 돼서 이 기기에 먼저 저장하고 있어요. 연결되면 계정에 저장해요.</p>';
+      if (s.state === 'error') return '<p class="pg-sync warn">계정에 저장하지 못했어요. 이 기기에는 저장돼 있어요.</p>';
+      return '<p class="pg-sync ok">☁ 계정에 저장돼요 — 어느 기기에서든 로그인하면 이어져요' + (s.pending ? ' (저장하는 중…)' : '') + '</p>';
+    }
     if (s.state === 'cloud') return '<p class="pg-sync ok">☁ claude.ai 계정에도 저장돼요 — 같은 계정으로 연 기기끼리 이어져요' + (s.pending ? ' (저장하는 중…)' : '') + '</p>';
     if (s.state === 'connecting') return '<p class="pg-sync">계정 저장을 연결하는 중…</p>';
     if (s.state === 'error') return '<p class="pg-sync warn">계정에 저장하지 못했어요. 이 기기에는 저장돼 있고, 다음에 다시 저장해요.</p>';
@@ -242,72 +252,411 @@
     var b = document.getElementById('pgBar'), id = (location.hash || '').replace('#', ''), f = itemOf(id);
     if (b && f) b.innerHTML = barHTML(f.item.name, f.room.name);
   });
-  /* 누가 할까요: 캐릭터를 누르면 그 사람으로 시작, 연필을 누르면 이름 · 캐릭터 고치기 */
+  /* ---------- 누가 할까요 ----------
+     이 기기 방식: 캐릭터를 누르면 그 사람으로 시작, 연필을 누르면 이름 · 캐릭터 고치기.
+     계정 방식: 이 기기에서 로그인한 사람 카드(누르면 바로 들어감) + 새로 만들기 · 로그인 · 비밀번호 찾기. */
   var PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 7l4 4" stroke="currentColor" stroke-width="2"/></svg>';
   function showWho() {
-    var list = D.profiles(), cur = D.current(), h = '<h3>누가 할까요?</h3><div class="pg-who">';
+    var list = D.profiles(), cur = D.current(), h = '<h3>누가 할까요?</h3>';
+    if (ACCT) h += '<p class="pg-who-sub">' + (list.length ? '이 기기에서 쓴 사람 — 누르면 바로 들어가요' : '처음이면 [새로 만들기], 계정이 있으면 [로그인]을 눌러요') + '</p>';
+    h += '<div class="pg-who">';
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
       h += '<div class="pg-who-c' + (cur && cur.id === p.id ? ' on' : '') + '">' +
-        '<button class="pg-who-pick" data-pick="' + p.id + '" type="button">' + AV.html(p.avatar) + '<span>' + esc(p.name) + '</span></button>' +
-        '<button class="pg-who-edit" data-edit="' + p.id + '" type="button" aria-label="' + esc(p.name) + ' 고치기">' + PENCIL + '</button></div>';
+        '<button class="pg-who-pick" data-pick="' + p.id + '" type="button">' + AV.html(p.avatar) + '<span>' + esc(p.name) + (p.needPw ? ' 🔒' : '') + '</span>' +
+        (ACCT ? '<small class="pg-who-id">' + esc(p.login || '') + '</small>' : '') + '</button>' +
+        (ACCT ? '<button class="pg-who-edit pg-who-x" data-unlink="' + p.id + '" type="button" aria-label="' + esc(p.name) + ' 이 기기에서 빼기">✕</button>'
+          : '<button class="pg-who-edit" data-edit="' + p.id + '" type="button" aria-label="' + esc(p.name) + ' 고치기">' + PENCIL + '</button>') + '</div>';
     }
-    h += '<div class="pg-who-c"><button class="pg-who-pick add" data-do="add" type="button"><span class="pg-plus">+</span><span>추가하기</span></button></div></div>';
-    if (cur) h += '<button class="pg-btn" data-do="close" type="button">닫기</button>';
+    if (ACCT) {
+      h += '<div class="pg-who-c"><button class="pg-who-pick add" data-do="signup" type="button"><span class="pg-plus">+</span><span>새로 만들기</span></button></div>' +
+        '<div class="pg-who-c"><button class="pg-who-pick add" data-do="login" type="button"><span class="pg-plus">🔑</span><span>로그인</span></button></div></div>' +
+        '<button class="pg-link" data-do="forgot" type="button">비밀번호를 잊었어요</button>';
+      var s = D.sync();
+      if (s.state === 'offline') h += '<p class="pg-sync warn">저장소에 연결이 안 돼요. 이 기기에서 쓴 사람은 그대로 들어갈 수 있어요. 새로 만들기 · 로그인은 연결된 뒤에 돼요.</p>';
+    } else h += '<div class="pg-who-c"><button class="pg-who-pick add" data-do="add" type="button"><span class="pg-plus">+</span><span>추가하기</span></button></div></div>';
+    if (cur && !cur.needPw) h += '<button class="pg-btn" data-do="close" type="button">닫기</button>';
     showOverlay(h, 'wide');
+    overlay.setAttribute('data-kind', 'who');
   }
   function showEdit(id) {
-    var p = id ? D.find(id) : null, av = p ? p.avatar : 'boy', h = '<h3>' + (p ? '고치기' : '추가하기') + '</h3>';
-    h += '<form class="pg-edit" id="pgEdit" data-id="' + (p ? p.id : '') + '" data-av="' + av + '"><div class="pg-avs">';
-    for (var i = 0; i < AV.list.length; i++) {
-      var a = AV.list[i];
-      h += '<button type="button" class="pg-av-b" data-av="' + a.id + '" aria-pressed="' + (a.id === av) + '">' + AV.html(a.id) + '<span>' + a.label + '</span></button>';
-    }
-    h += '</div><label for="pgName">이름</label><div class="pg-add-row"><input id="pgName" maxlength="8" autocomplete="off" value="' + (p ? esc(p.name) : '') + '">' +
+    var p = id ? D.find(id) : null, av = p ? AV.parse(p.avatar).base : 'k1', h = '<h3>' + (p ? '고치기' : '추가하기') + '</h3>';
+    h += '<form class="pg-edit" id="pgEdit" data-id="' + (p ? p.id : '') + '" data-av="' + av + '">' + avGrid(av) +
+      '<label for="pgName">이름</label><div class="pg-add-row"><input id="pgName" maxlength="8" autocomplete="off" value="' + (p ? esc(p.name) : '') + '">' +
       '<button class="pg-btn go" type="submit">' + (p ? '저장' : '만들기') + '</button></div></form>' +
       '<button class="pg-btn" data-do="who" type="button">돌아가기</button>';
     showOverlay(h);
     var inp = document.getElementById('pgName');
     if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
   }
+  /* 기본 캐릭터 12종 고르기 칸(남자아이 · 여자아이 · 어른) */
+  function avGrid(sel) {
+    var h = '';
+    AV.GROUPS.forEach(function (g) {
+      h += '<p class="pg-avs-h">' + g[1] + '</p><div class="pg-avs">';
+      AV.list.forEach(function (a) {
+        if (a.group !== g[0]) return;
+        h += '<button type="button" class="pg-av-b" data-av="' + a.id + '" aria-pressed="' + (a.id === sel) + '">' + AV.html(a.id) + '<span>' + a.label + '</span></button>';
+      });
+      h += '</div>';
+    });
+    return '<div class="pg-avg">' + h + '</div>';
+  }
+
+  /* ---------- 계정: 새로 만들기 · 로그인 · 비밀번호 찾기 ---------- */
+  var ERR = {
+    login: '아이디는 한글 · 영어 · 숫자로 2~12자예요(띄어쓰기 · 기호 없이).',
+    pw: '비밀번호는 4자 이상이에요.',
+    name: '이름은 1~8자예요(기호는 빼 주세요).',
+    birth: '생년월일을 골라 주세요.',
+    taken: '이미 있는 아이디예요. 다른 아이디를 써 주세요.',
+    nouser: '그런 아이디가 없어요. 아이디를 다시 확인해 주세요.',
+    badpw: '비밀번호가 달라요. 다시 해 보세요.',
+    match: '이름이나 생년월일이 달라요.',
+    big: '기록이 너무 커서 저장하지 못했어요.',
+    auth: '다시 로그인해 주세요.',
+    nofn: '이 기능은 관리자가 Supabase 에 추가 SQL(update_01_계정수정.sql)을 실행해야 쓸 수 있어요.',
+    net: '저장소에 연결이 안 돼요. 인터넷을 확인해 주세요. (저장소가 쉬는 중일 수도 있어요 — 어른에게 알려 주세요)'
+  };
+  function errText(r) { return r && r.err === 'lock' ? '여러 번 틀려서 잠깐 쉬어요. ' + (r.wait || 60) + '초 뒤에 다시 해 보세요.' : (ERR[r && r.err] || '잘 안 됐어요. 다시 해 보세요.'); }
+  function setErr(t) { var e = document.getElementById('pgErr'); if (e) e.textContent = t || ''; }
+  function busy(form, on) {
+    var b = form && form.querySelector('button[type="submit"]');
+    if (!b) return;
+    if (on) { b.dataset.t = b.textContent; b.textContent = '잠깐만요…'; b.disabled = true; }
+    else { b.textContent = b.dataset.t || b.textContent; b.disabled = false; }
+  }
+  function pwField(id, label, hint) {
+    return '<label for="' + id + '">' + label + (hint ? ' <small>' + hint + '</small>' : '') + '</label>' +
+      '<input id="' + id + '" type="password" maxlength="30" autocomplete="off">' +
+      '<label class="pg-chk"><input type="checkbox" data-showpw="' + id + '"> 비밀번호 보이기</label>';
+  }
+  function birthField(pre, val) {
+    var v = (val || '').split('-'), y = new Date().getFullYear(), h = '<label>생년월일</label><div class="pg-birth">', i;
+    h += '<select id="' + pre + 'Y" aria-label="태어난 해"><option value="">년</option>';
+    for (i = y; i >= 1930; i--) h += '<option' + (String(i) === v[0] ? ' selected' : '') + '>' + i + '</option>';
+    h += '</select><select id="' + pre + 'M" aria-label="태어난 달"><option value="">월</option>';
+    for (i = 1; i <= 12; i++) h += '<option value="' + i + '"' + (+v[1] === i ? ' selected' : '') + '>' + i + '월</option>';
+    h += '</select><select id="' + pre + 'D" aria-label="태어난 날"><option value="">일</option>';
+    for (i = 1; i <= 31; i++) h += '<option value="' + i + '"' + (+v[2] === i ? ' selected' : '') + '>' + i + '일</option>';
+    return h + '</select></div>';
+  }
+  function readBirth(pre) {
+    var y = val(pre + 'Y'), m = +val(pre + 'M'), d = +val(pre + 'D');
+    if (!y || !m || !d) return '';
+    var t = new Date(+y, m - 1, d);
+    if (t.getMonth() !== m - 1 || t > new Date()) return '';
+    return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
+  function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+  function checkLogin(l) { return /^[a-z0-9가-힣]{2,12}$/.test(String(l).trim().toLowerCase()); }
+  function checkName(n) { n = String(n).trim(); return n.length >= 1 && n.length <= 8 && !/[<>"'&`\\]/.test(n); }
+
+  var su = null;   // 새로 만들기에서 넣은 값(캐릭터 고르기로 넘어갈 때 보관)
+  function showSignup() {
+    var o = su || {}, olds = D.oldProfiles(), h = '<h3>새로 만들기</h3><form class="pg-edit pg-form" id="pgSignup">' +
+      '<label for="suLogin">아이디 <small>한글 · 영어 · 숫자 2~12자</small></label><input id="suLogin" maxlength="12" autocomplete="off" autocapitalize="off" value="' + esc(o.login || '') + '">' +
+      pwField('suPw', '비밀번호', '4자 이상 — 숫자만 써도 돼요') +
+      '<label for="suName">이름 <small>비밀번호를 찾을 때 써요</small></label><input id="suName" maxlength="8" autocomplete="off" value="' + esc(o.name || '') + '">' +
+      birthField('suB', o.birth);
+    if (olds.length) {
+      h += '<label for="suImport">이 기기 예전 기록 가져오기 <small>별 · 스티커 · 진도</small></label><select id="suImport"><option value="">가져오지 않음</option>';
+      olds.forEach(function (q) { h += '<option value="' + q.id + '"' + (o.importId === q.id ? ' selected' : '') + '>' + esc(q.name) + ' (공부 별 ' + q.study + ' · 놀이 별 ' + q.play + ')' + (q.imported ? ' — 이미 ' + esc(q.imported) + '(으)로 가져감' : '') + '</option>'; });
+      h += '</select>';
+    }
+    h += '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn go" type="submit">다음: 캐릭터 고르기 ▶</button></form>' +
+      '<button class="pg-btn" data-do="who" type="button">돌아가기</button>';
+    showOverlay(h);
+    if (o.pw) document.getElementById('suPw').value = o.pw;
+  }
+  function showSignupAv() {
+    showOverlay('<h3>캐릭터 고르기</h3><p class="pg-who-sub">나중에 \'내 캐릭터\'에서 언제든 바꿀 수 있어요</p>' +
+      '<form class="pg-edit pg-form" id="pgSignupAv" data-av="' + (su.avatar || 'k1') + '">' + avGrid(su.avatar || 'k1') +
+      '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn go" type="submit">만들기</button></form>' +
+      '<button class="pg-btn" data-do="signup-back" type="button">◀ 앞으로</button>', 'wide');
+  }
+  function showLogin(login, note) {
+    showOverlay('<h3>로그인</h3>' + (note ? '<p class="pg-who-sub">' + esc(note) + '</p>' : '') +
+      '<form class="pg-edit pg-form" id="pgLogin"><label for="liLogin">아이디</label><input id="liLogin" maxlength="12" autocomplete="off" autocapitalize="off" value="' + esc(login || '') + '">' +
+      pwField('liPw', '비밀번호') + '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn go" type="submit">들어가기</button></form>' +
+      '<button class="pg-link" data-do="forgot" type="button">비밀번호를 잊었어요</button>' +
+      '<button class="pg-btn" data-do="who" type="button">돌아가기</button>');
+    if (login) document.getElementById('liPw').focus();
+  }
+  var fp = null;   // 비밀번호 찾기에서 넣은 이름 · 생년월일
+  function showForgot() {
+    var o = fp || {};
+    showOverlay('<h3>비밀번호 찾기</h3><p class="pg-who-sub">계정을 만들 때 넣은 이름과 생년월일을 넣어요</p>' +
+      '<form class="pg-edit pg-form" id="pgFind"><label for="fpName">이름</label><input id="fpName" maxlength="8" autocomplete="off" value="' + esc(o.name || '') + '">' +
+      birthField('fpB', o.birth) + '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn go" type="submit">찾기</button></form>' +
+      '<button class="pg-btn" data-do="who" type="button">돌아가기</button>');
+  }
+  function showFound(logins) {
+    var h = '<h3>내 아이디 고르기</h3><p class="pg-who-sub">' + esc(fp.name) + ' 이름으로 만든 아이디예요. 내 것을 눌러요</p><div class="pg-ids">';
+    logins.forEach(function (l) { h += '<button class="pg-btn" data-rsid="' + esc(l) + '" type="button">' + esc(l) + '</button>'; });
+    showOverlay(h + '</div><button class="pg-btn" data-do="forgot" type="button">◀ 앞으로</button>');
+  }
+  function showReset() {
+    showOverlay('<h3>새 비밀번호 정하기</h3><p class="pg-who-sub">아이디: <b>' + esc(fp.login) + '</b></p>' +
+      '<form class="pg-edit pg-form" id="pgReset">' + pwField('rsPw', '새 비밀번호', '4자 이상 — 숫자만 써도 돼요') +
+      '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn go" type="submit">바꾸고 들어가기</button></form>' +
+      '<button class="pg-btn" data-do="who" type="button">돌아가기</button>');
+  }
+  /* 내 정보 고치기(계정 방식): 아이디 · 이름 · 생년월일 · 비밀번호. 지금 비밀번호를 넣어야 저장됨 */
+  function showMyInfo() {
+    showOverlay('<h3>내 정보 고치기</h3><p class="pg-who-sub">불러오는 중…</p><button class="pg-btn" data-do="me" type="button">돌아가기</button>');
+    overlay.setAttribute('data-kind', 'myinfo');
+    D.profileInfo().then(function (r) {
+      if (!overlay || overlay.getAttribute('data-kind') !== 'myinfo') return;
+      if (!r.ok) {
+        showOverlay('<h3>내 정보 고치기</h3><p class="pg-err">' + esc(errText(r)) + '</p><button class="pg-btn" data-do="me" type="button">돌아가기</button>');
+        return;
+      }
+      showOverlay('<h3>내 정보 고치기</h3><form class="pg-edit pg-form" id="pgMyInfo">' +
+        '<label for="miLogin">아이디 <small>한글 · 영어 · 숫자 2~12자</small></label><input id="miLogin" maxlength="12" autocomplete="off" autocapitalize="off" value="' + esc(r.login) + '">' +
+        '<label for="miName">이름 <small>비밀번호를 찾을 때 써요</small></label><input id="miName" maxlength="8" autocomplete="off" value="' + esc(r.name) + '">' +
+        birthField('miB', r.birth) +
+        '<label for="miNew">새 비밀번호 <small>바꿀 때만 — 비워 두면 그대로</small></label><input id="miNew" type="password" maxlength="30" autocomplete="off">' +
+        '<label class="pg-chk"><input type="checkbox" data-showpw="miNew"> 새 비밀번호 보이기</label>' +
+        '<label for="miPw">지금 비밀번호 <small>꼭 넣어야 저장돼요</small></label><input id="miPw" type="password" maxlength="30" autocomplete="off">' +
+        '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn go" type="submit">저장</button></form>' +
+        '<button class="pg-btn" data-do="me" type="button">돌아가기</button>');
+      overlay.setAttribute('data-kind', 'myinfo');
+    });
+  }
+  function entered() { su = null; fp = null; closeOverlay(); route(); ping(); }
+  function showUnlink(id) {
+    var p = D.find(id); if (!p) return;
+    showOverlay('<div class="pg-who-one">' + AV.html(p.avatar) + '</div><h3>' + esc(p.name) + ' 빼기</h3>' +
+      '<p>이 기기에서만 빼요. 계정과 기록은 그대로 있고, 다시 로그인하면 돌아와요.</p>' +
+      '<button class="pg-btn go" data-unlink-ok="' + p.id + '" type="button">이 기기에서 빼기</button>' +
+      '<button class="pg-btn" data-do="who" type="button">돌아가기</button>');
+  }
+
+  /* ---------- 내 캐릭터: 캐릭터 바꾸기 · 꾸미기 · 선물 상자 ----------
+     선물 상자 = 처음 1개 + 공부 별 5개마다 1개 + 레벨이 오를 때마다 1개. 열면 아직 없는 꾸미기 하나가 나오고 바로 입혀짐. */
+  var GIFT_STUDY = 5, meTab = 'base', meBusy = false, meGot = null;
+  function gifts() {
+    var p = D.current(); if (!p) return { earned: 0, left: 0, need: 0 };
+    var st = p.study || 0, earned = 1 + Math.floor(st / GIFT_STUDY) + (RW.levelOf(D.total()).lv - 1);
+    return { earned: earned, left: Math.max(0, earned - (D.deco().used || 0)), need: GIFT_STUDY - st % GIFT_STUDY };
+  }
+  function giftBox() {
+    var d = D.deco(), n = 0, i;
+    for (i in d.own) if (AV.item(i)) n++;
+    if (meBusy) return '<div class="pg-gift"><div class="pg-giftbox pg-shake">🎁</div><p>두근두근…</p></div>';
+    var g = gifts(), all = n >= AV.ITEMS.length, h = '<div class="pg-gift">';
+    if (meGot) {
+      var it = AV.item(meGot);
+      h += '<div class="pg-got">' + AV.itemHtml(meGot, AV.parse(D.current().avatar).base) + '<b>' + esc(it.name) + '</b><span>새 꾸미기! 바로 입었어요</span></div>';
+      if (g.left && !all) h += '<button class="pg-btn go" data-do="gift" type="button">🎁 다음 상자 열기 <b>' + g.left + '개</b></button>';
+      return h + '</div>';
+    }
+    if (all) h += '<p>꾸미기를 모두 모았어요! 대단해요!</p>';
+    else if (g.left) h += '<button class="pg-btn go" data-do="gift" type="button">🎁 선물 상자 열기 <b>' + g.left + '개</b></button>';
+    else h += '<div class="pg-giftbox off">🎁</div><p>공부 별 <b>' + g.need + '개</b> 더 모으면 선물 상자가 와요</p>';
+    return h + '<small>꾸미기 ' + n + ' / ' + AV.ITEMS.length + ' · 공부 별 ' + GIFT_STUDY + '개마다, 레벨이 오를 때마다 선물이 와요</small></div>';
+  }
+  function showMe(tab) {
+    var p = D.current(); if (!p) return showWho();
+    if (tab) meTab = tab;
+    var a = AV.parse(p.avatar), own = D.deco().own, tabs = [['base', '캐릭터']].concat(AV.SLOTS), th = '<div class="pg-tabs" role="tablist">', grid = '';
+    tabs.forEach(function (t) { th += '<button class="pg-tab' + (meTab === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (meTab === t[0]) + '" data-metab="' + t[0] + '">' + t[1] + '</button>'; });
+    if (meTab === 'base') {
+      AV.GROUPS.forEach(function (g) {
+        grid += '<p class="pg-avs-h">' + g[1] + '</p><div class="pg-avs pg-deco">';
+        AV.list.forEach(function (b) {
+          if (b.group === g[0]) grid += '<button type="button" class="pg-av-b" data-wear="base:' + b.id + '" aria-pressed="' + (a.base === b.id) + '">' + AV.html(AV.compose(b.id, a.wear)) + '<span>' + b.label + '</span></button>';
+        });
+        grid += '</div>';
+      });
+    } else {
+      grid += '<div class="pg-avs pg-deco"><button type="button" class="pg-av-b" data-wear="' + meTab + ':" aria-pressed="' + !a.wear[meTab] + '"><span class="pg-none">없음</span><span>안 입기</span></button>';
+      AV.ITEMS.forEach(function (it) {
+        if (it.slot !== meTab) return;
+        if (own[it.id]) grid += '<button type="button" class="pg-av-b" data-wear="' + meTab + ':' + it.id + '" aria-pressed="' + (a.wear[meTab] === it.id) + '">' + AV.itemHtml(it.id, a.base) + '<span>' + esc(it.name) + '</span></button>';
+        else grid += '<div class="pg-av-b lock" title="선물 상자에서 나와요"><span class="pg-none">?</span><span>???</span></div>';
+      });
+      grid += '</div>';
+    }
+    showOverlay('<h3>' + esc(p.name) + '의 캐릭터</h3>' +
+      '<div class="pg-me"><div class="pg-me-av">' + AV.html(p.avatar) + '</div>' + giftBox() + '</div>' + th + '</div>' + grid +
+      (ACCT ? '<p class="pg-who-sub">아이디 ' + esc(p.login || '') + '</p>' : '') +
+      '<div class="pg-me-btns">' + (ACCT ? '<button class="pg-btn" data-do="myinfo" type="button">✏️ 내 정보 고치기</button>' : '') +
+      '<button class="pg-btn" data-do="who" type="button">다른 사람으로 바꾸기</button><button class="pg-btn go" data-do="close" type="button">다 했어요</button></div>', 'wide me');
+    overlay.setAttribute('data-kind', 'me');
+  }
+  function openGift() {
+    if (meBusy || !gifts().left) return;
+    var own = D.deco().own, pool = AV.ITEMS.filter(function (it) { return !own[it.id]; });
+    if (!pool.length) return;
+    var it = pool[Math.floor(Math.random() * pool.length)];
+    if (!D.openGift(it.id)) return;
+    meBusy = true; meGot = null; showMe();
+    setTimeout(function () {
+      meBusy = false; meGot = it.id; meTab = it.slot;
+      D.log({ room: '내 캐릭터', text: '선물 상자에서 ' + it.name + '을(를) 받았어요', stars: 0, kind: '' });
+      refreshBarAny();
+      if (overlay && overlay.getAttribute('data-kind') === 'me') showMe();
+    }, 1000);
+  }
+
+  /* ---------- 지금 접속한 사람 (계정 방식) ---------- */
+  function placeName() {
+    var f = itemOf((location.hash || '').replace('#', ''));
+    return f && f.item.mount ? f.item.name : '첫 화면';
+  }
+  function ping() {
+    if (!ACCT) return;
+    D.ping(placeName()).then(function (list) {
+      var was = JSON.stringify(online);
+      online = list;
+      if (JSON.stringify(online) === was) return;
+      refreshBarAny();
+      if (overlay && overlay.getAttribute('data-kind') === 'online') showOnline();
+    });
+  }
+  function showOnline() {
+    var list = online || [], h = '<h3>지금 접속한 사람 ' + list.length + '명</h3><ul class="pg-online">';
+    list.forEach(function (o) {
+      h += '<li' + (o.me ? ' class="me"' : '') + '>' + AV.html(o.avatar) + '<b>' + esc(o.name) + (o.me ? ' <small>(나)</small>' : '') + '</b><span>' + esc(o.place || '') + '</span></li>';
+    });
+    showOverlay(h + '</ul><p class="pg-who-sub">30초마다 새로 봐요</p><button class="pg-btn" data-do="close" type="button">닫기</button>');
+    overlay.setAttribute('data-kind', 'online');
+  }
+  if (ACCT) {
+    setInterval(function () { if (document.visibilityState !== 'hidden') ping(); }, 30000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') ping(); });
+  }
 
   /* ---------- 눌렀을 때 ---------- */
   root.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-rtab],[data-buy],.pg-av-b');
+    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-wear],[data-rsid],[data-buy],.pg-av-b');
     if (!b || b.disabled) return;
     var d = b.dataset;
     if (d.rtab) { rwLast = null; return showReward(d.rtab); }
+    if (d.metab) { meGot = null; return showMe(d.metab); }
+    if (d.wear !== undefined) {
+      var w = d.wear.split(':');
+      D.wear(w[0], w[1] || null); meGot = null;
+      refreshBarAny(); showMe();
+      var f0 = overlay && overlay.querySelector('[data-wear="' + d.wear + '"]'); if (f0) f0.focus();
+      return;
+    }
     if (d.buy) return buy(d.buy);
     if (b.classList.contains('pg-av-b')) {
-      var f = document.getElementById('pgEdit');
+      var f = b.closest('form');
+      if (!f) return;
       f.dataset.av = d.av;
       var all = f.querySelectorAll('.pg-av-b');
       for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-pressed', all[i] === b ? 'true' : 'false');
       return;
     }
     if (d.go) { location.hash = '#' + d.go; return; }
-    if (d.pick) { D.choose(d.pick); closeOverlay(); route(); return; }
+    if (d.pick) {
+      var q = D.find(d.pick);
+      if (q && q.needPw) return showLogin(q.login, '이 기기 열쇠가 풀렸어요. 비밀번호를 한 번 더 넣어 주세요.');
+      D.choose(d.pick); closeOverlay(); route(); ping(); return;
+    }
     if (d.edit) return showEdit(d.edit);
+    if (d.unlink) return showUnlink(d.unlink);
+    if (d.unlinkOk) { D.unlink(d.unlinkOk); online = null; route(); return showWho(); }
+    if (d.rsid) { fp.login = d.rsid; return showReset(); }
     if (d.do === 'add') return showEdit(null);
-    if (d.do === 'close') { var wasRw = overlay && overlay.getAttribute('data-kind') === 'reward'; closeOverlay(); if (wasRw) refreshBarAny(); return; }
+    if (d.do === 'signup') { su = null; return showSignup(); }
+    if (d.do === 'signup-back') return showSignup();
+    if (d.do === 'login') return showLogin('');
+    if (d.do === 'forgot') return showForgot();
+    if (d.do === 'close') { var kind = overlay && overlay.getAttribute('data-kind'); closeOverlay(); meGot = null; if (kind === 'reward' || kind === 'me') refreshBarAny(); return; }
     if (d.do === 'fs') return fsSet(!fsOn());
     if (d.do === 'reward') { rwLast = null; return showReward('draw'); }
+    if (d.do === 'me') { meGot = null; return showMe('base'); }
+    if (d.do === 'gift') return openGift();
+    if (d.do === 'myinfo') return showMyInfo();
+    if (d.do === 'online') return showOnline();
     if (d.do === 'who') return showWho();
     if (d.item) {
-      var it = itemOf(d.item).item;
-      if (!D.current()) return showWho();
+      var it = itemOf(d.item).item, c = D.current();
+      if (!c || c.needPw) return showWho();
       if (it.mount) location.hash = '#' + it.id; else showSoon(it);
     }
   });
+  /* 비밀번호 보이기 */
+  root.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.showpw) { var inp = document.getElementById(t.dataset.showpw); if (inp) inp.type = t.checked ? 'text' : 'password'; }
+  });
   root.addEventListener('submit', function (e) {
     var f = e.target;
-    if (f.id !== 'pgEdit') return;
+    if (!/^pg(Edit|Signup|SignupAv|Login|Find|Reset|MyInfo)$/.test(f.id)) return;
     e.preventDefault();
-    var name = document.getElementById('pgName').value;
-    var p = f.dataset.id ? D.edit(f.dataset.id, name, f.dataset.av) : D.add(name, f.dataset.av);
-    if (!p) { document.getElementById('pgName').focus(); return; }
-    route();
-    showWho();
+    if (f.id === 'pgEdit') {
+      var name = document.getElementById('pgName').value;
+      var p = f.dataset.id ? D.edit(f.dataset.id, name, f.dataset.av) : D.add(name, f.dataset.av);
+      if (!p) { document.getElementById('pgName').focus(); return; }
+      route();
+      return showWho();
+    }
+    if (f.id === 'pgSignup') {
+      var imp = document.getElementById('suImport');
+      su = { login: val('suLogin').trim().toLowerCase(), pw: val('suPw'), name: val('suName').trim(), birth: readBirth('suB'), importId: imp ? imp.value : '', avatar: (su && su.avatar) || 'k1' };
+      if (!checkLogin(su.login)) return setErr(ERR.login);
+      if (su.pw.length < 4) return setErr(ERR.pw);
+      if (!checkName(su.name)) return setErr(ERR.name);
+      if (!su.birth) return setErr(ERR.birth);
+      return showSignupAv();
+    }
+    if (f.id === 'pgSignupAv') {
+      su.avatar = f.dataset.av || 'k1';
+      busy(f, true);
+      return D.signup(su).then(function (r) {
+        if (r.ok) return entered();
+        busy(f, false);
+        if (r.err === 'login' || r.err === 'taken' || r.err === 'pw' || r.err === 'name' || r.err === 'birth') { showSignup(); setErr(errText(r)); }
+        else setErr(errText(r));
+      });
+    }
+    if (f.id === 'pgLogin') {
+      var l = val('liLogin').trim(), pw = val('liPw');
+      if (!l) return setErr('아이디를 넣어 주세요.');
+      if (!pw) return setErr('비밀번호를 넣어 주세요.');
+      busy(f, true);
+      return D.login(l, pw).then(function (r) { if (r.ok) return entered(); busy(f, false); setErr(errText(r)); });
+    }
+    if (f.id === 'pgFind') {
+      fp = { name: val('fpName').trim(), birth: readBirth('fpB') };
+      if (!checkName(fp.name)) return setErr(ERR.name);
+      if (!fp.birth) return setErr(ERR.birth);
+      busy(f, true);
+      return D.findIds(fp.name, fp.birth).then(function (r) {
+        busy(f, false);
+        if (!r.ok) return setErr(errText(r));
+        if (!r.logins.length) return setErr('맞는 계정이 없어요. 이름과 생년월일을 다시 확인해 주세요.');
+        if (r.logins.length === 1) { fp.login = r.logins[0]; return showReset(); }
+        showFound(r.logins);
+      });
+    }
+    if (f.id === 'pgMyInfo') {
+      var mi = { login: val('miLogin').trim().toLowerCase(), name: val('miName').trim(), birth: readBirth('miB'), newpw: val('miNew'), pw: val('miPw') };
+      if (!checkLogin(mi.login)) return setErr(ERR.login);
+      if (!checkName(mi.name)) return setErr(ERR.name);
+      if (!mi.birth) return setErr(ERR.birth);
+      if (mi.newpw && mi.newpw.length < 4) return setErr('새 비밀번호는 4자 이상이에요.');
+      if (!mi.pw) return setErr('지금 비밀번호를 넣어 주세요.');
+      busy(f, true);
+      return D.updateAccount(mi).then(function (r) {
+        if (!r.ok) { busy(f, false); return setErr(errText(r)); }
+        refreshBarAny(); showMe();
+        var sub = overlay && overlay.querySelector('.pg-me-btns');
+        if (sub) sub.insertAdjacentHTML('beforebegin', '<p class="pg-sync ok">✔ 내 정보를 고쳤어요' + (mi.newpw ? ' (새 비밀번호로 바꿈)' : '') + '</p>');
+      });
+    }
+    if (f.id === 'pgReset') {
+      var np = val('rsPw');
+      if (np.length < 4) return setErr(ERR.pw);
+      busy(f, true);
+      return D.reset(fp.login, fp.name, fp.birth, np).then(function (r) { if (r.ok) return entered(); busy(f, false); setErr(errText(r)); });
+    }
   });
 
   function route() {
@@ -315,6 +664,7 @@
     var id = (location.hash || '').replace('#', '');
     if (id && id !== 'home' && itemOf(id)) playGame(id); else home();
   }
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', function () { route(); ping(); });
   route();
+  ping();
 })();

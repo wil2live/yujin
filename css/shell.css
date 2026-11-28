@@ -171,3 +171,49 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
   .pg-room.study .pg-grid,.pg-room.play .pg-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){#pg .pg-card{transition:none}}
+
+/* 계정 · 내 캐릭터 · 접속자 (2026-11-28) */
+.pg-chip.pg-on{gap:.25em}
+.pg-chip.pg-on span{font-size:.85em}
+.pg-dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:#3fbf5a;box-shadow:0 0 0 3px rgba(63,191,90,.25);margin-right:.2em}
+.pg-who-sub{color:var(--pg-muted);font-size:.92em}
+.pg-who-id{font-family:"Gowun Dodum","Malgun Gothic",sans-serif;font-size:.72em;color:var(--pg-muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg .pg-who-x{font-size:1em;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+#pg .pg-link{background:none;border:0;color:#2f6b8f;text-decoration:underline;font-size:.95em;cursor:pointer;padding:.2em;align-self:center}
+.pg-link:focus-visible{outline:4px solid var(--pg-yellow);outline-offset:2px}
+.pg-avg{display:flex;flex-direction:column;gap:.35em}
+.pg-avs-h{margin:.2em 0 0;text-align:left;font-family:"Jua","Malgun Gothic",sans-serif;color:var(--pg-muted);font-size:.95em}
+.pg-avg .pg-avs,.pg-avs.pg-deco{grid-template-columns:repeat(auto-fill,minmax(5.3em,1fr))}
+.pg-av-b span{font-size:.85em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-form select{font:inherit;font-size:1.05em;color:var(--pg-ink);background:#fff;border:2px solid #b9a37a;border-radius:10px;padding:.4em .4em;min-width:0}
+.pg-form>select{width:100%}
+.pg-form input:focus-visible,.pg-form select:focus-visible{outline:4px solid var(--pg-yellow);outline-offset:1px}
+.pg-form label small{font-size:.85em;color:#9b8a68}
+.pg-chk{display:flex;align-items:center;gap:.4em;font-size:.85em}
+.pg-chk input{flex:none;width:1.2em;height:1.2em}
+.pg-birth{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:.4em}
+.pg-err{color:#c0392b;font-size:.92em;min-height:1.2em;text-align:center}
+.pg-err:empty{min-height:0}
+.pg-ids{display:flex;flex-direction:column;gap:.5em}
+.pg-who-one .pg-av{width:5em;height:5em;margin:0 auto}
+.pg-sheet.me{width:min(100%,40em)}
+.pg-me{display:flex;align-items:center;justify-content:center;gap:1.2em;flex-wrap:wrap}
+.pg-me-av .pg-av{width:8.5em;height:8.5em;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.pg-gift{display:flex;flex-direction:column;align-items:center;gap:.4em;max-width:15em}
+.pg-gift small{font-size:.78em;color:var(--pg-muted)}
+.pg-gift .pg-got .pg-av{width:4.5em;height:4.5em}
+.pg-giftbox{font-size:3em;line-height:1.1}
+.pg-giftbox.off{filter:grayscale(1);opacity:.45}
+.pg-giftbox.pg-shake{animation:pgShake .2s ease-in-out infinite alternate}
+.pg-none{display:flex;align-items:center;justify-content:center;width:3.4em;height:3.4em;border-radius:50%;border:2px dashed #c9b993;color:#9b8a68;font-size:.9em}
+#pg .pg-av-b.lock{cursor:default;opacity:.55}
+.pg-av-b.lock .pg-none{font-size:1.4em}
+.pg-me-btns{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap}
+.pg-online{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4em;text-align:left}
+.pg-online li{display:flex;align-items:center;gap:.6em;background:#fff;border-radius:12px;padding:.4em .7em}
+.pg-online li.me{outline:2px solid #3fbf5a}
+.pg-online .pg-av{width:2.6em;height:2.6em}
+.pg-online b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.1em}
+.pg-online b small{font-size:.75em;color:var(--pg-muted)}
+.pg-online span{margin-left:auto;color:var(--pg-muted);font-size:.9em;white-space:nowrap}
+@media (max-width:560px){.pg-chip.pg-on span{display:none}}
