@@ -18,23 +18,16 @@ window.JanggiGame = (function () {
   };
   var MATE = 100000;
   /* 한자 말(2026-11-28 사용자 요청): 楚 · 漢 궁, 車 包 馬 象 士, 卒(초) · 兵(한) */
-  var HJ = { R: '車', C: '包', H: '馬', E: '象', A: '士' };
-  function hj(ty, si) { return ty === 'K' ? (si ? '漢' : '楚') : ty === 'P' ? (si ? '兵' : '卒') : HJ[ty]; }
-  function sideIcon(i) { return '<svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 16, i, i ? '漢' : '楚') + '</svg>'; }
-  function octPts(x, y, r) {
-    var p = '';
-    for (var k = 0; k < 8; k++) { var a = Math.PI / 8 + k * Math.PI / 4; p += (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1) + ' '; }
-    return p;
-  }
-  /* 입체 장기 말: 바닥 그림자 → 옆면(두께) → 윗면 나무 → 안쪽 새김 테 → 새긴 글자(밝은 그림자 + 색 글자) */
-  function piece3d(x, y, r, i, ch) {
-    var th = Math.max(2.5, r * .2), fs = Math.round(r * 1.12), ty = y + r * .4;
-    return '<ellipse cx="' + (x + r * .1) + '" cy="' + (y + th + r * .78) + '" rx="' + (r * .95) + '" ry="' + (r * .3) + '" class="jg-shadow"/>' +
-      '<polygon points="' + octPts(x, y + th, r) + '" class="jg-side"/>' +
-      '<polygon points="' + octPts(x, y, r) + '" class="jg-top s' + i + '"/>' +
-      '<polygon points="' + octPts(x, y, r * .8) + '" class="jg-ring s' + i + '"/>' +
-      '<text x="' + x + '" y="' + (ty + 1) + '" text-anchor="middle" font-size="' + fs + '" class="jg-t jg-glow">' + ch + '</text>' +
-      '<text x="' + x + '" y="' + ty + '" text-anchor="middle" font-size="' + fs + '" class="jg-t s' + i + '">' + ch + '</text>';
+  /* 2026-11-29 사용자 요청: 실제 장기처럼 초는 흘림체(초서) — 흘려 쓴 車 · 馬 는 车 · 马 모양이라 그 글자를 흘림 글꼴(Zhi Mang Xing)로, 한은 정자(해서) */
+  var HJ = { R: '車', C: '包', H: '馬', E: '象', A: '士' }, HJ0 = { R: '车', H: '马' };
+  function hj(ty, si) { return ty === 'K' ? (si ? '漢' : '楚') : ty === 'P' ? (si ? '兵' : '卒') : (!si && HJ0[ty]) || HJ[ty]; }
+  function sideIcon(i) { return '<svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 16, i, 'K') + '</svg>'; }
+  /* 그림 말(2026-11-29 사용자 요청 — 글꼴 대신 그림): games/janggi/{c|h}{K R C H E A P}.png, tools/make_janggi_png.js 로 만듦.
+     그림은 200×200 에 반지름 80 말(가운데 100,92) + 아래 두께 · 그림자. ty = 말 종류 글자 */
+  function pimg(i, ty) { return "games/janggi/" + (i ? "h" : "c") + ty + ".png"; }
+  function piece3d(x, y, r, i, ty) {
+    var k = r / 80;
+    return '<image href="' + pimg(i, ty) + '" x="' + (x - 100 * k).toFixed(1) + '" y="' + (y - 92 * k).toFixed(1) + '" width="' + (200 * k).toFixed(1) + '" height="' + (200 * k).toFixed(1) + '" class="jg-img"/>';
   }
 
   /* ---------- 판 ---------- 칸 q = r * 9 + c, 0줄이 위(한), 9줄이 아래(초). 말 = 'cR'(초 차) · 'hP'(한 병) */
@@ -221,7 +214,7 @@ window.JanggiGame = (function () {
       if (q === chk) h += '<circle cx="' + x + '" cy="' + y + '" r="31" class="jg-chk"/>';
       if (p) {
         var si = sd(p), ty = p[1], rad = ty === 'K' ? 27 : ty === 'A' || ty === 'P' ? 19 : 23;
-        h += piece3d(x, y - 2, rad, si, hj(ty, si));
+        h += piece3d(x, y - 2, rad, si, ty);
       }
       if (tg[q] && ui.help) h += tg[q] === 'x' ? '<circle cx="' + x + '" cy="' + y + '" r="28" class="du-capring"/>' : '<circle cx="' + x + '" cy="' + y + '" r="8" class="du-dot"/>';
       if (ui.cur === q && ui.mine) h += '<rect x="' + (x - 28) + '" y="' + (y - 28) + '" width="56" height="56" rx="8" class="du-cur"/>';
@@ -231,13 +224,13 @@ window.JanggiGame = (function () {
   }
   function capHTML(s, i) {
     var list = s.cap[i].slice().sort(function (a, b) { return VAL[b] - VAL[a]; }), h = '';
-    list.forEach(function (t) { h += '<span class="jg-cap s' + (1 - i) + '">' + hj(t, 1 - i) + '</span>'; });
+    list.forEach(function (t) { h += '<img class="jg-cap" src="' + pimg(1 - i, t) + '" alt="' + hj(t, 1 - i) + '">'; });
     return (h || '<small>잡은 말 없음</small>') + ' <small>· ' + points(s.b, i) + '점</small>';
   }
 
   var S = {
     id: 'janggi', title: '장기', mode: 'move', flip: true,
-    lineup: ['K', 'R', 'C', 'H', 'E', 'A', 'P'].map(function (t) { return '<span><svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 15, t === 'P' ? 1 : 0, hj(t, t === 'P' ? 1 : 0)) + '</svg>' + (t === 'K' ? '궁(楚 · 漢)' : t === 'P' ? '졸 · 병(卒 · 兵)' : NAME[t]) + '</span>'; }).join(''),
+    lineup: ['K', 'R', 'C', 'H', 'E', 'A', 'P'].map(function (t) { return '<span><svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 15, t === 'P' ? 1 : 0, t) + '</svg>' + (t === 'K' ? '궁(楚 · 漢)' : t === 'P' ? '졸 · 병(卒 · 兵)' : NAME[t]) + '</span>'; }).join(''),
     rules: ['<b>초</b>(초록)가 먼저, 번갈아 말을 <b>하나씩</b> 움직여요. 상대 말이 있는 곳으로 가면 <b>잡아요</b>.',
       '상대 궁을 노리면 <b>장군!</b> — 장군을 받으면 꼭 피하거나 막아야 해요.',
       '상대 궁이 피할 곳이 없으면(<b>외통수</b>) 이겨요!',

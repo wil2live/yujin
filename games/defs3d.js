@@ -24,8 +24,8 @@
     lin('wdBoard', 1, 1, [[0, '#efcd8b'], [.5, '#e3b56c'], [1, '#d29d52']]) +
     lin('wdEdge', 0, 1, [[0, '#a8743a'], [1, '#6e4520']]) +
     /* 장기 말: 윗면 나무 · 옆면 */
-    rad('jgTop', .4, .35, .8, [[0, '#fff6e0'], [.6, '#f3dcaa'], [1, '#d9b678']]) +
-    lin('jgSide', 0, 1, [[0, '#c7965a'], [1, '#7d5426']]);
+    rad('jgTop', .4, .3, .85, [[0, '#ffffff'], [.6, '#f6f2e8'], [1, '#ddd6c6']]) +
+    lin('jgSide', 0, 1, [[0, '#d9d2c2'], [1, '#9c9484']]);
   var el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   el.setAttribute('id', 'pg3dDefs'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('width', '0'); el.setAttribute('height', '0');
   el.style.position = 'absolute'; el.style.width = '0'; el.style.height = '0'; el.style.overflow = 'hidden';

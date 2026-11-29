@@ -166,17 +166,20 @@
 .om-b{fill:url(#stB) #25211d;stroke:#000;stroke-width:.6;filter:drop-shadow(1.4px 2.4px 1.4px rgba(0,0,0,.5))}
 .om-w{fill:url(#stW) #fbf8ef;stroke:#9c9584;stroke-width:.8;filter:drop-shadow(1.4px 2.4px 1.4px rgba(0,0,0,.4))}
 .du-ic .om-b,.du-ic .om-w{filter:none}
-/* 장기 말: 옆면 두께 · 나무 윗면 · 새김 테 · 새긴 한자 */
+/* 장기 말(2026-11-29 바꿈): 상아색 팔각 · 회색 옆면 · 옅은 안쪽 테, 초 = 초록 흘림체(Zhi Mang Xing), 한 = 빨강 정자(Noto Serif KR) */
 .jg-shadow{fill:rgba(0,0,0,.3);pointer-events:none}
-.jg-side{fill:url(#jgSide) #9a6a35;stroke:#5a3a18;stroke-width:1}
-.jg-top{fill:url(#jgTop) #f3dcaa;stroke-width:2.4}
-.jg-top.s0{stroke:#1f6b3a}
-.jg-top.s1{stroke:#b8322a}
-.jg-ring{fill:none;stroke-width:1;opacity:.55}
-.jg-ring.s0{stroke:#1f6b3a}
-.jg-ring.s1{stroke:#b8322a}
+.jg-side{fill:url(#jgSide) #b5ad9c;stroke:#7d7666;stroke-width:1}
+.jg-top{fill:url(#jgTop) #f6f2e8;stroke:#a39b8a;stroke-width:1.6}
+.jg-ring{fill:none;stroke:#c9c1b0;stroke-width:1;opacity:.8}
 .jg-t{font-family:"Noto Serif KR","Batang","BatangChe","SimSun","Song Myung",serif;font-weight:700;pointer-events:none}
-.jg-glow{fill:rgba(255,255,255,.85)}
-.jg-cap{font-family:"Noto Serif KR","Batang","SimSun",serif;font-weight:700;background:linear-gradient(160deg,#fff6e0,#e8c88c);box-shadow:0 2px 0 #8a5a2b}
+.jg-t.s0,.jg-t.g0{font-family:"Zhi Mang Xing","Noto Serif KR","Batang",serif;font-weight:400}
+.jg-t.s0{fill:#17703a;stroke:#17703a;stroke-width:.7px;paint-order:stroke}
+.jg-t.s1{fill:#c0281f}
+.jg-glow{fill:rgba(255,255,255,.9)}
+.jg-cap{font-family:"Noto Serif KR","Batang","SimSun",serif;font-weight:700;background:linear-gradient(160deg,#ffffff,#e4ddcd);border-color:#a39b8a!important;box-shadow:0 2px 0 #9c9484}
+.jg-cap.s0{font-family:"Zhi Mang Xing","Noto Serif KR",serif;font-weight:400;font-size:1em}
+/* 그림 말(2026-11-29): 그림 안에 두께 · 그림자가 있음 */
+.jg-img{pointer-events:none}
+img.jg-cap{display:inline-block;width:1.7em;height:1.7em;border:0!important;background:none;box-shadow:none;border-radius:0;margin:0 -.2em -.1em 0;vertical-align:middle}
 .jg-ic{width:1.9em;height:1.9em;vertical-align:-.55em}
 .du-janggi .du-lineup span{display:inline-flex;align-items:center;gap:.25em}

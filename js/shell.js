@@ -51,14 +51,14 @@
   function barHTML(place, backTo) {
     var p = D.current();
     return '<header class="pg-bar">' +
-      (backTo ? '<button class="pg-back" data-go="home" type="button">◀ ' + esc(backTo) + '</button>' : '<div class="pg-name">' + esc(C.appName) + '</div>') +
+      (backTo ? '<button class="pg-back" data-go="home" type="button" aria-label="' + esc(backTo) + '으로">◀<span class="pg-w"> ' + esc(backTo) + '</span></button>' : '<div class="pg-name">' + esc(C.appName) + '</div>') +
       (place ? '<div class="pg-place">' + esc(place) + '</div>' : '') +
       '<div class="pg-chips">' +
-      '<button class="pg-chip" data-do="reward" type="button" aria-label="별과 스티커"><i class="pg-star study"></i>공부 ' + D.left('study') + '<i class="pg-star play"></i>놀이 ' + D.left('play') + '</button>' +
+      '<button class="pg-chip" data-do="reward" type="button" aria-label="별과 스티커"><i class="pg-star study"></i><span class="pg-w">공부 </span>' + D.left('study') + '<i class="pg-star play"></i><span class="pg-w">놀이 </span>' + D.left('play') + '</button>' +
       (canFs() ? '<button class="pg-chip pg-fs" data-do="fs" type="button" aria-label="' + (fsOn() ? '전체 화면 끄기' : '전체 화면') + '">' + (fsOn() ? '⤡<span> 작게</span>' : '⛶<span> 전체 화면</span>') + '</button>' : '') +
       (ACCT && inbox.length ? '<button class="pg-chip pg-inv" data-do="inbox" type="button">📨<span> 초대</span> ' + inbox.length + '</button>' : '') +
       (ACCT && online ? '<button class="pg-chip pg-on" data-do="online" type="button" aria-label="지금 접속한 사람 ' + online.length + '명"><i class="pg-dot"></i>' + online.length + '<span>명</span></button>' : '') +
-      '<button class="pg-chip pg-me" data-do="' + (p ? 'me' : 'who') + '" type="button">' + (p ? AV.html(p.avatar, 'mini') + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small>' : '누가 할까요?') + '</button>' +
+      '<button class="pg-chip pg-me" data-do="' + (p ? 'me' : 'who') + '" type="button">' + (p ? AV.html(p.avatar, 'mini') + '<span class="pg-w">' + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small></span>' : '누가 할까요?') + '</button>' +
       '</div></header>';
   }
 

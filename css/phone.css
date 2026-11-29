@@ -1,0 +1,66 @@
+/* 휴대폰 화면(2026-11-29 사용자 요청 — iPhone 17 · 갤럭시에서 놀이 화면이 너무 작음).
+   세로: 폭 600px 이하 + 세운 화면 → 맨 위 줄 한 줄로 얇게, 판은 폭을 꽉, 옆 칸은 아래에 필요한 만큼.
+   가로: 높이 500px 이하 + 눕힌 화면 → 맨 위 줄을 왼쪽 세로 띠로, 판은 높이를 꽉, 옆 칸은 오른쪽.
+   PC · 태블릿 · 스탠바이미는 이 규칙에 걸리지 않음. 마지막에 불러와 각 놀이 css 를 덮어씀. */
+
+/* ---------- 공통(세로 · 가로) ---------- */
+@media (max-width:600px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  #pg.at-game{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  #pg.at-game .pg-bar{flex-wrap:nowrap;gap:.35em}
+  #pg.at-game .pg-back,#pg.at-game .pg-chip{padding:.2em .6em;border-width:1.5px}
+  #pg.at-game .pg-w,#pg.at-game .pg-chip span{display:none}
+  #pg.at-game .pg-chip.pg-me{padding:.15em}
+  #pg.at-game .pg-av.mini{margin:0;width:1.6em;height:1.6em;vertical-align:middle}
+  #pg.at-game .pg-place{font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #pg.at-game .pg-chips{flex-wrap:nowrap;gap:.3em}
+  #pg.at-game .pg-star{margin-left:.2em;margin-right:.15em}
+
+  /* 놀이 바탕: 테두리 얇게 · 둘레 여백 작게 · 모서리 각지게(휴대폰 둥근 모서리에 맞춤) */
+  .pg-host>.cs,.pg-host>.du,.pg-host>.fbk,.pg-host>.fx,.pg-host>.ix,.pg-host>.hyg,.pg-host>.mzg,.pg-host>.pz,.pg-host>.tp{padding:6px;border-radius:6px}
+  .pg-host>.cs,.pg-host>.du,.pg-host>.ix,.pg-host>.tp{box-shadow:inset 0 0 0 2px #3a80d6,inset 0 0 0 4px #f1c232}
+  .pg-host>.fbk{box-shadow:inset 0 0 0 2px #5a9e3a,inset 0 0 0 4px #f2c51f}
+  .pg-host>.mzg{box-shadow:inset 0 0 0 2px #3d7a3a,inset 0 0 0 4px #2f6fb5}
+  .pg-host>.fx,.pg-host>.pz{box-shadow:inset 0 0 0 2px #a8322d,inset 0 0 0 4px #d9a520}
+  .pg-host>.board{padding:8px;border-radius:6px}
+  .cs-body.at-game,.du-body.at-game,.fbk-body.at-game,.ix-body.at-game,.hyg-body.at-game,.mzg-body.at-game,.pz-body.at-game,.fx-main{gap:6px}
+  .cs-board,.du-board{filter:drop-shadow(0 3px 5px rgba(40,22,8,.4))}
+}
+
+/* ---------- 세로 ---------- */
+@media (max-width:600px) and (orientation:portrait){
+  #pg.at-game .pg-bar{padding:.3em .35em .3em;font-size:.92em}
+  /* 판이 먼저 폭만큼 자리를 잡고(정사각 판이면 폭 = 높이), 옆 칸은 남은 높이에서 스크롤 */
+  .cs-left,.du-left,.ix-left,.mzg-left,.pz-left,.fx-left{flex:0 0 auto;height:min(calc(100vw - 14px),62%)}
+  .cs-side,.du-side,.ix-side,.mzg-side,.pz-side,.fx-side{flex:1 1 0;min-height:0}
+  .cs-say,.du-say{min-height:0}
+  .cs-sys,.du-sys{padding-top:0}
+}
+
+/* ---------- 가로 ---------- */
+@media (max-height:500px) and (orientation:landscape){
+  /* 맨 위 줄 → 왼쪽 세로 띠(눕히면 노치 · 둥근 모서리 쪽 빈 곳을 씀) */
+  #pg.at-game{flex-direction:row}
+  #pg.at-game #pgBar{flex:none;display:flex;min-height:0}
+  #pg.at-game #pgBar[hidden]{display:none}
+  #pg.at-game .pg-bar{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:.35em .3em;gap:.4em;font-size:.85em;overflow-y:auto;overflow-x:hidden}
+  #pg.at-game .pg-place{display:none}
+  #pg.at-game .pg-chips{margin:0;flex-direction:column;align-items:stretch;gap:.4em}
+  #pg.at-game .pg-back,#pg.at-game .pg-chip{padding:.35em .2em;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;border-radius:12px}
+  #pg.at-game .pg-chip .pg-star{margin:.1em 0 0}
+  #pg.at-game .pg-chip.pg-me{padding:.2em}
+  .pg-host{min-width:0}
+
+  .cs-side,.du-side,.ix-side,.mzg-side,.pz-side{width:clamp(13em,34%,19em)}
+  .hyg-side{width:clamp(14em,38%,21em)}
+  /* 열매 바구니: 눕힌 화면은 높이가 낮아 바구니 · 카드를 세운 화면 크기로 */
+  .fbk-side{width:clamp(13em,32%,19em);font-size:1em}
+  .fbk-left{font-size:1em;padding:8px;gap:8px}
+  .fbk-card{width:2.1em;height:2.9em}
+  .fbk-card .fbk-ic{width:1.6em;height:1.6em}
+  .fbk-deck .fbk-card,.fbk-drawn .fbk-card.ghost,.fbk-card.big{width:2.6em;height:3.5em}
+  .fbk-card.big .fbk-ic{width:2.1em;height:2.1em}
+  .fbk-bk{min-width:8.6em;padding:.5em .4em .4em}
+  .fbk-slots{min-height:2.9em}
+  .fbk-bk-f{font-size:.85em}
+  .fbk-baskets{gap:8px}
+}
