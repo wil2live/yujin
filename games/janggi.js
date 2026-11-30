@@ -32,10 +32,18 @@ window.JanggiGame = (function () {
   }
 
   /* ---------- 판 ---------- 칸 q = r * 9 + c, 0줄이 위(한), 9줄이 아래(초). 말 = 'cR'(초 차) · 'hP'(한 병) */
-  function init() {
+  /* 상차림(2026-12-01 사용자 요청): 시작 전에 마 · 상 자리를 고름. 값은 그 사람 쪽에서 본 왼쪽부터 네 자리(H 마 · E 상) —
+     초는 판 아래(왼쪽 = 0줄 쪽)라 칸 1 · 2 · 6 · 7, 한은 판 위라 그 사람의 왼쪽이 오른쪽 끝 → 칸 7 · 6 · 2 · 1. 'rnd' = 마음대로 */
+  var SETUPS = ['HEEH', 'EHHE', 'HEHE', 'EHEH'];
+  var SETN = { HEEH: '마상상마', EHHE: '상마마상', HEHE: '마상마상', EHEH: '상마상마', rnd: '마음대로' };
+  function arr(v) { return SETUPS.indexOf(v) >= 0 ? v : v === 'rnd' ? SETUPS[Math.floor(Math.random() * 4)] : 'HEEH'; }
+  function init(o) {
+    o = o || {};
     var b = [], i, back = ['R', 'H', 'E', 'A', '', 'A', 'E', 'H', 'R'];
     for (i = 0; i < C * R; i++) b.push('');
     for (i = 0; i < 9; i++) if (back[i]) { b[i] = 'h' + back[i]; b[81 + i] = 'c' + back[i]; }
+    var ca = arr(o.cho), ha = arr(o.han), cc = [1, 2, 6, 7], hc = [7, 6, 2, 1];
+    for (i = 0; i < 4; i++) { b[81 + cc[i]] = 'c' + ca[i]; b[hc[i]] = 'h' + ha[i]; }
     b[13] = 'hK'; b[76] = 'cK';
     b[19] = b[25] = 'hC'; b[64] = b[70] = 'cC';
     for (i = 0; i < 9; i += 2) { b[27 + i] = 'hP'; b[54 + i] = 'cP'; }
@@ -239,6 +247,18 @@ window.JanggiGame = (function () {
       '말을 누르면 갈 수 있는 곳이 <b>점</b>으로 보여요. 말마다 움직이는 법이 아래에 나와요.'],
     side: [{ name: '초', short: '초', icon: sideIcon(0) }, { name: '한', short: '한', icon: sideIcon(1) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
+    opts: [{ key: 'cho', label: '초 상차림', def: 'HEEH', choices: SETUPS.concat(['rnd']).map(function (v) { return { v: v, t: SETN[v] }; }) },
+      { key: 'han', label: '한 상차림', def: 'HEEH', choices: SETUPS.concat(['rnd']).map(function (v) { return { v: v, t: SETN[v] }; }) }],
+    optNote: '상차림 = 마(馬) · 상(象)을 놓는 차례 — 그 사람 쪽에서 본 왼쪽부터예요.',
+    optPreview: function (o) {   /* 고른 상차림을 말 그림으로 미리 보기(각자 자기 쪽에서 본 왼쪽부터) */
+      function row(si, v) {
+        var a = SETUPS.indexOf(v) >= 0 ? v : null, t = ['R', a ? a[0] : '?', a ? a[1] : '?', 'A', 'K', 'A', a ? a[2] : '?', a ? a[3] : '?', 'R'], h = '';
+        t.forEach(function (ty) { h += ty === '?' ? '<i class="jg-pv-q">?</i>' : '<img class="jg-pv" src="' + pimg(si, ty) + '" alt="">'; });
+        return '<div class="jg-pvrow"><b>' + (si ? '한' : '초') + '</b>' + h + '</div>';
+      }
+      return row(0, o.cho) + row(1, o.han);
+    },
+    resign: true,   /* 기권 단추(2026-12-01) */
     ai: 'janggi',   /* 급수 컴퓨터 · 배우기(games/ai/janggi-ai.js) */
     mvText: function (s, m) { var p = s.b[m.f]; if (!p) return ''; return pname(p) + '을(를) 움직이는 수' + (s.b[m.to] ? ' (' + pname(s.b[m.to]) + ' 잡기)' : ''); },
     own: function (s, q) { return s.b[q] && sd(s.b[q]) === s.t; },

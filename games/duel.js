@@ -101,6 +101,8 @@ window.PG_DUEL = function (host, ctx, S) {
       o.choices.forEach(function (c) { h += '<button class="du-opt' + (opt[o.key] === c.v ? ' on' : '') + '" type="button" data-opt="' + o.key + '" data-v="' + c.v + '">' + c.t + '</button>'; });
       h += '</div>';
     });
+    if (S.optPreview) h += '<div class="du-optprev">' + S.optPreview(opt) + '</div>';
+    if (S.optNote) h += '<p class="du-why">' + S.optNote + '</p>';
     h += '<div class="du-seats">';
     for (i = 0; i < 2; i++) {
       var open = pickOpen === i;
@@ -254,7 +256,8 @@ window.PG_DUEL = function (host, ctx, S) {
       h += '<div class="du-say">' + (away ? (G.lastMsg ? '방금: ' + G.lastMsg : '상대가 두면 여기에 바로 보여요.') : humanTurn() ? S.say(G.s, ui()) : '') + '</div>';
       h += '<div class="du-ctl">' + (S.pass ? '<button class="du-btn" type="button" data-act="pass"' + (humanTurn() ? '' : ' disabled') + '>' + (S.passLabel || '쉬기(한 수 넘김)') + '</button>' : '') +
         (np.active() ? '' : '<button class="du-btn" type="button" data-act="undo"' + (canUndo() ? '' : ' disabled') + '>↶ 무르기</button>') +
-        (S.flip ? '<button class="du-btn" type="button" data-act="rot">⟲ 판 돌리기</button>' : '') + '</div>';
+        (S.flip ? '<button class="du-btn" type="button" data-act="rot">⟲ 판 돌리기</button>' : '') +
+        (S.resign ? '<button class="du-btn du-resign" type="button" data-act="resign"' + (humanTurn() ? '' : ' disabled') + '>🏳 기권</button>' : '') + '</div>';
       if (learn()) {
         var hm = humanTurn() && !aiBusy;
         h += '<div class="du-coach">' + (coach ? '<p class="du-coach-m">' + coach + '</p>' : '') + '<div class="du-ctl">' +
@@ -325,6 +328,7 @@ window.PG_DUEL = function (host, ctx, S) {
   function finish(v, remote) {
     G.over = true; G.result = v; sel = null; tg = null; cpuShow = null; busy = false; closeOver();
     var star = false, hasHuman = (G.seats[0].kind === 'p' && np.mine(G.seats[0])) || (G.seats[1].kind === 'p' && np.mine(G.seats[1]));
+    if (v.resign && G.moves < 10) hasHuman = false;   /* 10수 안에 기권하면 별 없음(바로 기권해 별 받기 막음) */
     if (np.active()) { if (!remote) saveGame(); if (hasHuman && np.starOnce(G)) { ctx.addStars('play', 1); star = true; } }
     else { if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; } ctx.save(ID + '_game', null); }
     var gmsg = '';
@@ -415,6 +419,12 @@ window.PG_DUEL = function (host, ctx, S) {
     if (d.act === 'rvx') { rv = null; return draw(); }
     if (d.act === 'rot') { if (np.active()) netRot = !netRot; else localFlip = !localFlip; return draw(); }
     if (d.act === 'undo') return undo();
+    if (d.act === 'resign') {   /* 기권(2026-12-01): 내 차례에 누르면 그 쪽이 짐. 함께하는 판은 끝난 판을 한 번에 저장 */
+      if (!humanTurn() || !confirm('정말 기권할까요? 이 판은 지는 것으로 끝나요.')) return;
+      var rt = turn(), rn = G.seats[rt].name, rv0 = { win: 1 - rt, resign: true, why: esc(rn) + iga(rn).slice(rn.length) + ' 기권했어요.' };
+      if (np.active()) { np.note(G, esc(G.seats[rt].name) + ': 기권'); G.over = true; G.result = rv0; saveGame(); return finish(rv0, true); }
+      return finish(rv0);
+    }
     if (d.act === 'pass') {
       if (!humanTurn()) return;
       if (S.passAsk && !confirm(S.passAsk)) return;

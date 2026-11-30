@@ -206,3 +206,11 @@ img.jg-cap{display:inline-block;width:1.7em;height:1.7em;border:0!important;back
 .du-k{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.15em;margin:0 .25em 0 .1em}
 .du-k.mine{background:#f6e05e;box-shadow:0 0 0 2px #c9a400}
 .du-k.best{border:3px dashed #1f9d4a;box-sizing:border-box}
+
+/* 장기 상차림 미리 보기 · 기권 단추(2026-12-01) */
+.du-optprev{display:flex;flex-direction:column;gap:.25em;background:#f3e6cc;border-radius:10px;padding:.4em .6em;align-self:flex-start}
+.jg-pvrow{display:flex;align-items:center;gap:.1em}
+.jg-pvrow b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;min-width:1.6em}
+.jg-pv{width:2.2em;height:2.2em}
+.jg-pv-q{display:inline-flex;width:2.2em;height:2.2em;align-items:center;justify-content:center;font-style:normal;font-family:"Jua","Malgun Gothic",sans-serif;color:#8a7a5c}
+.du-resign{border-color:#b8322a!important;color:#b8322a!important}
