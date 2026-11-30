@@ -183,3 +183,26 @@
 img.jg-cap{display:inline-block;width:1.7em;height:1.7em;border:0!important;background:none;box-shadow:none;border-radius:0;margin:0 -.2em -.1em 0;vertical-align:middle}
 .jg-ic{width:1.9em;height:1.9em;vertical-align:-.55em}
 .du-janggi .du-lineup span{display:inline-flex;align-items:center;gap:.25em}
+
+/* 급수 · 배우기(2026-11-29) — duel.js(장기 · 바둑)와 chess.js 가 함께 씀(체스는 chess.css 에 같은 모양) */
+.du-grow .du-opt{min-width:2.4em;padding:.3em .6em}
+.du-cg{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.35em;min-width:3em;text-align:center}
+.du-gtag,.cs-gtag{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.95em;border-radius:8px;padding:.15em .6em;color:#fff;background:#8a8a74}
+.du-gtag.promo,.cs-gtag.promo{background:#2f8f4e}
+.du-gtag.challenge,.cs-gtag.challenge{background:#c0392b}
+.du-gnote,.cs-gnote{margin:0;font-size:.95em;line-height:1.5;color:#4a3d2c;background:#fff8e6;border:2px dashed #e0c48a;border-radius:10px;padding:.45em .7em}
+.du-gnote b,.cs-gnote b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400}
+.du-gr,.cs-gr{font-family:"Jua","Malgun Gothic",sans-serif;font-size:.78em;background:#2f8f4e;color:#fff;border-radius:6px;padding:.02em .35em;margin-left:.2em;white-space:nowrap}
+.du-coach,.cs-coach{display:flex;flex-direction:column;gap:.35em;background:#f2f8ee;border:2px solid #b7d7a8;border-radius:10px;padding:.4em .5em}
+.du-coach-m,.cs-coach-m{margin:0;font-size:.95em;line-height:1.45}
+.du-coach .du-btn small,.cs-coach .cs-btn small{font-size:.75em;opacity:.8}
+.du-gmsg,.cs-gmsg{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.05em;color:#2f6b3a;background:#eef7e8;border-radius:10px;padding:.4em .6em;line-height:1.4}
+.du-hint{fill:none;stroke:#1f9d4a;stroke-width:5;stroke-dasharray:7 5;pointer-events:none}
+.du-rv,.cs-rv{display:flex;flex-direction:column;gap:.5em}
+.du-rv h3,.cs-rv h3{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.4em}
+.du-rv p,.cs-rv p{margin:0;line-height:1.5}
+.du-rv-sum{font-size:.9em;color:#5e5240}
+.du-rv-n{align-self:center;font-family:"Jua","Malgun Gothic",sans-serif;min-width:3em;text-align:center}
+.du-k{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.15em;margin:0 .25em 0 .1em}
+.du-k.mine{background:#f6e05e;box-shadow:0 0 0 2px #c9a400}
+.du-k.best{border:3px dashed #1f9d4a;box-sizing:border-box}

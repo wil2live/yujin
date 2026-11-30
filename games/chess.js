@@ -184,10 +184,10 @@ window.ChessGame = (function () {
   }
   function newGame(seats) {
     var s = fromFEN(START);
-    return { s: s, seats: seats, keys: [keyOf(s)], past: [], last: null, over: false, result: null, starGiven: false, flip: seats[0].kind === 'cpu' && seats[1].kind === 'p' };
+    return { s: s, seats: seats, keys: [keyOf(s)], past: [], last: null, over: false, result: null, starGiven: false, practice: false, hints: 0, flip: seats[0].kind === 'cpu' && seats[1].kind === 'p' };
   }
   function play(G, m) {
-    G.past.push({ s: G.s, last: G.last });
+    G.past.push({ s: G.s, last: G.last, m: { f: m.f, t: m.t, p: m.p || '' } });
     G.s = make(G.s, m);
     G.last = { f: m.f, t: m.t };
     G.keys.push(keyOf(G.s));
@@ -332,6 +332,13 @@ window.ChessGame = (function () {
     var G = null, timers = [], offs = [], ro = null;
     var sel = null, kc = null, promo = null, cpuShow = null, legalCache = null;
     var help = ctx.load('chess_help', true), setup = ctx.load('chess_setup', null);
+    /* 급수 · 배우기(2026-11-29): 컴퓨터는 급수(18급~1급) 하나로 고르고, 혼자 컴퓨터와 둘 때 힌트 · 평가 · 복기 · 승급전(games/ai/chess-ai.js) */
+    var GR = window.PG_GRADE, GM = !!(window.PG_AI && PG_AI.has('chess') && GR), cg = setup && setup.cg != null ? setup.cg : null;
+    var hintMv = null, rv = null, coach = '', aiBusy = false;
+    function myG() { return GM ? GR.get(ctx, 'chess').g : 0; }
+    function cgNow() { return cg != null ? cg : Math.min(GR.TOP, myG() + 1); }
+    function dname(p) { return GM && p.kind === 'cpu' && p.lv === 'g' ? GR.cpuName(cgNow()) : p.name; }
+    function gradeName(p) { return GM && p.kind === 'p' && p.id === ctx.me ? ' <small class="cs-gr">' + GR.name(myG()) + '</small>' : ''; }
 
     function later(fn, ms) { var t = setTimeout(function () { timers.splice(timers.indexOf(t), 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
@@ -368,6 +375,7 @@ window.ChessGame = (function () {
       var list = [], ppl = ctx.people();
       for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
       np.options().forEach(function (o) { list.push(o); });
+      if (GM) { list.push({ kind: 'cpu', lv: 'g', name: '컴퓨터' }); return list; }
       list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy });
       list.push({ kind: 'cpu', lv: 'normal', name: CPU.normal });
       list.push({ kind: 'cpu', lv: 'hard', name: CPU.hard });
@@ -380,17 +388,17 @@ window.ChessGame = (function () {
       for (i = 0; i < 2; i++) {
         var keep = null;
         if (old && old[i]) for (var j = 0; j < opts.length; j++) if (sameSeat(opts[j], old[i])) keep = opts[j];
-        out.push(keep || (i === 0 ? me || opts[0] : opts[opts.length - 3]));
+        out.push(keep || (i === 0 ? me || opts[0] : opts[opts.length - (GM ? 1 : 3)]));
       }
       return out;
     }
     var draft = freshSeats(setup && setup.seats);
     var pickOpen = null, focusSeat = null;
-    function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="cs-bot">' + ({ easy: '🙂', normal: '🤖', hard: '🦉' })[p.lv] + '</span>'; }
+    function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="cs-bot">' + (GR ? GR.bot(p.lv === 'g' && GM ? 'g' + cgNow() : p.lv) : ({ easy: '🙂', normal: '🤖', hard: '🦉' })[p.lv]) + '</span>'; }
     function pieceIcon(p, cls) { return '<svg class="cs-ic ' + (cls || '') + '" viewBox="0 0 45 45" aria-hidden="true">' + pieceSVG(p) + '</svg>'; }
 
     function showSetup() {
-      clearTimers(); G = null; sel = null; promo = null; cpuShow = null;
+      clearTimers(); G = null; sel = null; promo = null; cpuShow = null; rv = null; hintMv = null; coach = '';
       var saved = ctx.load('chess_game', null), i;
       var h = '<div class="cs-setup"><h1>체스</h1><div class="cs-lineup">';
       ['k', 'q', 'r', 'b', 'n', 'p'].forEach(function (t) { h += '<span>' + pieceIcon(t.toUpperCase()) + NAME[t] + '</span>'; });
@@ -402,20 +410,27 @@ window.ChessGame = (function () {
       for (i = 0; i < 2; i++) {
         var open = pickOpen === i, c = i ? 'b' : 'w';
         h += '<div class="cs-seat' + (open ? ' open' : '') + '"><span class="cs-col">' + pieceIcon(i ? 'k' : 'K') + '<em>' + SIDE[c] + (i ? '' : '<small>먼저</small>') + '</em></span>' +
-          '<div class="cs-seat-w"><button class="cs-seat-b" type="button" data-seat="' + i + '" aria-expanded="' + open + '">' + face(draft[i]) + '<span>' + esc(draft[i].name) + '</span><i>' + (open ? '▲' : '▼') + '</i></button>';
+          '<div class="cs-seat-w"><button class="cs-seat-b" type="button" data-seat="' + i + '" aria-expanded="' + open + '">' + face(draft[i]) + '<span>' + esc(dname(draft[i])) + gradeName(draft[i]) + '</span><i>' + (open ? '▲' : '▼') + '</i></button>';
         if (open) {
           var opts = seatOptions();
           h += '<div class="cs-who" role="listbox">';
           for (var j = 0; j < opts.length; j++) {
             var cur = sameSeat(opts[j], draft[i]), oth = opts[j].kind !== 'cpu' && sameSeat(opts[j], draft[1 - i]);
             h += '<button class="cs-who-o' + (cur ? ' on' : '') + '" type="button" role="option" aria-selected="' + cur + '" data-sp="' + i + ',' + j + '">' +
-              face(opts[j]) + '<span>' + esc(opts[j].name) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' + (cur ? '<i>✓</i>' : oth ? '<i>' + SIDE[i ? 'w' : 'b'] + '과 바꿈</i>' : '') + '</button>';
+              face(opts[j]) + '<span>' + esc(dname(opts[j])) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' + (cur ? '<i>✓</i>' : oth ? '<i>' + SIDE[i ? 'w' : 'b'] + '과 바꿈</i>' : '') + '</button>';
           }
           h += '</div>';
         }
         h += '</div></div>';
       }
-      h += '</div><div class="cs-go-row"><button class="cs-btn" type="button" data-act="swapc">⇅ 흰 · 검 바꾸기</button><span class="cs-sp"></span>' +
+      h += '</div>';
+      if (GM && (draft[0].lv === 'g' || draft[1].lv === 'g')) {
+        var mg = myG(), c0 = cgNow(), kd = GR.kind(mg, c0), meIn = (draft[0].kind === 'p' && draft[0].id === ctx.me) || (draft[1].kind === 'p' && draft[1].id === ctx.me);
+        h += '<div class="du-row du-grow"><span class="du-lbl">컴퓨터 급수</span><button class="du-opt" type="button" data-act="cg-"' + (c0 <= 0 ? ' disabled' : '') + ' aria-label="급수 낮추기">◀</button><b class="du-cg">' + GR.name(c0) + '</b>' +
+          '<button class="du-opt" type="button" data-act="cg+"' + (c0 >= GR.TOP ? ' disabled' : '') + ' aria-label="급수 높이기">▶</button>' + (meIn ? '<span class="cs-gtag ' + kd + '">' + GR.kindName(kd) + '</span>' : '') + '</div>' +
+          (meIn ? '<p class="cs-gnote">' + GR.status(ctx, 'chess') + '</p>' : '');
+      }
+      h += '<div class="cs-go-row"><button class="cs-btn" type="button" data-act="swapc">⇅ 흰 · 검 바꾸기</button><span class="cs-sp"></span>' +
         (saved && saved.seats ? '<button class="cs-btn" type="button" data-act="resume">하던 판 이어 하기</button>' : '') +
         np.rejoinBtn('cs-btn') +
         '<button class="cs-btn go" type="button" data-act="start">' + (np.hasRemote(draft) ? '초대하고 대기실로 ▶' : '시작하기') + '</button></div>' +
@@ -436,7 +451,7 @@ window.ChessGame = (function () {
     }
     function startGame(g, fromNet) {
       clearTimers(); closeOver();
-      G = g; sel = null; promo = null; cpuShow = null; kc = null; legalCache = null;
+      G = g; sel = null; promo = null; cpuShow = null; kc = null; legalCache = null; rv = null; hintMv = null; coach = ''; aiBusy = false;
       body.className = 'cs-body at-game';
       body.innerHTML = '<div class="cs-left" id="csLeft"><svg class="cs-board" id="csBoard" tabindex="0" aria-label="체스판" viewBox="0 0 ' + (M + 8 * SQ + 6) + ' ' + (8 * SQ + M + 6) + '"></svg></div><div class="cs-side" id="csSide"></div>';
       fit();
@@ -458,10 +473,11 @@ window.ChessGame = (function () {
     function drawBoard() {
       var svg = body.querySelector('#csBoard');
       if (!G || !svg) return;
-      var b = G.s.b, tg = {}, i, s = '', moves = legalNow();
-      if (sel != null) for (i = 0; i < moves.length; i++) if (moves[i].f === sel) tg[moves[i].t] = moves[i].x ? 'x' : 'm';
-      var chk = inCheck(G.s, G.s.t) ? kingSq(b, G.s.t) : -1;
-      var last = cpuShow || G.last;
+      var RV = rv && rv.ready && rv.pick.length ? rv.pick[rv.k] : null, bs = RV ? RV.s : G.s;   /* 복기 중이면 그때 판 */
+      var b = bs.b, tg = {}, i, s = '', moves = RV ? [] : legalNow(), hint = RV ? RV.best : hintMv;
+      if (sel != null && !RV) for (i = 0; i < moves.length; i++) if (moves[i].f === sel) tg[moves[i].t] = moves[i].x ? 'x' : 'm';
+      var chk = inCheck(bs, bs.t) ? kingSq(b, bs.t) : -1;
+      var last = RV ? RV.m : cpuShow || G.last;
       s += '<rect x="' + (M - 6) + '" y="0" width="' + (8 * SQ + 12) + '" height="' + (8 * SQ + 12) + '" rx="8" class="cs-frame"/><rect x="' + (M - 2) + '" y="4" width="' + (8 * SQ + 4) + '" height="' + (8 * SQ + 4) + '" rx="3" class="cs-inset"/>';
       for (var dr = 0; dr < 8; dr++) for (var dc = 0; dc < 8; dc++) {
         var sq = sqAt(dr, dc), x = M + dc * SQ, y = 6 + dr * SQ, light = (((sq >> 3) + (sq & 7)) & 1) === 0, p = b[sq];
@@ -470,6 +486,7 @@ window.ChessGame = (function () {
         if (sq === sel) g += '<rect x="' + x + '" y="' + y + '" width="' + SQ + '" height="' + SQ + '" class="cs-sel"/>';
         if (sq === chk) g += '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="23" class="cs-chk"/>';
         if (p) g += '<g transform="translate(' + (x + 2.5) + ' ' + (y + 2) + ')">' + pieceSVG(p) + '</g>';
+        if (hint && (sq === hint.f || sq === hint.t)) g += '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="' + (sq === hint.t ? 22 : 9) + '" class="du-hint"/>';
         if (tg[sq] && help) g += tg[sq] === 'x' ? '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="21.5" class="cs-cap"/>' : '<circle cx="' + (x + 25) + '" cy="' + (y + 25) + '" r="7.5" class="cs-dot"/>';
         if (sq === kc) g += '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (SQ - 4) + '" height="' + (SQ - 4) + '" class="cs-cur"/>';
         s += '<g class="cs-sq' + (tg[sq] ? ' tg' : '') + '" data-q="' + sq + '">' + g + '</g>';
@@ -491,14 +508,79 @@ window.ChessGame = (function () {
     function material(c) { var v = 0, b = G.s.b; for (var i = 0; i < 64; i++) if (b[i] && colorOf(b[i]) === c) v += VAL[typeOf(b[i])]; return v; }
     function playerCard(c) {
       var p = seatOf(c), now = !G.over && G.s.t === c, caps = captured(c), lead = Math.round((material(c) - material(other(c))) / 100), h = '';
-      h += '<div class="cs-pl' + (now ? ' now' : '') + '"><div class="cs-pl-h">' + pieceIcon(c === 'w' ? 'K' : 'k', 'side') + face(p) + '<span class="cs-pl-n">' + esc(p.name) + '</span>' +
+      h += '<div class="cs-pl' + (now ? ' now' : '') + '"><div class="cs-pl-h">' + pieceIcon(c === 'w' ? 'K' : 'k', 'side') + face(p) + '<span class="cs-pl-n">' + esc(p.name) + gradeName(p) + '</span>' +
         (now ? '<span class="cs-pl-t">차례</span>' : '') + '</div><div class="cs-caps">';
       for (var i = 0; i < caps.length; i++) h += pieceIcon(c === 'w' ? caps[i] : caps[i].toUpperCase(), 'cap');
       h += (lead > 0 ? '<b>+' + lead + '</b>' : '') + (caps.length ? '' : '<small>잡은 말 없음</small>') + '</div></div>';
       return h;
     }
+    /* ----- 배우기(혼자 컴퓨터와): 힌트 · 방금 수 평가 · 복기 ----- */
+    function learn() { return GM && G && !np.active() && (G.seats[0].kind === 'p') !== (G.seats[1].kind === 'p'); }
+    function myCol() { return G.seats[0].kind === 'p' ? 'w' : 'b'; }
+    function lastMine() { var c = myCol(); for (var i = G.past.length - 1; i >= 0; i--) if (G.past[i].s.t === c && G.past[i].m) return G.past[i]; return null; }
+    function mvText(s, m) { var p = s.b[m.f]; return p ? NAME[typeOf(p)] + ' ' + sqName(m.f) + ' → ' + sqName(m.t) + (s.b[m.t] ? ' (' + NAME[typeOf(s.b[m.t])] + ' 잡기)' : '') : ''; }
+    function askHint() {
+      if (!humanTurn() || G.hints >= 3 || aiBusy) return;
+      var g0 = G, n0 = G.keys.length;
+      G.hints++; G.practice = true; aiBusy = true; coach = '💡 생각하는 중…'; drawSide();
+      PG_AI.ask('chess', 'analyze', [G.s, 1000]).then(function (a) {
+        aiBusy = false; if (G !== g0 || G.keys.length !== n0) return;
+        hintMv = a && a.best;
+        coach = hintMv ? '💡 <b>초록 점선</b>이 추천 수예요 — ' + mvText(G.s, hintMv) + '. 힌트를 쓴 판은 급수에 안 들어가요.' : '추천할 수를 못 찾았어요.';
+        saveGame(); draw();
+      }, function () { aiBusy = false; coach = '지금은 힌트를 볼 수 없어요.'; drawSide(); });
+    }
+    function askJudge() {
+      var e = lastMine(); if (!e || aiBusy) return;
+      var g0 = G, n0 = G.keys.length;
+      aiBusy = true; coach = '🔍 방금 둔 수를 살펴보는 중…'; drawSide();
+      PG_AI.ask('chess', 'evalMove', [e.s, e.m, 1200]).then(function (r) {
+        aiBusy = false; if (G !== g0 || G.keys.length !== n0) return;
+        coach = r ? '🔍 ' + GR.LABEL[r.label] + (r.same ? ' 컴퓨터도 같은 수를 골랐어요.' : r.label === 'good' ? '' : ' 그때 더 좋은 수: ' + mvText(e.s, r.best) + ' — 끝나고 [복기]에서 판으로 볼 수 있어요.') : '이 수는 평가할 수 없어요.';
+        drawSide();
+      }, function () { aiBusy = false; coach = '지금은 평가할 수 없어요.'; drawSide(); });
+    }
+    function startReview() {
+      var c = myCol(), list = [], i;
+      for (i = 0; i < G.past.length; i++) if (G.past[i].s.t === c && G.past[i].m) list.push({ e: G.past[i], no: Math.floor(i / 2) + 1 });
+      list = list.slice(-20);
+      if (!list.length) return toast('복기할 수가 없어요');
+      closeOver();
+      var g0 = G, k = 0;
+      rv = { items: [], todo: list.length, done: 0, ready: false, k: 0, pick: [] }; sel = null; draw();
+      (function next() {
+        if (G !== g0 || !rv) return;
+        if (k >= list.length) {
+          rv.pick = rv.items.filter(function (x) { return x.label === 'bad' || x.label === 'blunder'; }).sort(function (a, b) { return b.loss - a.loss; }).slice(0, 3).sort(function (a, b) { return a.no - b.no; });
+          rv.ready = true; return draw();
+        }
+        var it = list[k++];
+        PG_AI.ask('chess', 'evalMove', [it.e.s, it.e.m, 400]).then(function (r) {
+          if (!rv) return;
+          if (r) rv.items.push({ s: it.e.s, m: it.e.m, best: r.best, loss: r.loss, label: r.label, same: r.same, no: it.no });
+          rv.done = k; drawSide(); next();
+        }, function () { if (rv) { rv.done = k; next(); } });
+      })();
+    }
+    function reviewSide() {
+      var h = '<div class="cs-rv"><h3>📝 복기</h3>';
+      if (!rv.ready) h += '<p>내가 둔 수를 살펴보는 중… <b>' + rv.done + ' / ' + rv.todo + '</b></p>';
+      else {
+        var cnt = { good: 0, ok: 0, bad: 0, blunder: 0 };
+        rv.items.forEach(function (x) { cnt[x.label]++; });
+        var sum = '<p class="du-rv-sum">좋은 수 ' + cnt.good + ' · 괜찮은 수 ' + cnt.ok + ' · 아쉬운 수 ' + cnt.bad + ' · 큰 실수 ' + cnt.blunder + '</p>';
+        if (!rv.pick.length) h += '<p>큰 실수 없이 잘 두었어요! 👍</p>' + sum;
+        else {
+          var it = rv.pick[rv.k];
+          h += '<p><b>' + it.no + '번째 수</b> — ' + GR.LABEL[it.label] + '</p><p class="du-rv-k"><i class="du-k mine"></i>내가 둔 수: ' + mvText(it.s, it.m) + '<br><i class="du-k best"></i>더 좋은 수: ' + mvText(it.s, it.best) + '</p>' + sum +
+            '<div class="cs-ctl"><button class="cs-btn" type="button" data-act="rv-"' + (rv.k ? '' : ' disabled') + '>◀</button><span class="du-rv-n">' + (rv.k + 1) + ' / ' + rv.pick.length + '</span><button class="cs-btn" type="button" data-act="rv+"' + (rv.k < rv.pick.length - 1 ? '' : ' disabled') + '>▶</button></div>';
+        }
+      }
+      return h + '<div class="cs-ctl"><button class="cs-btn go" type="button" data-act="rvx">복기 끝</button></div></div>';
+    }
     function drawSide() {
       if (!G) return;
+      if (rv) { body.querySelector('#csSide').innerHTML = reviewSide(); return; }
       var side = body.querySelector('#csSide'), t = G.s.t, sp = seatOf(t), top = G.flip ? 'w' : 'b';
       var h = '<div class="cs-players">' + playerCard(top) + playerCard(other(top)) + '</div>';
       if (G.over) {
@@ -510,6 +592,12 @@ window.ChessGame = (function () {
         h += '<div class="cs-say">' + sayText(chk) + '</div>';
         h += '<div class="cs-ctl">' + (np.active() ? '' : '<button class="cs-btn" type="button" data-act="undo"' + (canUndo() ? '' : ' disabled') + '>↶ 무르기</button>') +
           '<button class="cs-btn" type="button" data-act="rot">⟲ 판 돌리기</button></div>';
+        if (learn()) {
+          var hm = humanTurn() && !aiBusy;
+          h += '<div class="cs-coach">' + (coach ? '<p class="cs-coach-m">' + coach + '</p>' : '') + '<div class="cs-ctl">' +
+            '<button class="cs-btn" type="button" data-act="hint"' + (hm && G.hints < 3 ? '' : ' disabled') + '>💡 힌트 <small>' + (3 - G.hints) + '번</small></button>' +
+            '<button class="cs-btn" type="button" data-act="judge"' + (hm && lastMine() ? '' : ' disabled') + '>🔍 방금 둔 수 평가</button></div></div>';
+        }
       }
       h += '<div class="cs-sys"><label class="cs-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> 갈 수 있는 칸 보기</label>' +
         '<button class="cs-btn small" type="button" data-act="setup">' + (np.active() ? '판에서 나가기' : '처음 화면') + '</button></div>' + np.tag();
@@ -536,8 +624,9 @@ window.ChessGame = (function () {
         var e = G.past.pop();
         G.s = e.s; G.last = e.last; G.keys.pop();
       } while (G.past.length && seatOf(G.s.t).kind !== 'p');
-      sel = null; legalCache = null;
-      saveGame(); toast('한 수 물렀어요'); draw();
+      sel = null; legalCache = null; hintMv = null; coach = '';
+      if (learn()) G.practice = true;
+      saveGame(); toast('한 수 물렀어요' + (learn() ? ' — 무르기를 쓴 판은 급수에 안 들어가요' : ''), 2200); draw();
     }
 
     function tap(sq) {
@@ -569,7 +658,7 @@ window.ChessGame = (function () {
     function commit(m) {
       var cap = G.s.b[m.t] || (m.e ? 'p' : ''), mover = G.s.b[m.f], who = seatOf(G.s.t);
       play(G, m);
-      sel = null; promo = null; cpuShow = null; legalCache = null;
+      sel = null; promo = null; cpuShow = null; legalCache = null; hintMv = null; coach = '';
       if (m.k) toast('캐슬링! 킹과 룩이 함께 움직였어요');
       else if (m.e) toast('앙파상! 지나간 폰을 잡았어요');
       else if (m.p) toast('폰이 ' + NAME[m.p] + '(으)로 바뀌었어요!');
@@ -590,12 +679,20 @@ window.ChessGame = (function () {
       if (v) return finish(v);
       draw();
       var p = seatOf(G.s.t);
-      if (p.kind === 'cpu' && np.mine(p)) later(function () {
-        var m = cpuPick(G, p.lv);
-        if (!m) return finish(verdict(G) || { kind: 'stale', win: null });
-        cpuShow = { f: m.f, t: m.t }; draw();
-        later(function () { commit(m); }, 650);
-      }, 450);
+      if (p.kind === 'cpu' && np.mine(p)) {
+        var g0 = G, n0 = G.keys.length;
+        later(function () {
+          function got(m) {
+            if (G !== g0 || G.keys.length !== n0 || G.over) return;
+            if (m) { var lm = legalNow(); m = lm.filter(function (x) { return x.f === m.f && x.t === m.t && (x.p || '') === (m.p || ''); })[0]; }   /* 받은 수를 규칙의 수(캐슬링 · 앙파상 표시 포함)로 */
+            if (!m) return finish(verdict(G) || { kind: 'stale', win: null });
+            cpuShow = { f: m.f, t: m.t }; draw();
+            later(function () { commit(m); }, 650);
+          }
+          if (window.PG_AI && PG_AI.has('chess')) PG_AI.ask('chess', 'move', [G.s, p.lv, { keys: G.keys }]).then(got, function () { got(cpuPick(G, p.lv)); });   /* 화면 밖에서 생각 */
+          else got(cpuPick(G, p.lv));
+        }, 450);
+      }
     }
     var WHY = {
       mate: '체크메이트! 킹이 도망칠 곳이 없어요.',
@@ -609,10 +706,21 @@ window.ChessGame = (function () {
       var star = false, hasHuman = (G.seats[0].kind === 'p' && np.mine(G.seats[0])) || (G.seats[1].kind === 'p' && np.mine(G.seats[1]));
       if (np.active()) { if (!remote) saveGame(); if (hasHuman && np.starOnce(G)) { ctx.addStars('play', 1); star = true; } }
       else { if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; } ctx.save('chess_game', null); }
+      var gmsg = '';
+      if (learn() && !remote) {   /* 급수: 혼자 컴퓨터(급수)와, 힌트 · 무르기 없이 둔 판만 */
+        var mc = myCol(), c = GR.cpuIdx(seatOf(other(mc)).lv);
+        if (seatOf(mc).id === ctx.me && c >= 0) {
+          if (G.graded) gmsg = G.graded;
+          else if (G.practice) gmsg = '힌트나 무르기를 쓴 연습 판이라 급수에는 안 들어가요.';
+          else gmsg = GR.record(ctx, 'chess', c, v.win === mc ? 1 : v.win ? 0 : .5).msg;
+          G.graded = gmsg;
+        }
+      }
       draw();
       var title = v.win ? esc(seatOf(v.win).name) + ' 승리!' : '비겼어요!';
       var h = '<div class="cs-over"><div class="cs-over-b"><h2>' + title + '</h2>' + (v.win ? '<div class="cs-winp">' + pieceIcon(v.win === 'w' ? 'K' : 'k') + face(seatOf(v.win)) + '</div>' : '') +
-        '<p class="cs-why">' + WHY[v.kind] + '</p>' + (star ? '<p class="cs-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
+        '<p class="cs-why">' + WHY[v.kind] + '</p>' + (gmsg ? '<p class="cs-gmsg">' + gmsg + '</p>' : '') + (star ? '<p class="cs-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
+        (learn() && G.past.length ? '<div class="cs-ctl"><button class="cs-btn" type="button" data-act="review">📝 복기 — 아쉬운 수 다시 보기</button></div>' : '') +
         (np.active() && !np.host() ? '<p class="cs-why">방장이 [한 판 더]를 누르면 바로 시작해요</p>' : '') +
         '<div class="cs-ctl"><button class="cs-btn" type="button" data-act="look">판 보기</button><button class="cs-btn" type="button" data-act="setup">처음 화면</button>' +
         (!np.active() || np.host() ? '<button class="cs-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div></div></div>';
@@ -642,10 +750,12 @@ window.ChessGame = (function () {
       }
       if (d.act === 'swapc') { draft = [draft[1], draft[0]]; pickOpen = null; return showSetup(); }
       if (d.act === 'again' && np.active()) { if (np.host()) np.again(); return; }
-      if (d.act === 'start' && np.hasRemote(draft)) return np.start(draft);
+      if (d.act === 'cg-' || d.act === 'cg+') { cg = Math.max(0, Math.min(GR.TOP, cgNow() + (d.act === 'cg+' ? 1 : -1))); return showSetup(); }
+      var real = draft.map(function (s) { if (GM && s.kind === 'cpu' && s.lv === 'g') { var c = {}; for (var k in s) c[k] = s[k]; c.lv = 'g' + cgNow(); c.name = GR.cpuName(cgNow()); return c; } return s; });
+      if (d.act === 'start' && np.hasRemote(draft)) { ctx.save('chess_setup', { seats: draft, cg: cg }); return np.start(real); }
       if (d.act === 'start' || d.act === 'again') {
-        if (d.act === 'start') ctx.save('chess_setup', { seats: draft });
-        var seats = d.act === 'again' && G ? G.seats : draft;
+        if (d.act === 'start') ctx.save('chess_setup', { seats: draft, cg: cg });
+        var seats = d.act === 'again' && G ? G.seats : real;
         return startGame(newGame(seats.map(function (s) { return { kind: s.kind, id: s.id, lv: s.lv, name: s.name, avatar: s.avatar }; })));
       }
       if (d.act === 'resume') { var sv = ctx.load('chess_game', null); if (sv) startGame(sv); return; }
@@ -657,6 +767,11 @@ window.ChessGame = (function () {
       if (d.act === 'look') return closeOver();
       if (d.act === 'help') return;
       if (!G) return;
+      if (d.act === 'hint') return askHint();
+      if (d.act === 'judge') return askJudge();
+      if (d.act === 'review') return startReview();
+      if (d.act === 'rv-' || d.act === 'rv+') { if (rv && rv.ready) { rv.k = Math.max(0, Math.min(rv.pick.length - 1, rv.k + (d.act === 'rv+' ? 1 : -1))); draw(); } return; }
+      if (d.act === 'rvx') { rv = null; return draw(); }
       if (d.act === 'rot') { if (np.active()) { netRot = !netRot; G.flip = netFlip(); return draw(); } G.flip = !G.flip; saveGame(); return draw(); }
       if (d.pr && promo) { var pm = promo; closeOver(); var mv = legalNow(); for (var i = 0; i < mv.length; i++) if (mv[i].f === pm.f && mv[i].t === pm.t && mv[i].p === d.pr) return commit(mv[i]); return; }
       if (d.act === 'nopromo') { promo = null; sel = null; closeOver(); return draw(); }

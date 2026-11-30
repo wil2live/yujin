@@ -13,6 +13,13 @@ window.PG_DUEL = function (host, ctx, S) {
   var ID = S.id, G = null, timers = [], offs = [], ro = null, sel = null, tg = null, cur = null, cpuShow = null, busy = false;
   var help = ctx.load(ID + '_help', true), setup = ctx.load(ID + '_setup', null), localFlip = false, netRot = false;
   var opt = {};
+  /* 급수 · 배우기(2026-11-29): S.ai 엔진이 있으면 컴퓨터는 급수(18급~1급) 하나로 고르고, 혼자 컴퓨터와 둘 때 힌트 · 평가 · 복기 · 승급전 */
+  var GR = window.PG_GRADE, GM = !!(S.ai && window.PG_AI && PG_AI.has(S.ai) && GR), cg = setup && setup.cg != null ? setup.cg : null;
+  var hintMv = null, rv = null, coach = '', aiBusy = false;
+  function myG() { return GM ? GR.get(ctx, ID).g : 0; }
+  function cgNow() { return cg != null ? cg : Math.min(GR.TOP, myG() + 1); }
+  function dname(p) { return GM && p.kind === 'cpu' && p.lv === 'g' ? GR.cpuName(cgNow()) : p.name; }
+  function gradeName(p) { return GM && p.kind === 'p' && p.id === ctx.me ? ' <small class="du-gr">' + GR.name(myG()) + '</small>' : ''; }
   (S.opts || []).forEach(function (o) { opt[o.key] = setup && setup.o && setup.o[o.key] != null ? setup.o[o.key] : o.def; });
 
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -42,7 +49,7 @@ window.PG_DUEL = function (host, ctx, S) {
 
   function newGame(seats, o) {
     var oo = o || opt, s = S.init(oo);
-    return { seats: seats.map(function (x) { var c = {}; for (var k in x) c[k] = x[k]; return c; }), o: oo, s: s, moves: 0, hist: [], last: null, over: false, result: null, starGiven: false };
+    return { seats: seats.map(function (x) { var c = {}; for (var k in x) c[k] = x[k]; return c; }), o: oo, s: s, moves: 0, hist: [], last: null, over: false, result: null, starGiven: false, practice: false, hints: 0 };
   }
   var np = PG_NETPLAY(ctx, {
     game: ID, title: S.title, startText: '시작하기', el: body, box: box, toast: toast,
@@ -65,13 +72,14 @@ window.PG_DUEL = function (host, ctx, S) {
     var list = [], ppl = ctx.people();
     for (var i = 0; i < ppl.length; i++) list.push({ kind: 'p', id: ppl[i].id, name: ppl[i].name, avatar: ppl[i].avatar });
     np.options().forEach(function (o) { list.push(o); });
-    ['easy', 'normal', 'hard'].forEach(function (lv) { list.push({ kind: 'cpu', lv: lv, name: CPU[lv] }); });
+    if (GM) list.push({ kind: 'cpu', lv: 'g', name: '컴퓨터' });
+    else ['easy', 'normal', 'hard'].forEach(function (lv) { list.push({ kind: 'cpu', lv: lv, name: CPU[lv] }); });
     return list;
   }
   function sameSeat(a, b) { return a.kind === b.kind && (a.kind === 'p' ? a.id === b.id : a.kind === 'r' ? a.uid === b.uid : a.lv === b.lv); }
   function freshSeats(old) {
     var opts = seatOptions(), out = [], me = null, easy = null, i;
-    for (i = 0; i < opts.length; i++) { if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i]; if (opts[i].kind === 'cpu' && opts[i].lv === 'easy') easy = opts[i]; }
+    for (i = 0; i < opts.length; i++) { if (opts[i].kind === 'p' && opts[i].id === ctx.me) me = opts[i]; if (opts[i].kind === 'cpu' && (opts[i].lv === 'easy' || opts[i].lv === 'g')) easy = opts[i]; }
     for (i = 0; i < 2; i++) {
       var keep = null;
       if (old && old[i]) for (var j = 0; j < opts.length; j++) if (sameSeat(opts[j], old[i])) keep = opts[j];
@@ -80,10 +88,10 @@ window.PG_DUEL = function (host, ctx, S) {
     return out;
   }
   var draft = freshSeats(setup && setup.seats), pickOpen = null, focusSeat = null;
-  function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="du-bot">' + BOT[p.lv] + '</span>'; }
+  function face(p) { return p.kind !== 'cpu' ? ctx.avatar(p.avatar, 'mini') : '<span class="du-bot">' + (GR ? GR.bot(p.lv === 'g' && GM ? 'g' + cgNow() : p.lv) : BOT[p.lv]) + '</span>'; }
 
   function showSetup() {
-    clearTimers(); G = null; sel = null; tg = null; cpuShow = null; closeOver();
+    clearTimers(); G = null; sel = null; tg = null; cpuShow = null; rv = null; hintMv = null; coach = ''; closeOver();
     if (ro) { ro.disconnect(); ro = null; }
     var saved = ctx.load(ID + '_game', null), i;
     var h = '<div class="du-setup"><h1>' + (S.titleHTML || esc(S.title)) + '</h1>' + (S.lineup ? '<div class="du-lineup">' + S.lineup + '</div>' : '') +
@@ -97,18 +105,24 @@ window.PG_DUEL = function (host, ctx, S) {
     for (i = 0; i < 2; i++) {
       var open = pickOpen === i;
       h += '<div class="du-seat' + (open ? ' open' : '') + '"><span class="du-col">' + S.side[i].icon + '<em>' + S.side[i].name + (i ? '' : '<small>먼저</small>') + '</em></span>' +
-        '<div class="du-seat-w"><button class="du-seat-b" type="button" data-seat="' + i + '" aria-expanded="' + open + '">' + face(draft[i]) + '<span>' + esc(draft[i].name) + '</span><i>' + (open ? '▲' : '▼') + '</i></button>';
+        '<div class="du-seat-w"><button class="du-seat-b" type="button" data-seat="' + i + '" aria-expanded="' + open + '">' + face(draft[i]) + '<span>' + esc(dname(draft[i])) + gradeName(draft[i]) + '</span><i>' + (open ? '▲' : '▼') + '</i></button>';
       if (open) {
         var opts = seatOptions();
         h += '<div class="du-who" role="listbox">';
         for (var j = 0; j < opts.length; j++) {
           var on1 = sameSeat(opts[j], draft[i]), oth = opts[j].kind !== 'cpu' && sameSeat(opts[j], draft[1 - i]);
           h += '<button class="du-who-o' + (on1 ? ' on' : '') + '" type="button" role="option" aria-selected="' + on1 + '" data-sp="' + i + ',' + j + '">' +
-            face(opts[j]) + '<span>' + esc(opts[j].name) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' + (on1 ? '<i>✓</i>' : oth ? '<i>' + S.side[1 - i].name + '과 바꿈</i>' : '') + '</button>';
+            face(opts[j]) + '<span>' + esc(dname(opts[j])) + (opts[j].tag ? ' <small>' + opts[j].tag + '</small>' : '') + '</span>' + (on1 ? '<i>✓</i>' : oth ? '<i>' + S.side[1 - i].name + '과 바꿈</i>' : '') + '</button>';
         }
         h += '</div>';
       }
       h += '</div></div>';
+    }
+    if (GM && (draft[0].lv === 'g' || draft[1].lv === 'g')) {
+      var mg = myG(), c0 = cgNow(), kd = GR.kind(mg, c0), meIn = (draft[0].kind === 'p' && draft[0].id === ctx.me) || (draft[1].kind === 'p' && draft[1].id === ctx.me);
+      h += '<div class="du-row du-grow"><span class="du-lbl">컴퓨터 급수</span><button class="du-opt" type="button" data-act="cg-"' + (c0 <= 0 ? ' disabled' : '') + ' aria-label="급수 낮추기">◀</button><b class="du-cg">' + GR.name(c0) + '</b>' +
+        '<button class="du-opt" type="button" data-act="cg+"' + (c0 >= GR.TOP ? ' disabled' : '') + ' aria-label="급수 높이기">▶</button>' + (meIn ? '<span class="du-gtag ' + kd + '">' + GR.kindName(kd) + '</span>' : '') + '</div>' +
+        (meIn ? '<p class="du-gnote">' + GR.status(ctx, ID) + (S.gradeOK && !S.gradeOK(opt) ? '<br><b>' + S.gradeWhy + '</b>' : '') + '</p>' : '');
     }
     var remote = np.hasRemote(draft);
     h += '</div><div class="du-go-row"><button class="du-btn" type="button" data-act="swapc">⇅ ' + S.side[0].short + ' · ' + S.side[1].short + ' 바꾸기</button><span class="du-sp"></span>' +
@@ -133,7 +147,7 @@ window.PG_DUEL = function (host, ctx, S) {
   }
   function startGame(g, fromNet) {
     clearTimers(); closeOver();
-    G = g; sel = null; tg = null; cpuShow = null; cur = null;
+    G = g; sel = null; tg = null; cpuShow = null; cur = null; rv = null; hintMv = null; coach = ''; aiBusy = false;
     var v = S.view(G.s);
     body.className = 'du-body at-game';
     body.innerHTML = '<div class="du-left" id="duLeft"><svg class="du-board" id="duBoard" tabindex="0" aria-label="' + esc(S.title) + ' 판" viewBox="0 0 ' + v[0] + ' ' + v[1] + '"></svg></div><div class="du-side" id="duSide"></div>';
@@ -151,16 +165,85 @@ window.PG_DUEL = function (host, ctx, S) {
     svg.setAttribute('width', Math.floor(v[0] * k));
     svg.setAttribute('height', Math.floor(v[1] * k));
   }
-  function ui() { return { sel: sel, tg: tg, cur: cur, last: cpuShow || G.last, help: help, flip: flipped(), mine: humanTurn(), over: G.over }; }
-  function drawBoard() { var svg = body.querySelector('#duBoard'); if (svg && G) svg.innerHTML = S.render(G.s, ui()); }
+  function ui() { return { sel: sel, tg: tg, cur: cur, last: cpuShow || G.last, help: help, flip: flipped(), mine: humanTurn(), over: G.over, hint: hintMv }; }
+  function drawBoard() {
+    var svg = body.querySelector('#duBoard'); if (!svg || !G) return;
+    if (rv && rv.ready && rv.pick.length) { var it = rv.pick[rv.k]; svg.innerHTML = S.render(it.s, { sel: null, tg: null, cur: null, last: it.m, help: false, flip: flipped(), mine: false, over: true, hint: it.best }); return; }
+    svg.innerHTML = S.render(G.s, ui());
+  }
   function playerCard(i) {
     var p = G.seats[i], now = !G.over && turn() === i;
-    return '<div class="du-pl' + (now ? ' now' : '') + '"><div class="du-pl-h">' + S.side[i].icon + face(p) + '<span class="du-pl-n">' + esc(p.name) + '</span>' +
+    return '<div class="du-pl' + (now ? ' now' : '') + '"><div class="du-pl-h">' + S.side[i].icon + face(p) + '<span class="du-pl-n">' + esc(p.name) + gradeName(p) + '</span>' +
       (now ? '<span class="du-pl-t">차례</span>' : '') + '</div><div class="du-pl-m">' + (S.card ? S.card(G.s, i, G) : '') + '</div></div>';
+  }
+  /* ----- 배우기(혼자 컴퓨터와): 힌트 · 방금 수 평가 · 복기 ----- */
+  function learn() { return GM && G && !np.active() && (G.seats[0].kind === 'p') !== (G.seats[1].kind === 'p'); }
+  function mySide() { return G.seats[0].kind === 'p' ? 0 : 1; }
+  function lastMine() { var hs = mySide(); for (var i = G.hist.length - 1; i >= 0; i--) if (G.hist[i].who === hs && G.hist[i].m && !G.hist[i].m.pass) return G.hist[i]; return null; }
+  function mvText(s, m) { return S.mvText && m ? S.mvText(s, m) : ''; }
+  function askHint() {
+    if (!humanTurn() || G.hints >= 3 || aiBusy) return;
+    var g0 = G, mv = G.moves;
+    G.hints++; G.practice = true; aiBusy = true; coach = '💡 생각하는 중…'; drawSide();
+    PG_AI.ask(S.ai, 'analyze', [G.s, 1000]).then(function (a) {
+      aiBusy = false; if (G !== g0 || G.moves !== mv) return;
+      hintMv = a && a.best && !a.best.pass ? a.best : null;
+      coach = hintMv ? '💡 <b>초록 점선</b>이 추천 수예요' + (mvText(G.s, hintMv) ? ' — ' + mvText(G.s, hintMv) : '') + '. 힌트를 쓴 판은 급수에 안 들어가요.' : (a && a.best && a.best.pass ? '💡 지금은 쉬기(한 수 넘김)가 좋아 보여요.' : '추천할 수를 못 찾았어요.');
+      saveGame(); draw();
+    }, function () { aiBusy = false; coach = '지금은 힌트를 볼 수 없어요.'; drawSide(); });
+  }
+  function askJudge() {
+    var e = lastMine(); if (!e || aiBusy) return;
+    var g0 = G, mv = G.moves;
+    aiBusy = true; coach = '🔍 방금 둔 수를 살펴보는 중…'; drawSide();
+    PG_AI.ask(S.ai, 'evalMove', [e.s, e.m, 1200]).then(function (r) {
+      aiBusy = false; if (G !== g0 || G.moves !== mv) return;
+      coach = r ? '🔍 ' + GR.LABEL[r.label] + (r.same ? ' 컴퓨터도 같은 수를 골랐어요.' : r.label === 'good' ? '' : ' 그때 더 좋은 수: ' + mvText(e.s, r.best) + ' — 끝나고 [복기]에서 판으로 볼 수 있어요.') : '이 수는 평가할 수 없어요.';
+      drawSide();
+    }, function () { aiBusy = false; coach = '지금은 평가할 수 없어요.'; drawSide(); });
+  }
+  function startReview() {
+    var hs = mySide(), list = [], i;
+    for (i = 0; i < G.hist.length; i++) if (G.hist[i].who === hs && G.hist[i].m && !G.hist[i].m.pass) list.push({ e: G.hist[i], no: i + 1 });
+    list = list.slice(-20);
+    if (!list.length) return toast('복기할 수가 없어요');
+    closeOver();
+    var g0 = G, k = 0, ms = S.ai === 'baduk' ? 600 : 400;
+    rv = { items: [], todo: list.length, done: 0, ready: false, k: 0, pick: [] }; draw();
+    (function next() {
+      if (G !== g0 || !rv) return;
+      if (k >= list.length) {
+        rv.pick = rv.items.filter(function (x) { return x.label === 'bad' || x.label === 'blunder'; }).sort(function (a, b) { return b.loss - a.loss; }).slice(0, 3).sort(function (a, b) { return a.no - b.no; });
+        rv.ready = true; return draw();
+      }
+      var it = list[k++];
+      PG_AI.ask(S.ai, 'evalMove', [it.e.s, it.e.m, ms]).then(function (r) {
+        if (!rv) return;
+        if (r) rv.items.push({ s: it.e.s, m: it.e.m, best: r.best, loss: r.loss, label: r.label, same: r.same, no: it.no });
+        rv.done = k; drawSide(); next();
+      }, function () { if (rv) { rv.done = k; next(); } });
+    })();
+  }
+  function reviewSide() {
+    var h = '<div class="du-rv"><h3>📝 복기</h3>';
+    if (!rv.ready) h += '<p>내가 둔 수를 살펴보는 중… <b>' + rv.done + ' / ' + rv.todo + '</b></p>';
+    else {
+      var cnt = { good: 0, ok: 0, bad: 0, blunder: 0 };
+      rv.items.forEach(function (x) { cnt[x.label]++; });
+      var sum = '<p class="du-rv-sum">좋은 수 ' + cnt.good + ' · 괜찮은 수 ' + cnt.ok + ' · 아쉬운 수 ' + cnt.bad + ' · 큰 실수 ' + cnt.blunder + '</p>';
+      if (!rv.pick.length) h += '<p>큰 실수 없이 잘 두었어요! 👍</p>' + sum;
+      else {
+        var it = rv.pick[rv.k];
+        h += '<p><b>' + it.no + '번째 수</b> — ' + GR.LABEL[it.label] + '</p><p class="du-rv-k"><i class="du-k mine"></i>내가 둔 곳 <i class="du-k best"></i>더 좋은 곳' + (mvText(it.s, it.best) ? ': ' + mvText(it.s, it.best) : '') + '</p>' + sum +
+          '<div class="du-ctl"><button class="du-btn" type="button" data-act="rv-"' + (rv.k ? '' : ' disabled') + '>◀</button><span class="du-rv-n">' + (rv.k + 1) + ' / ' + rv.pick.length + '</span><button class="du-btn" type="button" data-act="rv+"' + (rv.k < rv.pick.length - 1 ? '' : ' disabled') + '>▶</button></div>';
+      }
+    }
+    return h + '<div class="du-ctl"><button class="du-btn go" type="button" data-act="rvx">복기 끝</button></div></div>';
   }
   function drawSide() {
     var side = body.querySelector('#duSide');
     if (!G || !side) return;
+    if (rv) { side.innerHTML = reviewSide(); return; }
     var t = turn(), sp = seat(), top = flipped() ? 0 : 1, h = '<div class="du-players">' + playerCard(top) + playerCard(1 - top) + '</div>';
     if (G.over) {
       h += '<div class="du-turn done">끝났어요</div><div class="du-ctl"><button class="du-btn" type="button" data-act="setup">처음 화면</button>' +
@@ -172,6 +255,12 @@ window.PG_DUEL = function (host, ctx, S) {
       h += '<div class="du-ctl">' + (S.pass ? '<button class="du-btn" type="button" data-act="pass"' + (humanTurn() ? '' : ' disabled') + '>' + (S.passLabel || '쉬기(한 수 넘김)') + '</button>' : '') +
         (np.active() ? '' : '<button class="du-btn" type="button" data-act="undo"' + (canUndo() ? '' : ' disabled') + '>↶ 무르기</button>') +
         (S.flip ? '<button class="du-btn" type="button" data-act="rot">⟲ 판 돌리기</button>' : '') + '</div>';
+      if (learn()) {
+        var hm = humanTurn() && !aiBusy;
+        h += '<div class="du-coach">' + (coach ? '<p class="du-coach-m">' + coach + '</p>' : '') + '<div class="du-ctl">' +
+          '<button class="du-btn" type="button" data-act="hint"' + (hm && G.hints < 3 ? '' : ' disabled') + '>💡 힌트 <small>' + (3 - G.hints) + '번</small></button>' +
+          '<button class="du-btn" type="button" data-act="judge"' + (hm && lastMine() ? '' : ' disabled') + '>🔍 방금 둔 수 평가</button></div></div>';
+      }
     }
     h += '<div class="du-sys"><label class="du-help"><input type="checkbox" data-act="help"' + (help ? ' checked' : '') + '> ' + (S.helpLabel || '도움 표시') + '</label>' +
       '<button class="du-btn small" type="button" data-act="setup">' + (np.active() ? '판에서 나가기' : '처음 화면') + '</button></div>' + np.tag();
@@ -188,15 +277,16 @@ window.PG_DUEL = function (host, ctx, S) {
   function undo() {
     if (!canUndo()) return;
     do { var e = G.hist.pop(); G.s = e.s; G.last = e.last; G.moves--; } while (G.hist.length && G.seats[S.turn(G.s)].kind !== 'p');
-    sel = null; tg = null;
-    saveGame(); toast('한 수 물렀어요'); draw();
+    sel = null; tg = null; hintMv = null; coach = '';
+    if (learn()) G.practice = true;
+    saveGame(); toast('한 수 물렀어요' + (learn() ? ' — 무르기를 쓴 판은 급수에 안 들어가요' : ''), 2200); draw();
   }
   function commit(m) {
     var who = seat(), r = S.apply(G.s, m);
     if (!r) return;
-    if (!np.active()) { G.hist.push({ s: G.s, last: G.last }); if (G.hist.length > 120) G.hist.shift(); }   /* 무르기용(함께하는 판은 무르기 없음 · 저장 크기 줄임) */
+    if (!np.active()) { G.hist.push({ s: G.s, last: G.last, m: m, who: S.turn(G.s) }); if (G.hist.length > 120) G.hist.shift(); }   /* 무르기용(함께하는 판은 무르기 없음 · 저장 크기 줄임) */
     G.s = r.s; G.last = r.last || m; G.moves++;
-    sel = null; tg = null; cpuShow = null;
+    sel = null; tg = null; cpuShow = null; hintMv = null; coach = '';
     beep(!!r.cap);
     if (r.msg) toast(esc(who.name) + ' · ' + r.msg, 1700);
     var v = S.end(G.s, G);
@@ -214,11 +304,17 @@ window.PG_DUEL = function (host, ctx, S) {
     var p = seat();
     if (p.kind === 'cpu' && np.mine(p)) {
       busy = true; draw();
+      var g0 = G, mv0 = G.moves;
       later(function () {
-        var t0 = Date.now(), m = S.cpu(G.s, p.lv, G);
-        if (!m) { busy = false; return finish(S.end(G.s, G) || { win: 1 - turn(), why: '둘 곳이 없어요.' }); }
-        cpuShow = m.show || m; drawBoard();
-        later(function () { busy = false; commit(m); }, Math.max(250, 650 - (Date.now() - t0)));
+        var t0 = Date.now();
+        function got(m) {
+          if (G !== g0 || G.moves !== mv0 || G.over) return;
+          if (!m) { busy = false; return finish(S.end(G.s, G) || { win: 1 - turn(), why: '둘 곳이 없어요.' }); }
+          cpuShow = m.show || m; drawBoard();
+          later(function () { busy = false; commit(m); }, Math.max(250, 650 - (Date.now() - t0)));
+        }
+        if (S.ai && window.PG_AI && PG_AI.has(S.ai)) PG_AI.ask(S.ai, 'move', [G.s, p.lv]).then(got, function () { got(S.cpu(G.s, p.lv, G)); });   /* 화면 밖에서 생각 */
+        else got(S.cpu(G.s, p.lv, G));
       }, 400);
       return;
     }
@@ -231,10 +327,22 @@ window.PG_DUEL = function (host, ctx, S) {
     var star = false, hasHuman = (G.seats[0].kind === 'p' && np.mine(G.seats[0])) || (G.seats[1].kind === 'p' && np.mine(G.seats[1]));
     if (np.active()) { if (!remote) saveGame(); if (hasHuman && np.starOnce(G)) { ctx.addStars('play', 1); star = true; } }
     else { if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; } ctx.save(ID + '_game', null); }
+    var gmsg = '';
+    if (learn() && !remote) {   /* 급수: 혼자 컴퓨터(급수)와, 힌트 · 무르기 없이 둔 판만 */
+      var hs = mySide(), c = GR.cpuIdx(G.seats[1 - hs].lv);
+      if (G.seats[hs].id === ctx.me && c >= 0) {
+        if (G.graded) gmsg = G.graded;
+        else if (G.practice) gmsg = '힌트나 무르기를 쓴 연습 판이라 급수에는 안 들어가요.';
+        else if (S.gradeOK && !S.gradeOK(G.o)) gmsg = S.gradeWhy;
+        else gmsg = GR.record(ctx, ID, c, v.win === hs ? 1 : v.win == null ? .5 : 0).msg;
+        G.graded = gmsg;
+      }
+    }
     draw();
     var title = v.win != null ? esc(G.seats[v.win].name) + ' 승리!' : '비겼어요!';
     var h = '<div class="du-over"><div class="du-over-b"><h2>' + title + '</h2>' + (v.win != null ? '<div class="du-winp">' + S.side[v.win].icon + face(G.seats[v.win]) + '</div>' : '') +
-      '<p class="du-why">' + v.why + '</p>' + (star ? '<p class="du-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
+      '<p class="du-why">' + v.why + '</p>' + (gmsg ? '<p class="du-gmsg">' + gmsg + '</p>' : '') + (star ? '<p class="du-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
+      (learn() && G.hist.length ? '<div class="du-ctl"><button class="du-btn" type="button" data-act="review">📝 복기 — 아쉬운 수 다시 보기</button></div>' : '') +
       (np.active() && !np.host() ? '<p class="du-why">방장이 [한 판 더]를 누르면 바로 시작해요</p>' : '') +
       '<div class="du-ctl"><button class="du-btn" type="button" data-act="look">판 보기</button><button class="du-btn" type="button" data-act="setup">처음 화면</button>' +
       (!np.active() || np.host() ? '<button class="du-btn go" type="button" data-act="again">한 판 더</button>' : '') + '</div></div></div>';
@@ -282,12 +390,14 @@ window.PG_DUEL = function (host, ctx, S) {
       draft[pi] = op; pickOpen = null; focusSeat = pi;
       return showSetup();
     }
+    if (d.act === 'cg-' || d.act === 'cg+') { cg = Math.max(0, Math.min(GR.TOP, cgNow() + (d.act === 'cg+' ? 1 : -1))); return showSetup(); }
     if (d.act === 'swapc') { draft = [draft[1], draft[0]]; pickOpen = null; return showSetup(); }
     if (d.act === 'again' && np.active()) { if (np.host()) np.again(); return; }
     if (d.act === 'start') {
-      ctx.save(ID + '_setup', { seats: draft.map(function (s) { return s.kind === 'r' ? null : s; }), o: opt });
-      if (np.hasRemote(draft)) return np.start(draft);
-      return startGame(newGame(draft.map(function (s) { return { kind: s.kind, id: s.id, lv: s.lv, name: s.name, avatar: s.avatar }; })));
+      ctx.save(ID + '_setup', { seats: draft.map(function (s) { return s.kind === 'r' ? null : s; }), o: opt, cg: cg });
+      var real = draft.map(function (s) { if (GM && s.kind === 'cpu' && s.lv === 'g') { var c = {}; for (var k in s) c[k] = s[k]; c.lv = 'g' + cgNow(); c.name = GR.cpuName(cgNow()); return c; } return s; });
+      if (np.hasRemote(real)) return np.start(real);
+      return startGame(newGame(real.map(function (s) { return { kind: s.kind, id: s.id, lv: s.lv, name: s.name, avatar: s.avatar }; })));
     }
     if (d.act === 'again') return startGame(newGame(G.seats, G.o));
     if (d.act === 'resume') { var sv = ctx.load(ID + '_game', null); if (sv) startGame(sv); return; }
@@ -298,6 +408,11 @@ window.PG_DUEL = function (host, ctx, S) {
     }
     if (d.act === 'look') return closeOver();
     if (d.act === 'help' || !G) return;
+    if (d.act === 'hint') return askHint();
+    if (d.act === 'judge') return askJudge();
+    if (d.act === 'review') return startReview();
+    if (d.act === 'rv-' || d.act === 'rv+') { if (rv && rv.ready) { rv.k = Math.max(0, Math.min(rv.pick.length - 1, rv.k + (d.act === 'rv+' ? 1 : -1))); draw(); } return; }
+    if (d.act === 'rvx') { rv = null; return draw(); }
     if (d.act === 'rot') { if (np.active()) netRot = !netRot; else localFlip = !localFlip; return draw(); }
     if (d.act === 'undo') return undo();
     if (d.act === 'pass') {

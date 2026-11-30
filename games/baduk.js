@@ -178,6 +178,7 @@ window.BadukGame = (function () {
       if (took.indexOf(i) >= 0 && !v) h += '<circle cx="' + x + '" cy="' + y + '" r="9" class="bd-took"/>';
       if (ui.last && ui.last.q === i && v) h += '<circle cx="' + x + '" cy="' + y + '" r="5" class="du-lastdot"/>';
       if (ui.last && ui.last.q === i && !v) h += '<circle cx="' + x + '" cy="' + y + '" r="16" class="du-think"/>';
+      if (ui.hint && ui.hint.q === i) h += '<circle cx="' + x + '" cy="' + y + '" r="16" class="du-hint"/>';
       if (s.ko === i && !ui.over) h += '<rect x="' + (x - 9) + '" y="' + (y - 9) + '" width="18" height="18" class="bd-ko"/>';
       if (ui.cur === i && ui.mine) h += '<rect x="' + (x - 18) + '" y="' + (y - 18) + '" width="36" height="36" rx="6" class="du-cur"/>';
       h += '</g>';
@@ -201,6 +202,9 @@ window.BadukGame = (function () {
       { key: 'mode', label: '놀이 방식', def: 'cap1', choices: [{ v: 'cap1', t: '따먹기 1개' }, { v: 'cap5', t: '따먹기 5개' }, { v: 'area', t: '집 세기' }] }],
     side: [{ name: '흑돌', short: '흑', icon: stoneIcon(false) }, { name: '백돌', short: '백', icon: stoneIcon(true) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
+    ai: 'baduk',   /* 급수 컴퓨터 · 배우기(games/ai/baduk-ai.js) */
+    mvText: function (s, m) { return m.pass ? '쉬기' : coord(s.n, m.q) + ' 자리'; },
+    gradeOK: function (o) { return +o.size === 9; }, gradeWhy: '급수는 9줄 판에서만 매겨요(13 · 19줄은 연습).',
     can: function (s, q) { var r = tryPlace(s, q); return typeof r === 'string' ? r : true; },
     render: render, view: function (s) { var V = MG * 2 + SP * (s.n - 1); return [V, V + 6]; }, grid: function (s) { return { cols: s.n, rows: s.n }; },
     card: function (s, i) { return '<small>잡은 돌 <b>' + s.cap[i] + '</b>개' + (MODES[s.mode].cap ? ' / ' + MODES[s.mode].cap + '개' : i ? ' · 덤 ' + s.komi : '') + '</small>'; },
@@ -212,5 +216,5 @@ window.BadukGame = (function () {
     passAsk: '한 수 쉴까요? 둘 다 쉬면 끝나요.',
     helpLabel: '단수(숨 하나) 보기'
   };
-  return { mount: function (host, ctx) { return PG_DUEL(host, ctx, S); }, _rules: { init: init, apply: apply, end: end, cpu: cpu, tryPlace: tryPlace, area: area, group: group } };
+  return { mount: function (host, ctx) { return PG_DUEL(host, ctx, S); }, _rules: { init: init, apply: apply, end: end, cpu: cpu, tryPlace: tryPlace, area: area, group: group, MODES: MODES } };
 })();

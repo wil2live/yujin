@@ -216,6 +216,7 @@ window.JanggiGame = (function () {
         var si = sd(p), ty = p[1], rad = ty === 'K' ? 27 : ty === 'A' || ty === 'P' ? 19 : 23;
         h += piece3d(x, y - 2, rad, si, ty);
       }
+      if (ui.hint && (q === ui.hint.f || q === ui.hint.to)) h += '<circle cx="' + x + '" cy="' + y + '" r="' + (q === ui.hint.to ? 31 : 13) + '" class="du-hint"/>';
       if (tg[q] && ui.help) h += tg[q] === 'x' ? '<circle cx="' + x + '" cy="' + y + '" r="28" class="du-capring"/>' : '<circle cx="' + x + '" cy="' + y + '" r="8" class="du-dot"/>';
       if (ui.cur === q && ui.mine) h += '<rect x="' + (x - 28) + '" y="' + (y - 28) + '" width="56" height="56" rx="8" class="du-cur"/>';
       h += '</g>';
@@ -237,6 +238,8 @@ window.JanggiGame = (function () {
       '말을 누르면 갈 수 있는 곳이 <b>점</b>으로 보여요. 말마다 움직이는 법이 아래에 나와요.'],
     side: [{ name: '초', short: '초', icon: sideIcon(0) }, { name: '한', short: '한', icon: sideIcon(1) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
+    ai: 'janggi',   /* 급수 컴퓨터 · 배우기(games/ai/janggi-ai.js) */
+    mvText: function (s, m) { var p = s.b[m.f]; if (!p) return ''; return pname(p) + '을(를) 움직이는 수' + (s.b[m.to] ? ' (' + pname(s.b[m.to]) + ' 잡기)' : ''); },
     own: function (s, q) { return s.b[q] && sd(s.b[q]) === s.t; },
     targets: function (s, q) { return legal(s).filter(function (m) { return m.f === q; }); },
     noMove: function (s, q) { return s.b[q] ? '그 말은 잡을 수 없어요' : '거기로는 갈 수 없어요'; },
@@ -253,5 +256,5 @@ window.JanggiGame = (function () {
     },
     helpLabel: '갈 수 있는 곳 보기'
   };
-  return { mount: function (host, ctx) { return PG_DUEL(host, ctx, S); }, _rules: { init: init, legal: legal, apply: apply, end: end, cpu: cpu, inCheck: inCheck, pseudo: pseudo } };
+  return { mount: function (host, ctx) { return PG_DUEL(host, ctx, S); }, _rules: { init: init, legal: legal, apply: apply, end: end, cpu: cpu, inCheck: inCheck, pseudo: pseudo, move: move, kingOf: kingOf, points: points } };
 })();
