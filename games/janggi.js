@@ -24,7 +24,7 @@ window.JanggiGame = (function () {
   function sideIcon(i) { return '<svg class="du-ic jg-ic" viewBox="0 0 40 40" aria-hidden="true">' + piece3d(20, 19, 16, i, 'K') + '</svg>'; }
   /* 그림 말(2026-11-29 사용자 요청 — 글꼴 대신 그림): games/janggi/{c|h}{K R C H E A P}.png, tools/make_janggi_png.js 로 만듦.
      그림은 200×200 에 반지름 80 말(가운데 100,92) + 아래 두께 · 그림자. ty = 말 종류 글자 */
-  var PV = "20261201b";   /* 그림을 바꾸면 이 값을 바꿈 — 휴대폰에 남은 예전 그림 대신 새 그림을 받게 */
+  var PV = "20261201c";   /* 그림을 바꾸면 이 값을 바꿈 — 휴대폰에 남은 예전 그림 대신 새 그림을 받게 */
   function pimg(i, ty) { return "games/janggi/" + (i ? "h" : "c") + ty + ".png?v=" + PV; }
   function piece3d(x, y, r, i, ty) {
     var k = r / 80;
