@@ -175,15 +175,33 @@ window.MazeGame = (function () {
     '<circle cx="7" cy="-1" r="2.2" fill="#8bc46a"/><g fill="#8bc46a"><circle cx="-4" cy="4.4" r="1.6"/><circle cx="4" cy="4.4" r="1.6"/><circle cx="-4" cy="-4.4" r="1.6"/><circle cx="4" cy="-4.4" r="1.6"/></g><ellipse cx="0" cy="0" rx="6" ry="4.6" fill="#3f9d3a"/><path d="M-3,-2 L0,-3.4 L3,-2 L3,1.4 L0,2.8 L-3,1.4Z" fill="#2f7a2e"/>'
   ];
   function tIcon(t, cls) { return '<svg class="mzg-ic ' + (cls || '') + '" viewBox="-10 -10 20 20" aria-hidden="true">' + ART[t] + '</svg>'; }
-  function tileSVG(o) {
-    var d = 'M9,9H21V21H9Z';
-    if (o & N) d += 'M9,0H21V9H9Z';
-    if (o & E) d += 'M21,9H30V21H21Z';
-    if (o & S) d += 'M9,21H21V30H9Z';
-    if (o & W) d += 'M0,9H9V21H0Z';
-    return '<svg class="mzg-ts" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#3d7a3a"/>' +
-      '<g fill="#5a9a50"><circle cx="4.5" cy="4.5" r="2.6"/><circle cx="25.5" cy="4.5" r="2.6"/><circle cx="4.5" cy="25.5" r="2.6"/><circle cx="25.5" cy="25.5" r="2.6"/></g>' +
-      '<path d="' + d + '" fill="#f1dfae"/></svg>';
+  /* 길 칸 그림(2026-12-06 사용자 요청 — '움직이는 칸 · 고정 칸 구분과 칸 경계가 모호, 적당히 입체로'):
+     칸마다 판 바탕보다 조금 작게 그려 칸 사이에 짙은 틈(줄눈)이 보이게.
+     움직이는 칸 = 밝은 덤불 블록(위 · 왼쪽 빛, 아래 · 오른쪽 그늘 + css 그림자로 판 위에 떠 보임).
+     고정 칸 = 판에 박힌 어두운 돌판(납작, 안쪽 그늘, 네 모서리 못). 길은 테두리 있는 모래길(고정 칸은 조금 회색). */
+  function pathD(o, g) {   /* g = 바깥으로 넓힐 값(테두리 층) */
+    var a = 9 - g, b = 21 + g, d = 'M' + a + ',' + a + 'H' + b + 'V' + b + 'H' + a + 'Z';
+    if (o & N) d += 'M' + a + ',0H' + b + 'V' + (9 + 1) + 'H' + a + 'Z';
+    if (o & E) d += 'M' + (21 - 1) + ',' + a + 'H30V' + b + 'H' + (21 - 1) + 'Z';
+    if (o & S) d += 'M' + a + ',' + (21 - 1) + 'H' + b + 'V30H' + a + 'Z';
+    if (o & W) d += 'M0,' + a + 'H' + (9 + 1) + 'V' + b + 'H0Z';
+    return d;
+  }
+  function tileSVG(o, fixed) {
+    var h = '<svg class="mzg-ts' + (fixed ? ' mzg-fixt' : '') + '" viewBox="0 0 30 30" aria-hidden="true">';
+    if (fixed) {
+      h += '<rect x="1" y="1" width="28" height="28" rx="2" fill="#356a3b"/>' +
+        '<rect x="1.7" y="1.7" width="26.6" height="26.6" rx="1.6" fill="none" stroke="#1a3a1e" stroke-width="1.6"/>' +
+        '<path d="' + pathD(o, .9) + '" fill="#8a7648"/><path d="' + pathD(o, 0) + '" fill="#ded0a4"/>' +
+        '<g fill="#d9c98f" stroke="#5e5030" stroke-width=".6"><circle cx="4.6" cy="4.6" r="1.4"/><circle cx="25.4" cy="4.6" r="1.4"/><circle cx="4.6" cy="25.4" r="1.4"/><circle cx="25.4" cy="25.4" r="1.4"/></g>';
+    } else {
+      h += '<rect x="1" y="1" width="28" height="28" rx="3.4" fill="#4c9a42"/>' +
+        '<g fill="#3f8636"><circle cx="5" cy="5" r="2.3"/><circle cx="25" cy="5" r="2.3"/><circle cx="5" cy="25" r="2.3"/><circle cx="25" cy="25" r="2.3"/></g>' +
+        '<path d="M2.2,26.5V4.6Q2.2,2.2,4.6,2.2H25.4" fill="none" stroke="#8fd27c" stroke-width="1.3" stroke-linecap="round"/>' +
+        '<path d="M4.6,27.8H25.4Q27.8,27.8,27.8,25.4V4.6" fill="none" stroke="#2a5f26" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<path d="' + pathD(o, .9) + '" fill="#b5934f"/><path d="' + pathD(o, 0) + '" fill="#f7e6b8"/>';
+    }
+    return h + '</svg>';
   }
   var ARW = ['▼', '◀', '▲', '▶'];
 
@@ -255,7 +273,8 @@ window.MazeGame = (function () {
         '<li>내 차례에는 먼저 <b>남은 길 칸을 돌려서</b> 가장자리 화살표 중 한 곳으로 <b>밀어 넣어요</b>. 한 줄이 밀리며 길이 바뀌어요.</li>' +
         '<li>그다음 <b>길이 이어진 곳까지 말을 옮겨요</b>. 그대로 있어도 돼요.</li>' +
         '<li>찾을 보물에 도착하면 다음 보물이 나와요. <b>보물을 모두 찾고 출발점에 먼저 돌아오면</b> 이겨요!</li>' +
-        '<li>바로 앞 사람이 밀어 넣은 줄을 반대쪽에서 되밀 수는 없어요. 밀려 나간 말은 반대쪽 끝으로 나와요.</li></ol>' +
+        '<li>바로 앞 사람이 밀어 넣은 줄을 반대쪽에서 되밀 수는 없어요. 밀려 나간 말은 반대쪽 끝으로 나와요.</li>' +
+        '<li><b>네 모서리에 못이 박힌 어두운 칸</b>은 판에 붙어 있어서 움직이지 않아요. 밝게 솟은 칸만 밀려 움직여요.</li></ol>' +
         '<div class="mzg-row"><span class="mzg-lbl">몇 명?</span>';
       for (var k = 2; k <= 4; k++) h += '<button class="mzg-opt' + (n === k ? ' on' : '') + '" type="button" data-n="' + k + '">' + k + '명</button>';
       h += '</div><div class="mzg-row"><span class="mzg-lbl">보물 몇 개씩?</span>';
@@ -303,16 +322,19 @@ window.MazeGame = (function () {
     }
     function seat() { return G.seats[G.turn]; }
     function humanTurn() { return G && !G.over && seat().kind === 'p' && np.mine(seat()); }
+    /* 2026-12-06 사용자 요청('휴대폰에서 판이 작음, 양옆을 꽉'): 휴대폰 세로는 둘레 화살표 띠를 얇게(칸의 0.34배) · 여백을 줄여 길 칸을 키움 */
+    function phonePortrait() { return !!(window.matchMedia && matchMedia('(max-width:600px) and (orientation:portrait)').matches); }
+    function arrowK() { return phonePortrait() ? .34 : .7; }
     function cellSize() {
       var left = body.querySelector('#mzLeft');
       if (!left) return 40;
-      var w = left.clientWidth - 12, h = left.clientHeight - 12;
-      return Math.max(22, Math.floor(Math.min(w, h) / 8.4));
+      var pad = phonePortrait() ? 4 : 12, w = left.clientWidth - pad, h = left.clientHeight - pad;
+      return Math.max(22, Math.floor(Math.min(w, h) / (7 + 2 * arrowK())));
     }
     function drawBoard() {
       var bd = body.querySelector('#mzBoard');
       if (!bd) return;
-      var s = cellSize(), a = Math.round(s * .7), me = humanTurn(), mv = me && G.phase === 'move', pushNow = me && G.phase === 'push';
+      var s = cellSize(), a = Math.round(s * arrowK()), me = humanTurn(), mv = me && G.phase === 'move', pushNow = me && G.phase === 'push';
       var rset = {}, tc = -1, i;
       if (G.phase === 'move' && !G.over) { var rc = reach(G.o, G.pos[G.turn]); for (i = 0; i < rc.length; i++) rset[rc[i]] = 1; }
       if (help && !G.over) tc = targetCell(G, G, G.turn);
@@ -329,7 +351,7 @@ window.MazeGame = (function () {
         if (slide.indexOf(i) >= 0) cls += ' sl-' + sd;
         var en = mv;
         h += '<button class="' + cls + '" type="button" data-c="' + i + '" data-gr="' + (r + 1) + '" data-gc="' + (c + 1) + '"' + (en ? '' : ' disabled') +
-          ' style="left:' + (a + c * s) + 'px;top:' + (a + r * s) + 'px;width:' + s + 'px;height:' + s + 'px" aria-label="' + (r + 1) + '줄 ' + (c + 1) + '칸' + (G.t[i] >= 0 ? ' ' + TN[G.t[i]] : '') + '">' + tileSVG(G.o[i]);
+          ' style="left:' + (a + c * s) + 'px;top:' + (a + r * s) + 'px;width:' + s + 'px;height:' + s + 'px" aria-label="' + (r + 1) + '줄 ' + (c + 1) + '칸' + (G.t[i] >= 0 ? ' ' + TN[G.t[i]] : '') + '">' + tileSVG(G.o[i], isFixed(i));
         for (var hm = 0; hm < G.home.length; hm++) if (G.home[hm] === i) h += '<span class="mzg-home" style="border-color:' + SEATC[hm] + '"></span>';
         if (G.t[i] >= 0) h += tIcon(G.t[i], 'tr');
         for (var p = 0; p < G.pos.length; p++) if (G.pos[p] === i) h += '<span class="mzg-pawn q' + p + (p === G.turn && !G.over ? ' now' : '') + '" style="background:' + SEATC[p] + '">' + (p + 1) + '</span>';
