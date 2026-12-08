@@ -1,9 +1,11 @@
 /* 장기 — 9 × 10 줄, 초(파랑 — 2026-12-01 사용자 요청, 예전 초록)가 먼저. 말: 궁 · 사 · 차 · 포 · 마 · 상 · 졸(병). 궁성 안 대각선 길까지.
    상대 궁이 피할 곳 없이 잡히게 되면(외통수) 이김. 200수가 넘으면 남은 말 점수(한 덤 1.5)로 정함. 빅장은 쓰지 않음(쉬운 규칙).
+   반복수 금지(2026-12-08 사용자 요청): 같은 판 모양(같은 차례)이 세 번째로 나오는 수는 못 둠 — 장군을 받아 피하는 수 · 그 수밖에 없을 때는 둘 수 있음.
+   s.h = 마지막으로 말을 잡은 뒤 나온 판 모양 표(짧은 해시) — 잡으면 예전 모양으로 못 돌아가니 비움.
    도움 표시: 말을 누르면 갈 수 있는 곳 점 · 잡을 수 있는 말 테. 컴퓨터는 몇 수 앞을 읽음(쉬움 1 · 보통 2 · 어려움 3).
    공통 틀 games/duel.js 를 씀. */
 window.JanggiGame = (function () {
-  var C = 9, R = 10, SP = 60, MG = 42, VW = MG * 2 + SP * (C - 1), VH = MG * 2 + SP * (R - 1);
+  var C = 9, R = 10, SP = 60, MG = 34,   /* 판 둘레 나무 여백(2026-12-08 42→34, 휴대폰에서 판을 조금 더 크게) */ VW = MG * 2 + SP * (C - 1), VH = MG * 2 + SP * (R - 1);
   var VAL = { K: 0, R: 1300, C: 700, H: 500, E: 300, A: 300, P: 200 };
   var PT = { K: 0, R: 13, C: 7, H: 5, E: 3, A: 3, P: 2 };
   var NAME = { K: '궁', A: '사', R: '차', C: '포', H: '마', E: '상', P: '졸' };
@@ -47,8 +49,17 @@ window.JanggiGame = (function () {
     b[13] = 'hK'; b[76] = 'cK';
     b[19] = b[25] = 'hC'; b[64] = b[70] = 'cC';
     for (i = 0; i < 9; i += 2) { b[27 + i] = 'hP'; b[54 + i] = 'cP'; }
-    return { b: b, t: 0, cap: [[], []], cnt: 0 };
+    return { b: b, t: 0, cap: [[], []], cnt: 0, h: [pkey(b, 0)] };
   }
+  /* 판 모양 해시(말 놓임 + 차례) — 반복수 금지용 */
+  function pkey(b, t) {
+    var h = 2166136261 ^ t, i, j, p;
+    for (i = 0; i < 90; i++) { p = b[i] || '.'; for (j = 0; j < p.length; j++) { h ^= p.charCodeAt(j); h = Math.imul(h, 16777619); } h ^= 44; h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36);
+  }
+  function seen(s, k) { var n = 0, h = s.h || []; for (var i = 0; i < h.length; i++) if (h[i] === k) n++; return n; }
+  /* 세 번째 같은 모양을 만드는 수인가(잡는 수는 새 모양이라 아님) */
+  function isRep(s, m) { return !m.x && s.h && s.h.length >= 4 && seen(s, pkey(move(s.b, m), 1 - s.t)) >= 2; }
   function sd(p) { return p ? (p[0] === 'c' ? 0 : 1) : -1; }
   function inB(r, c) { return r >= 0 && r < R && c >= 0 && c < C; }
   function inPal(r, c, side) { return c >= 3 && c <= 5 && (side == null ? (r <= 2 || r >= 7) : side === 1 ? r <= 2 : r >= 7); }
@@ -135,14 +146,22 @@ window.JanggiGame = (function () {
   function kingOf(b, side) { return b.indexOf(side ? 'hK' : 'cK'); }
   function attacked(b, q, by) { var ms = pseudo(b, by); for (var i = 0; i < ms.length; i++) if (ms[i].to === q) return true; return false; }
   function inCheck(b, side) { var k = kingOf(b, side); return k >= 0 && attacked(b, k, 1 - side); }
-  function legal(s) { var out = [], ms = pseudo(s.b, s.t); for (var i = 0; i < ms.length; i++) if (!inCheck(move(s.b, ms[i]), s.t)) out.push(ms[i]); return out; }
+  function legal0(s) { var out = [], ms = pseudo(s.b, s.t); for (var i = 0; i < ms.length; i++) if (!inCheck(move(s.b, ms[i]), s.t)) out.push(ms[i]); return out; }
+  /* 둘 수 있는 수 = 규칙상 수 − 반복수(장군을 받았을 때 · 반복수밖에 없을 때는 빼지 않음) */
+  function legal(s) {
+    var all = legal0(s);
+    if (!s.h || s.h.length < 4 || inCheck(s.b, s.t)) return all;
+    var ok = all.filter(function (m) { return !isRep(s, m); });
+    return ok.length ? ok : all;
+  }
   function apply(s, m) {
     var ok = null, ls = legal(s);
     for (var i = 0; i < ls.length; i++) if (ls[i].f === m.f && ls[i].to === m.to) ok = ls[i];
     if (!ok) return null;
     var nb = move(s.b, ok), cap = [s.cap[0].slice(), s.cap[1].slice()], mover = s.b[ok.f];
     if (ok.x) cap[s.t].push(ok.x[1]);
-    var ns = { b: nb, t: 1 - s.t, cap: cap, cnt: s.cnt + 1 }, chk = inCheck(nb, ns.t);
+    var nk = pkey(nb, 1 - s.t), hist = ok.x ? [nk] : (s.h || [pkey(s.b, s.t)]).concat([nk]);
+    var ns = { b: nb, t: 1 - s.t, cap: cap, cnt: s.cnt + 1, h: hist }, chk = inCheck(nb, ns.t);
     var pn = pname(mover), msg = ok.x ? pname(ok.x) + '을(를) 잡았어요!' : '';
     if (chk) msg = (msg ? msg + ' ' : '') + '장군!';
     return { s: ns, cap: !!ok.x, msg: msg, note: pn + ' 움직임' + (ok.x ? ' (' + pname(ok.x) + ' 잡음)' : '') + (chk ? ' 장군!' : ''), last: { f: ok.f, to: ok.to } };
@@ -244,6 +263,7 @@ window.JanggiGame = (function () {
     rules: ['<b>초</b>(파랑)가 먼저, 번갈아 말을 <b>하나씩</b> 움직여요. 상대 말이 있는 곳으로 가면 <b>잡아요</b>.',
       '상대 궁을 노리면 <b>장군!</b> — 장군을 받으면 꼭 피하거나 막아야 해요.',
       '상대 궁이 피할 곳이 없으면(<b>외통수</b>) 이겨요!',
+      '같은 수를 되풀이해서 <b>같은 모양이 세 번째</b> 나오게 하는 수는 둘 수 없어요(<b>반복수 금지</b>) — 다른 수를 두세요. 장군을 피하는 수는 괜찮아요.',
       '말을 누르면 갈 수 있는 곳이 <b>점</b>으로 보여요. 말마다 움직이는 법이 아래에 나와요.'],
     side: [{ name: '초', short: '초', icon: sideIcon(0) }, { name: '한', short: '한', icon: sideIcon(1) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
@@ -263,7 +283,11 @@ window.JanggiGame = (function () {
     mvText: function (s, m) { var p = s.b[m.f]; if (!p) return ''; return pname(p) + '을(를) 움직이는 수' + (s.b[m.to] ? ' (' + pname(s.b[m.to]) + ' 잡기)' : ''); },
     own: function (s, q) { return s.b[q] && sd(s.b[q]) === s.t; },
     targets: function (s, q) { return legal(s).filter(function (m) { return m.f === q; }); },
-    noMove: function (s, q) { return s.b[q] ? '그 말은 잡을 수 없어요' : '거기로는 갈 수 없어요'; },
+    noMove: function (s, q) {
+      var rep = legal0(s).some(function (m) { return m.to === q && isRep(s, m); });
+      if (rep && legal(s).every(function (m) { return m.to !== q; })) return '같은 모양이 세 번째로 나오는 수는 둘 수 없어요(반복수 금지) — 다른 수를 두세요';
+      return s.b[q] ? '그 말은 잡을 수 없어요' : '거기로는 갈 수 없어요';
+    },
     pickFirst: '먼저 움직일 내 말을 누르세요',
     render: render, view: function () { return [VW, VH + 6]; }, grid: function () { return { cols: C, rows: R }; },
     first: function (s) { return kingOf(s.b, s.t); },
@@ -277,5 +301,5 @@ window.JanggiGame = (function () {
     },
     helpLabel: '갈 수 있는 곳 보기'
   };
-  return { mount: function (host, ctx) { return PG_DUEL(host, ctx, S); }, _rules: { init: init, legal: legal, apply: apply, end: end, cpu: cpu, inCheck: inCheck, pseudo: pseudo, move: move, kingOf: kingOf, points: points } };
+  return { mount: function (host, ctx) { return PG_DUEL(host, ctx, S); }, _rules: { init: init, legal: legal, legal0: legal0, isRep: isRep, pkey: pkey, apply: apply, end: end, cpu: cpu, inCheck: inCheck, pseudo: pseudo, move: move, kingOf: kingOf, points: points } };
 })();

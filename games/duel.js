@@ -314,7 +314,7 @@ window.PG_DUEL = function (host, ctx, S) {
           if (G !== g0 || G.moves !== mv0 || G.over) return;
           if (!m) { busy = false; return finish(S.end(G.s, G) || { win: 1 - turn(), why: '둘 곳이 없어요.' }); }
           cpuShow = m.show || m; drawBoard();
-          later(function () { busy = false; commit(m); }, Math.max(250, 650 - (Date.now() - t0)));
+          later(function () { busy = false; if (!S.apply(G.s, m)) m = S.cpu(G.s, p.lv, G); if (m) commit(m); }, Math.max(250, 650 - (Date.now() - t0)));
         }
         if (S.ai && window.PG_AI && PG_AI.has(S.ai)) PG_AI.ask(S.ai, 'move', [G.s, p.lv]).then(got, function () { got(S.cpu(G.s, p.lv, G)); });   /* 화면 밖에서 생각 */
         else got(S.cpu(G.s, p.lv, G));

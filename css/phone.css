@@ -39,6 +39,10 @@
   .mzg-ar.can::after{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}   /* 얇아진 화살표를 누르기 쉽게 — 누르는 자리만 위아래로 넓힘 */
   .mzg-ar.can[data-gc="0"]::after,.mzg-ar.can[data-gc="8"]::after{top:0;bottom:0;left:-12px;right:-12px}
   .mzg-ar{font-size:1.1em}
+  /* 장기(2026-12-08): 판(가로:세로 = 548:614, 그림자 6 포함)을 양옆 꽉 — 높이를 폭 × 1.121 로 */
+  .pg-host>.du-janggi{padding:3px}
+  .du-janggi .du-left{height:min(calc((100vw - 6px) * 1.121),72%)}
+  .du-janggi .du-side{padding:0 4px}
   .cs-side,.du-side,.ix-side,.mzg-side,.pz-side,.fx-side{flex:1 1 0;min-height:0}
   .cs-say,.du-say{min-height:0}
   .cs-sys,.du-sys{padding-top:0}

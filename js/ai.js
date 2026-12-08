@@ -7,7 +7,7 @@ window.PG_AI = (function () {
   function worker() {
     if (w || broken || !window.Worker) return w;
     try {
-      w = new Worker('js/ai-worker.js');
+      w = new Worker('js/ai-worker.js?v=20261208');
       w.onmessage = function (e) {
         var d = e.data, p = wait[d.id]; if (!p) return;
         delete wait[d.id]; clearTimeout(p.t);
