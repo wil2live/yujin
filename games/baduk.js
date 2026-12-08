@@ -202,6 +202,7 @@ window.BadukGame = (function () {
       { key: 'mode', label: '놀이 방식', def: 'cap1', choices: [{ v: 'cap1', t: '따먹기 1개' }, { v: 'cap5', t: '따먹기 5개' }, { v: 'area', t: '집 세기' }] }],
     side: [{ name: '흑돌', short: '흑', icon: stoneIcon(false) }, { name: '백돌', short: '백', icon: stoneIcon(true) }],
     init: init, turn: function (s) { return s.t; }, apply: apply, end: end, cpu: cpu,
+    resign: true,   /* 기권 단추(2026-12-08 사용자 요청, 장기와 같음) */
     ai: 'baduk',   /* 급수 컴퓨터 · 배우기(games/ai/baduk-ai.js) */
     mvText: function (s, m) { return m.pass ? '쉬기' : coord(s.n, m.q) + ' 자리'; },
     gradeOK: function (o) { return +o.size === 9; }, gradeWhy: '급수는 9줄 판에서만 매겨요(13 · 19줄은 연습).',
