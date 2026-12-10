@@ -108,7 +108,7 @@ window.HistRoom = (function () {
       clearTimers(); S = null; E = null; Q = null;
       var RS = {}, OP = {}, h = '';
       IDS.forEach(function (k) { RS[k] = recOf(k); OP[k] = opened(RS[k]); });
-      h += '<div class="hx-head">' + A.guide('happy') + '<h1>역사 <em>시간 여행</em></h1><div class="hx-grades">';
+      h += '<div class="hx-head">' + (ctx.hub ? '<button class="hx-snd hx-hub" type="button" data-act="hub">← 역사공부</button>' : '') + A.guide('happy') + '<h1>시간순으로 <em>공부</em></h1><div class="hx-grades">';
       IDS.forEach(function (k) {
         var built = 0, done = 0;
         ALL[k].forEach(function (it) { if (it.st.quiz) built++; });
@@ -473,6 +473,7 @@ window.HistRoom = (function () {
         if (E.sp.type === 'sort') { if (E.sel == null) return say('먼저 아래에서 넣을 것을 눌러 골라요', 'think'); return drop(E.sel, d.drop); }
         return;
       }
+      if (d.act === 'hub' && ctx.hub) return ctx.hub();
       if (d.act === 'sound') { sound = !sound; ctx.save('hist_sound', sound); return map(); }
       if (d.act === 'map') { var back = S ? S.n : null; return map(back); }
       if (d.act === 'next') { S.si++; return concept(); }
@@ -490,6 +491,7 @@ window.HistRoom = (function () {
     on(host, 'input', function (e) { if (e.target.id === 'hxRange' && E) setV(+e.target.value); });
 
     map();
+    if (ctx.open) goStage(ctx.open);   /* 이야기 방에서 '시간순 공부에서 더 알아보기' 로 들어올 때 */
     return function () {
       clearTimers(); if (toastT) clearTimeout(toastT);
       if (drag && drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
