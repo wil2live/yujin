@@ -58,7 +58,7 @@
       (canFs() ? '<button class="pg-chip pg-fs" data-do="fs" type="button" aria-label="' + (fsOn() ? '전체 화면 끄기' : '전체 화면') + '">' + (fsOn() ? '⤡<span> 작게</span>' : '⛶<span> 전체 화면</span>') + '</button>' : '') +
       (ACCT && inbox.length ? '<button class="pg-chip pg-inv" data-do="inbox" type="button">📨<span> 초대</span> ' + inbox.length + '</button>' : '') +
       (ACCT && online ? '<button class="pg-chip pg-on" data-do="online" type="button" aria-label="지금 접속한 사람 ' + online.length + '명"><i class="pg-dot"></i>' + online.length + '<span>명</span></button>' : '') +
-      '<button class="pg-chip pg-me" data-do="' + (p ? 'me' : 'who') + '" type="button">' + (p ? AV.html(p.avatar, 'mini') + '<span class="pg-w">' + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small></span>' : '누가 할까요?') + '</button>' +
+      '<button class="pg-chip pg-me" data-do="' + (p ? 'me' : 'who') + '" type="button">' + (p ? AV.html(p.avatar, 'mini clear') + '<span class="pg-w">' + esc(p.name) + '<small class="pg-lv">Lv.' + RW.levelOf(D.total()).lv + '</small></span>' : '누가 할까요?') + '</button>' +
       '</div></header>';
   }
 
@@ -114,7 +114,7 @@
       me: p.id,
       /* 식구 목록 · 캐릭터 그림 — 여럿이 하는 놀이의 자리 고르기에 씀 */
       people: function () { return D.profiles().map(function (q) { return { id: q.id, name: q.name, avatar: q.avatar }; }); },
-      avatar: function (id, cls) { return AV.html(id, cls); },
+      avatar: function (id, cls) { return AV.html(id, (cls ? cls + ' ' : '') + 'clear'); },
       stars: function (k) { return D.stars(k); },
       setStars: function (k, n) { D.setStars(k, n); refreshBar(found); },
       /* 별을 받으면 활동 기록에도 남김(놀이가 방금 ctx.log 로 자세히 남겼으면 겹치지 않게 건너뜀) */

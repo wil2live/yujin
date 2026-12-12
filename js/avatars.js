@@ -343,7 +343,7 @@ window.PG_AVATARS = (function () {
     var press = w.hat && !EARS_OK[w.hat], ac = w.acc || h.acc, th, s;
     W = small ? 1.5 : 1;
     th = full ? thinkArms(sleeve, h, t) : null;
-    s = '<svg class="pg-av ' + (o.cls || '') + ' pgf-' + size + ' do-' + (full ? (o.act || 'idle') : 'still') + '" viewBox="' + (o.box || (size === 'face' ? '16 4 68 68' : '0 0 100 150')) + '" aria-hidden="true">' + bgSvg(w.bg, h.bg, small || size === 'thumb');
+    s = '<svg class="pg-av ' + (o.cls || '') + ' pgf-' + size + ' do-' + (full ? (o.act || 'idle') : 'still') + '" viewBox="' + (o.box || (size === 'face' ? '16 4 68 68' : '0 0 100 150')) + '" aria-hidden="true">' + (/\bclear\b/.test(o.cls || '') ? '' : bgSvg(w.bg, h.bg, small || size === 'thumb'));
     if (size !== 'face') s += '<ellipse class="pgf-shade" cx="50" cy="140.5" rx="22" ry="3.2" fill="#000" opacity=".16"/>';
     s += '<g class="pgf-fig">' + (h.adult && size !== 'face' ? '<g transform="translate(50 140) scale(1.08) translate(-50 -140)">' : '<g>') + lean(((t && t.back && t.back()) || '') + headWrap(st.back && !(press && st.hide) ? st.back(h) : '', h.adult)) + (size === 'face' ? '' : legs(h, bot, botc, shoe, shoec)) +
       lean(O('M46 53V59Q50 63.5 54 59V53z', h.skin, .8) + P('M46.4 55h7.2v2.5q-3.6 1.5-7.2 0z', h.shade) +
@@ -353,7 +353,7 @@ window.PG_AVATARS = (function () {
         '<g class="pgf-nm">' + arm('R', sleeve, h, t) + '</g>' + (th ? '<g class="pgf-tk">' + th.b + '</g>' : '')) + '</g></g>';
     if (full) {
       s += '<g transform="scale(1.316)"><g class="pgf-spark">' + star(8, 12, 3.6, '#ffd84a') + star(68, 10, 4.2, '#ffd84a') + star(7, 62, 2.6, '#ff8fb0') + star(69, 60, 2.8, '#6fb4f0') + '</g>' +
-        '<g class="pgf-q">' + C(57, 21, 1.4, '#fff') + C(60.5, 17, 2, '#fff') + C(66.5, 10, 7, '#fff') + '<text x="66.5" y="13.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Jua,Malgun Gothic,sans-serif" fill="#a8322d">?</text></g></g>';
+        '<g class="pgf-q">' + C(57, 21, 1.4, '#fff') + C(60.5, 17, 2, '#fff') + C(66.5, 10, 7, '#fff', ' stroke="#b9a37a" stroke-width=".8"') + '<text x="66.5" y="13.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Jua,Malgun Gothic,sans-serif" fill="#a8322d">?</text></g></g>';
     }
     return s + '</svg>';
   }
@@ -367,8 +367,10 @@ window.PG_AVATARS = (function () {
     return draw(compose(base || 'k1', w), { size: 'thumb', cls: 'sq', box: id === 'hd_balloon' ? '-6 36 64 64' : BOX[i.slot] });
   }
   function phone() { return window.matchMedia && matchMedia('(max-width:600px) and (orientation:portrait),(max-height:500px) and (orientation:landscape)').matches; }
+  /* cls 에 'clear' 를 더하면 배경 없이 캐릭터만(놀이 · 공부 화면과 위 막대, 2026-12-12). 고른 배경은 값에 그대로 남음 */
   function html(v, cls) {
     cls = cls || '';
+    if (cls === 'clear') return draw(v, { cls: cls });
     if (/\bmini\b/.test(cls)) return phone() ? draw(v, { size: 'face', cls: cls + ' sq' }) : draw(v, { size: 'small', cls: cls });
     if (cls === 'face') return draw(v, { size: 'face', cls: 'sq' });
     return draw(v, { size: cls === 'small' || cls === 'still' ? cls : 'full' });

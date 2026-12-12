@@ -17,7 +17,7 @@ window.PG_BUDDY = (function () {
     var pic = el.firstChild;
 
     function svg() { return pic.firstChild; }
-    function draw() { var v = o.avatar(); if (v !== val) { val = v; pic.innerHTML = AV.html(v); } }
+    function draw() { var v = o.avatar(); if (v !== val) { val = v; pic.innerHTML = AV.html(v, 'clear'); } }
     function act(name, ms) { thinking = false; AV.act(svg(), name, ms); wait(); }
     function wait() {                          /* 한참 가만히 있으면 생각하는 자세 */
       clearTimeout(thinkT);
@@ -63,7 +63,7 @@ window.PG_BUDDY = (function () {
       draw();
       if (stand(r0)) {
         var first = mode !== 'stand';
-        mode = 'stand'; clearTimeout(popT); el.classList.remove('pop'); el.hidden = false;
+        mode = 'stand'; clearTimeout(popT); el.classList.remove('pg-bud-p'); el.hidden = false;
         if (/result/.test(box.className)) { if (resAt !== box) { resAt = box; if (Date.now() - starAt > 600) act('happy', 2000); } }
         else if (!greeted) { greeted = true; act('wave', 2200); }
         else if (first) wait();
@@ -75,7 +75,7 @@ window.PG_BUDDY = (function () {
       put(h.right - r0.left - w - (kb ? 6 : 12), h.bottom - r0.top - w * 1.5 - (kb ? 4 : 14), w);
     }
     function pop(ms) {                         /* 잠깐 나왔다 들어감 — 누르는 것을 막지 않음 */
-      el.classList.add('pop'); el.hidden = false; clearTimeout(popT);
+      el.classList.add('pg-bud-p'); el.hidden = false; clearTimeout(popT);
       popT = setTimeout(function () { if (mode === 'pop') el.hidden = true; }, ms);
     }
     function on(kind) {
@@ -87,7 +87,7 @@ window.PG_BUDDY = (function () {
       if (kind === 'star') starAt = Date.now();
       act('happy', ms);
       if (mode === 'pop') pop(ms);
-      if (kind === 'star') { el.classList.add('star'); setTimeout(function () { el.classList.remove('star'); }, ms); }
+      if (kind === 'star') { el.classList.add('pg-bud-s'); setTimeout(function () { el.classList.remove('pg-bud-s'); }, ms); }
     }
     function later() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; place(); }); }
 
