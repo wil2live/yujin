@@ -85,7 +85,7 @@
 .fx-star{font-family:"Jua","Malgun Gothic",sans-serif}
 .fx-star .pg-star{margin-left:0}
 .fx-who{display:flex;justify-content:center}
-.fx-who .pg-av{width:5em;height:5em}
+.fx-who .pg-av{width:5em;height:7.5em}
 .fx-res{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em;text-align:left}
 .fx-res li{display:flex;align-items:center;gap:.4em;padding:.35em .5em;border-radius:8px;background:rgba(239,228,201,.6)}
 .fx-res span{flex:1;min-width:0;font-family:"Jua","Malgun Gothic",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -1,0 +1,63 @@
+/* 전신 캐릭터 움직임(그림은 js/avatars.js). 크기 · 모서리는 shell.css 의 .pg-av. 움직이는 것은 pgf-full 뿐, 나머지 크기는 멈춘 그림 */
+.pgf-joy,.pgf-laugh,.pgf-hm,.pgf-spark,.pgf-q,.pgf-tk,.pgf-h1,.pgf-h2{display:none}
+/* 손 소품을 든 손은 늘 주먹, 물건은 팔 각도를 되돌려 똑바로 */
+.pgf-fist .pgf-h0{display:none} .pgf-fist .pgf-h2{display:inline}
+.pgf-hold{transform:rotate(-13deg)}
+/* 각도 + = 바깥쪽(오른팔은 뒤집어 그려 왼팔과 같은 값) */
+.pgf-armL,.pgf-armR{transform:rotate(17deg)}
+.pgf-foreL,.pgf-foreR{transform:rotate(-4deg)}
+.pgf-full .pgf-armL,.pgf-full .pgf-armR,.pgf-full .pgf-foreL,.pgf-full .pgf-foreR,.pgf-full .pgf-head,.pgf-full .pgf-lean{transition:transform .25s ease-out}
+
+/* 평소: 숨쉬기 · 눈 깜빡임 · 팔 살랑 */
+.pgf-full .pgf-up{animation:pgfBreath 3s ease-in-out infinite}
+.pgf-full .pgf-eye{animation:pgfBlink 4.2s infinite}
+.pgf-full .pgf-tail{animation:pgfTail 3s ease-in-out infinite}
+.pgf-full.do-happy .pgf-tail{animation:pgfTailJ .62s infinite}
+.pgf-full .pgf-cape{animation:pgfCape 3s ease-in-out infinite}
+.pgf-full .pgf-drift{animation:pgfDrift 9s ease-in-out infinite}
+.pgf-full .pgf-twk{animation:pgfTwk 2.6s ease-in-out infinite} .pgf-full .pgf-twk.b{animation-delay:-1.3s}
+.do-idle .pgf-armL{animation:pgfArmL 3s ease-in-out infinite}
+.do-idle .pgf-armR{animation:pgfArmL 3s ease-in-out infinite}
+.do-idle .pgf-head{animation:pgfHead 6s ease-in-out infinite}
+
+/* 인사 */
+.do-wave .pgf-armR{transform:rotate(72deg)}
+.do-wave .pgf-armR .pgf-h0,.do-wave .pgf-smile{display:none} .do-wave .pgf-armR .pgf-h1,.do-wave .pgf-laugh{display:inline}
+.do-wave .pgf-lean{transform:rotate(-2deg)}
+.do-wave .pgf-foreR{animation:pgfWave .5s ease-in-out infinite alternate}
+.do-wave .pgf-head{transform:rotate(4deg)}
+/* 기쁨(별 받음) */
+.do-happy .pgf-fig{animation:pgfJump .62s infinite}
+.do-happy .pgf-shade{animation:pgfShade .62s infinite;transform-origin:50px 140.5px}
+.do-happy .pgf-armL,.do-happy .pgf-armR{transform:rotate(138deg)}
+.do-happy .pgf-foreL,.do-happy .pgf-foreR{transform:rotate(14deg)}
+.do-happy .pgf-hold{transform:rotate(-152deg)}
+.do-happy .pgf-tall{transform:rotate(-152deg) scale(.55)}
+.do-happy .pgf-h0{display:none} .do-happy .pgf-h2,.do-happy .pgf-laugh{display:inline}
+.do-happy .pgf-joy,.do-happy .pgf-spark{display:inline}
+.do-happy .pgf-open,.do-happy .pgf-smile{display:none}
+.do-happy .pgf-spark{animation:pgfTwk .62s infinite}
+/* 생각 */
+.do-think .pgf-nm{display:none} .do-think .pgf-tk{display:inline}
+.do-think .pgf-lean{animation:pgfLean 3.6s ease-in-out infinite}
+.do-think .pgf-head{animation:pgfThink 3.6s ease-in-out infinite}
+.do-think .pgf-look{transform:translate(.7px,-.9px)}
+.do-think .pgf-hm,.do-think .pgf-q{display:inline} .do-think .pgf-smile{display:none}
+.do-think .pgf-q{animation:pgfQ 1.8s ease-in-out infinite}
+
+@keyframes pgfBreath{0%,100%{transform:translateY(0)}50%{transform:translateY(.9px)}}
+@keyframes pgfBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes pgfCape{0%,100%{transform:skewX(-2deg)}50%{transform:skewX(3deg)}}
+@keyframes pgfDrift{0%,100%{transform:translateX(-2px)}50%{transform:translateX(4px)}}
+@keyframes pgfTwk{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes pgfArmL{0%,100%{transform:rotate(15deg)}50%{transform:rotate(20deg)}}
+@keyframes pgfTail{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(5deg)}}
+@keyframes pgfTailJ{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(16deg)}}
+@keyframes pgfHead{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes pgfWave{from{transform:rotate(84deg)}to{transform:rotate(114deg)}}
+@keyframes pgfJump{0%,100%{transform:translateY(0)}45%{transform:translateY(-8px)}}
+@keyframes pgfShade{0%,100%{transform:scale(1)}45%{transform:scale(.7)}}
+@keyframes pgfThink{0%,100%{transform:rotate(3deg)}50%{transform:rotate(6deg)}}
+@keyframes pgfLean{0%,100%{transform:rotate(.5deg)}50%{transform:rotate(1.8deg)}}
+@keyframes pgfQ{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@media (prefers-reduced-motion:reduce){.pg-av *{animation:none!important;transition:none!important}}

@@ -88,7 +88,17 @@
     else if (c.needPw) showLogin(c.login, '이 기기 열쇠가 풀렸어요. 비밀번호를 한 번 더 넣어 주세요.');
   }
 
+  /* 공부 친구: 공부방에서 문제 풀 때 함께 있는 내 캐릭터(js/buddy.js). 끄고 켜기는 사람마다 저장(buddy) */
+  var bud = null;
+  function budStop() { if (bud) { bud.stop(); bud = null; } }
+  function budStart() {
+    budStop();
+    var f = itemOf((location.hash || '').replace('#', '')), host = document.getElementById('pgHost');
+    if (!host || !f || f.room.id !== 'study' || !D.load('buddy', true)) return;
+    bud = window.PG_BUDDY.start(host, { avatar: function () { return D.current().avatar; }, off: function () { D.save('buddy', false); budStop(); toast('쉬러 갔어요. 내 캐릭터 창에서 다시 부를 수 있어요'); } });
+  }
   function closeGame() {
+    budStop();
     if (unmount) { try { unmount(); } catch (e) {} unmount = null; }
   }
 
@@ -110,12 +120,15 @@
       /* 별을 받으면 활동 기록에도 남김(놀이가 방금 ctx.log 로 자세히 남겼으면 겹치지 않게 건너뜀) */
       addStars: function (k, n) {
         D.addStars(k, n);
+        if (bud) bud.on('star');
         if (Date.now() - lastLog > 1500) D.log({ room: found.item.name, text: (k === 'play' ? '놀이' : '공부') + ' 별을 받았어요', stars: n, kind: k });
         refreshBar(found);
       },
       /* 활동 기록: 놀이가 끝났을 때 무엇을 했는지(text)와 받은 별(stars) */
       log: function (text, stars, kind) { lastLog = Date.now(); D.log({ room: found.item.name, text: text, stars: stars || 0, kind: kind || '' }); },
       load: D.load, save: D.save,
+      /* 공부 친구에게 알림: 'right' 맞힘 · 'wrong' 틀림 (별은 addStars 가 알아서) */
+      buddy: function (kind) { if (bud) bud.on(kind); },
       /* 함께하기(계정 방식에서만): uid = 내 DB 번호, online() = 지금 접속한 다른 사람, net = 판 · 초대 저장, room = 이번에 넘겨받은 명령 */
       uid: ACCT ? D.uid() : null,
       online: function () { return ACCT && online ? online.filter(function (o) { return !o.me; }).map(function (o) { return { uid: o.id, name: o.name, avatar: o.avatar, place: o.place }; }) : []; },
@@ -126,6 +139,7 @@
       exit: function () { location.hash = '#home'; }
     };
     unmount = found.item.mount(document.getElementById('pgHost'), ctx);
+    budStart();
     joinCmd = null;
   }
   function refreshBar(found) {
@@ -237,6 +251,7 @@
     if (f && !f.disabled) f.focus();
   }
   function refreshBarAny() {
+    if (bud) bud.refresh();
     var id = (location.hash || '').replace('#', ''), f = itemOf(id), b = document.getElementById('pgBar');
     if (b && f) { b.innerHTML = barHTML(f.item.name, f.room.name); return; }
     var hb = root.querySelector('.pg-bar');
@@ -275,7 +290,7 @@
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
       h += '<div class="pg-who-c' + (cur && cur.id === p.id ? ' on' : '') + '">' +
-        '<button class="pg-who-pick" data-pick="' + p.id + '" type="button">' + AV.html(p.avatar) + '<span>' + esc(p.name) + (p.needPw ? ' 🔒' : '') + '</span>' +
+        '<button class="pg-who-pick" data-pick="' + p.id + '" type="button">' + AV.html(p.avatar, cur && cur.id === p.id ? '' : 'still') + '<span>' + esc(p.name) + (p.needPw ? ' 🔒' : '') + '</span>' +
         (ACCT ? '<small class="pg-who-id">' + esc(p.login || '') + '</small>' : '') + '</button>' +
         (ACCT ? '<button class="pg-who-edit pg-who-x" data-unlink="' + p.id + '" type="button" aria-label="' + esc(p.name) + ' 이 기기에서 빼기">✕</button>'
           : '<button class="pg-who-edit" data-edit="' + p.id + '" type="button" aria-label="' + esc(p.name) + ' 고치기">' + PENCIL + '</button>') + '</div>';
@@ -308,7 +323,7 @@
       h += '<p class="pg-avs-h">' + g[1] + '</p><div class="pg-avs">';
       AV.list.forEach(function (a) {
         if (a.group !== g[0]) return;
-        h += '<button type="button" class="pg-av-b" data-av="' + a.id + '" aria-pressed="' + (a.id === sel) + '">' + AV.html(a.id) + '<span>' + a.label + '</span></button>';
+        h += '<button type="button" class="pg-av-b" data-av="' + a.id + '" aria-pressed="' + (a.id === sel) + '">' + AV.html(a.id, 'face') + '<span>' + a.label + '</span></button>';
       });
       h += '</div>';
     });
@@ -446,8 +461,9 @@
   }
 
   /* ---------- 내 캐릭터: 캐릭터 바꾸기 · 꾸미기 · 선물 상자 ----------
-     선물 상자 = 처음 1개 + 공부 별 5개마다 1개 + 레벨이 오를 때마다 1개. 열면 아직 없는 꾸미기 하나가 나오고 바로 입혀짐. */
-  var GIFT_STUDY = 5, meTab = 'base', meBusy = false, meGot = null;
+     선물 상자 = 처음 1개 + 공부 별 5개마다 1개 + 레벨이 오를 때마다 1개. 열면 아직 없는 꾸미기 하나가 나오고 바로 입혀짐.
+     머리 모양은 처음부터 모두 고를 수 있고(AV.free), 나머지(AV.GIFTS)만 선물 상자에서 나옴. 바지 · 신발을 안 고르면 옷에 맞는 것이 저절로. */
+  var GIFT_STUDY = 5, meTab = 'base', meBusy = false, meGot = null, meAct = 0, NONE = { hair: '원래 머리', top: '원래 옷', bot: '옷에 맞게', shoe: '옷에 맞게' };
   function gifts() {
     var p = D.current(); if (!p) return { earned: 0, left: 0, need: 0 };
     var st = p.study || 0, earned = 1 + Math.floor(st / GIFT_STUDY) + (RW.levelOf(D.total()).lv - 1);
@@ -455,9 +471,9 @@
   }
   function giftBox() {
     var d = D.deco(), n = 0, i;
-    for (i in d.own) if (AV.item(i)) n++;
+    for (i in d.own) if (AV.item(i) && !AV.free(i)) n++;
     if (meBusy) return '<div class="pg-gift"><div class="pg-giftbox pg-shake">🎁</div><p>두근두근…</p></div>';
-    var g = gifts(), all = n >= AV.ITEMS.length, h = '<div class="pg-gift">';
+    var g = gifts(), all = n >= AV.GIFTS.length, h = '<div class="pg-gift">';
     if (meGot) {
       var it = AV.item(meGot);
       h += '<div class="pg-got">' + AV.itemHtml(meGot, AV.parse(D.current().avatar).base) + '<b>' + esc(it.name) + '</b><span>새 꾸미기! 바로 입었어요</span></div>';
@@ -467,7 +483,7 @@
     if (all) h += '<p>꾸미기를 모두 모았어요! 대단해요!</p>';
     else if (g.left) h += '<button class="pg-btn go" data-do="gift" type="button">🎁 선물 상자 열기 <b>' + g.left + '개</b></button>';
     else h += '<div class="pg-giftbox off">🎁</div><p>공부 별 <b>' + g.need + '개</b> 더 모으면 선물 상자가 와요</p>';
-    return h + '<small>꾸미기 ' + n + ' / ' + AV.ITEMS.length + ' · 공부 별 ' + GIFT_STUDY + '개마다, 레벨이 오를 때마다 선물이 와요</small></div>';
+    return h + '<small>꾸미기 ' + n + ' / ' + AV.GIFTS.length + ' · 공부 별 ' + GIFT_STUDY + '개마다, 레벨이 오를 때마다 선물이 와요</small></div>';
   }
   function showMe(tab) {
     var p = D.current(); if (!p) return showWho();
@@ -478,29 +494,32 @@
       AV.GROUPS.forEach(function (g) {
         grid += '<p class="pg-avs-h">' + g[1] + '</p><div class="pg-avs pg-deco">';
         AV.list.forEach(function (b) {
-          if (b.group === g[0]) grid += '<button type="button" class="pg-av-b" data-wear="base:' + b.id + '" aria-pressed="' + (a.base === b.id) + '">' + AV.html(AV.compose(b.id, a.wear)) + '<span>' + b.label + '</span></button>';
+          if (b.group === g[0]) grid += '<button type="button" class="pg-av-b" data-wear="base:' + b.id + '" aria-pressed="' + (a.base === b.id) + '">' + AV.html(AV.compose(b.id, a.wear), 'face') + '<span>' + b.label + '</span></button>';
         });
         grid += '</div>';
       });
     } else {
-      grid += '<div class="pg-avs pg-deco"><button type="button" class="pg-av-b" data-wear="' + meTab + ':" aria-pressed="' + !a.wear[meTab] + '"><span class="pg-none">없음</span><span>안 입기</span></button>';
+      grid += '<div class="pg-avs pg-deco"><button type="button" class="pg-av-b" data-wear="' + meTab + ':" aria-pressed="' + !a.wear[meTab] + '"><span class="pg-none">' + (NONE[meTab] ? '처음' : '없음') + '</span><span>' + (NONE[meTab] || '안 하기') + '</span></button>';
       AV.ITEMS.forEach(function (it) {
         if (it.slot !== meTab) return;
-        if (own[it.id]) grid += '<button type="button" class="pg-av-b" data-wear="' + meTab + ':' + it.id + '" aria-pressed="' + (a.wear[meTab] === it.id) + '">' + AV.itemHtml(it.id, a.base) + '<span>' + esc(it.name) + '</span></button>';
+        if (own[it.id] || AV.free(it.id)) grid += '<button type="button" class="pg-av-b" data-wear="' + meTab + ':' + it.id + '" aria-pressed="' + (a.wear[meTab] === it.id) + '">' + AV.itemHtml(it.id, a.base) + '<span>' + esc(it.name) + '</span></button>';
         else grid += '<div class="pg-av-b lock" title="선물 상자에서 나와요"><span class="pg-none">?</span><span>???</span></div>';
       });
       grid += '</div>';
     }
     showOverlay('<h3>' + esc(p.name) + '의 캐릭터</h3>' +
-      '<div class="pg-me"><div class="pg-me-av">' + AV.html(p.avatar) + '</div>' + giftBox() + '</div>' + th + '</div>' + grid +
+      '<div class="pg-me-cols"><div class="pg-me"><button class="pg-me-av" data-do="meact" type="button" aria-label="캐릭터 움직이기">' + AV.html(p.avatar) + '</button>' + giftBox() + '</div>' +
+      '<div class="pg-me-r">' + th + '</div><div class="pg-me-grid">' + grid + '</div></div></div>' +
       (ACCT ? '<p class="pg-who-sub">아이디 ' + esc(p.login || '') + '</p>' : '') +
       '<div class="pg-me-btns">' + (ACCT ? '<button class="pg-btn" data-do="myinfo" type="button">✏️ 내 정보 고치기</button>' : '') +
+      '<button class="pg-btn" data-do="buddy" type="button" aria-pressed="' + !!D.load('buddy', true) + '">공부할 때 함께하기: <b>' + (D.load('buddy', true) ? '켬' : '끔') + '</b></button>' +
       '<button class="pg-btn" data-do="who" type="button">다른 사람으로 바꾸기</button><button class="pg-btn go" data-do="close" type="button">다 했어요</button></div>', 'wide me');
     overlay.setAttribute('data-kind', 'me');
   }
+  function meMove(name, ms) { AV.act(overlay && overlay.querySelector('.pg-me-av .pg-av'), name, ms); }
   function openGift() {
     if (meBusy || !gifts().left) return;
-    var own = D.deco().own, pool = AV.ITEMS.filter(function (it) { return !own[it.id]; });
+    var own = D.deco().own, pool = AV.GIFTS.filter(function (it) { return !own[it.id]; });
     if (!pool.length) return;
     var it = pool[Math.floor(Math.random() * pool.length)];
     if (!D.openGift(it.id)) return;
@@ -509,7 +528,7 @@
       meBusy = false; meGot = it.id; meTab = it.slot;
       D.log({ room: '내 캐릭터', text: '선물 상자에서 ' + it.name + '을(를) 받았어요', stars: 0, kind: '' });
       refreshBarAny();
-      if (overlay && overlay.getAttribute('data-kind') === 'me') showMe();
+      if (overlay && overlay.getAttribute('data-kind') === 'me') { showMe(); meMove('happy', 1900); }
     }, 1000);
   }
 
@@ -546,7 +565,7 @@
   function showOnline() {
     var list = online || [], me = D.current(), h = '<h3>지금 접속한 사람 ' + list.length + '명</h3><ul class="pg-online">';
     list.forEach(function (o) {
-      h += '<li' + (o.me ? ' class="me"' : '') + '>' + AV.html(o.avatar) + '<b>' + esc(o.name) + (o.me ? ' <small>(나)</small>' : '') + '</b><span>' + esc(o.place || '') + '</span>' +
+      h += '<li' + (o.me ? ' class="me"' : '') + '>' + AV.html(o.avatar, 'small') + '<b>' + esc(o.name) + (o.me ? ' <small>(나)</small>' : '') + '</b><span>' + esc(o.place || '') + '</span>' +
         (!o.me && me ? '<button class="pg-btn small" data-invite="' + o.id + '" type="button">함께하기 초대</button>' : '') + '</li>';
     });
     showOverlay(h + '</ul><p class="pg-who-sub">10초마다 새로 봐요 · 초대하면 그 사람 화면에 초대 창이 떠요</p><button class="pg-btn" data-do="close" type="button">닫기</button>');
@@ -579,7 +598,7 @@
     var h = '<h3>받은 초대</h3>';
     if (!inbox.length) h += '<p>지금 받은 초대가 없어요.</p>';
     inbox.forEach(function (i) {
-      h += '<div class="pg-inv-row">' + AV.html(i.from.avatar) + '<span><b>' + esc(i.from.name) + '</b> · ' + esc(NET_GAMES[i.game] || '놀이') + (i.status === 'wait' ? ' <small>(대기 요청함)</small>' : '') + '</span>' +
+      h += '<div class="pg-inv-row">' + AV.html(i.from.avatar, 'small') + '<span><b>' + esc(i.from.name) + '</b> · ' + esc(NET_GAMES[i.game] || '놀이') + (i.status === 'wait' ? ' <small>(대기 요청함)</small>' : '') + '</span>' +
         '<button class="pg-btn go small" data-ans="go" data-inv="' + i.id + '" type="button">지금 이동</button><button class="pg-btn small" data-ans="no" data-inv="' + i.id + '" type="button">거절</button></div>';
     });
     showOverlay(h + '<p class="pg-err" id="pgErr" role="alert"></p><button class="pg-btn" data-do="close" type="button">닫기</button>', 'wide');
@@ -652,8 +671,12 @@
     if (d.wear !== undefined) {
       var w = d.wear.split(':');
       D.wear(w[0], w[1] || null); meGot = null;
+      var g0 = overlay && overlay.querySelector('.pg-me-grid'), y0 = g0 ? g0.scrollTop : 0, s0 = overlay && overlay.querySelector('.pg-sheet'), y1 = s0 ? s0.scrollTop : 0;
       refreshBarAny(); showMe();
-      var f0 = overlay && overlay.querySelector('[data-wear="' + d.wear + '"]'); if (f0) f0.focus();
+      g0 = overlay.querySelector('.pg-me-grid'); s0 = overlay.querySelector('.pg-sheet');
+      if (w[1]) meMove('happy', 1300);
+      var f0 = overlay && overlay.querySelector('[data-wear="' + d.wear + '"]'); if (f0) f0.focus({ preventScroll: true });
+      g0.scrollTop = y0; s0.scrollTop = y1;      /* 고르던 자리 그대로 */
       return;
     }
     if (d.buy) return buy(d.buy);
@@ -684,6 +707,8 @@
     if (d.do === 'fs') return fsSet(!fsOn());
     if (d.do === 'reward') { rwLast = null; return showReward('draw'); }
     if (d.do === 'me') { meGot = null; return showMe('base'); }
+    if (d.do === 'meact') return meMove(['wave', 'happy', 'think'][meAct++ % 3], 2400);
+    if (d.do === 'buddy') { D.save('buddy', !D.load('buddy', true)); budStart(); showMe(); var bb = overlay.querySelector('[data-do=buddy]'); if (bb) bb.focus(); return; }
     if (d.do === 'gift') return openGift();
     if (d.do === 'myinfo') return showMyInfo();
     if (d.do === 'online') return showOnline();

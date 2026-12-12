@@ -292,6 +292,7 @@ window.TypingRoom = (function () {
         if (L.pos >= L.strokes.length) {
           drawLesson();
           L.lock = true;
+          if (ctx.buddy) ctx.buddy('right');      /* 한 줄을 다 침 */
           later(function () {
             L.lock = false; L.li++;
             if (L.li >= L.lines.length) return result();

@@ -539,3 +539,14 @@
   .hs-side{max-width:none;width:100%}
   .hs-side .hx-bubble{font-size:17px}
 }
+/* 그림 위에 겹치는 글자 카드(2026-12-12) */
+.hs-over{position:absolute;left:10px;right:10px;bottom:10px;padding:10px 8px 12px}
+.hs-over .hx-cards{gap:8px;flex-wrap:nowrap}
+.hs-over .hx-card{min-width:0;flex:0 1 150px;padding:7px 8px;background:rgba(255,250,240,.94)}
+@media (max-width:700px){
+  .hs-over{left:6px;right:6px;bottom:6px;padding:6px 4px}
+  .hs-over .hx-cards{gap:4px}
+  .hs-over .hx-card{padding:4px 3px}
+  .hs-over .hx-card b{font-size:17px}
+  .hs-over .hx-card span{font-size:12px;line-height:1.25}
+}

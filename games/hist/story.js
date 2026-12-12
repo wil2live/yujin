@@ -241,7 +241,9 @@
       }
       var wait = ask && got == null;
       body.innerHTML = top('<div class="hx-phase c">① 이야기 ' + (S.si + 1) + ' / ' + S.scenes.length + '</div>') +
-        '<div class="hs-scene"><div class="hs-frame">' + pic(S.s.id + '-' + (S.si + 1), sl.art || '') + '</div>' +
+        '<div class="hs-scene"><div class="hs-frame">' + pic(S.s.id + '-' + (S.si + 1), sl.art || '') +
+        /* 글자 카드 장면(한글 자음 · 모음, 이름 뜻)은 그림이 있어도 카드를 그림 위에 겹쳐 보여 줌 — 글자는 늘 진짜 글꼴로 */
+        (hasImg(S.s.id + '-' + (S.si + 1)) && /^<div class="hx-cards/.test(sl.art || '') ? '<div class="hs-over">' + sl.art + '</div>' : '') + '</div>' +
         '<div class="hs-side">' + guideHTML(S.si === 0 ? 'happy' : ask && got == null ? 'think' : '', text, true) + askHTML +
         '<div class="hx-cnav"><span class="hx-dots">' + S.scenes.map(function (_, i) { return '<i class="' + (i === S.si ? 'on' : '') + '"></i>'; }).join('') + '</span>' +
         (S.si ? '<button class="hx-btn" type="button" data-act="prev">◀ 앞으로</button>' : '') +
@@ -275,13 +277,13 @@
       var ok = p.type === 'pick' ? v === p.a : +v === p.a;
       if (ok) {
         Q.locked = true; p.res = Q.tries === 0 ? 1 : 2; if (Q.tries === 0) Q.first++;
-        beep('ok'); say(pick(PRAISE), 'happy');
+        beep('ok'); if (ctx.buddy) ctx.buddy('right'); say(pick(PRAISE), 'happy');
         var qel = $('#hxQ'); if (qel) qel.classList.add('right');
         if (p.type !== 'pick') { var b = body.querySelector('[data-ch="' + v + '"]'); if (b) b.classList.add('right'); }
         if (p.exp && Q.tries === 0 && p.kind === 'think') { var af = $('#hxAfter'); af.innerHTML = '<div class="hx-show">' + p.exp + '<button class="hx-btn go" type="button" data-act="nextq">다음 ▶</button></div>'; af.querySelector('.hx-btn').focus(); return; }
         later(nextQ, p.kind === 'think' ? 1100 : 850); return;
       }
-      Q.tries++; beep('no'); shake($('#hxQ'));
+      Q.tries++; beep('no'); if (ctx.buddy) ctx.buddy('wrong'); shake($('#hxQ'));
       if (p.type !== 'pick') { var wb = body.querySelector('[data-ch="' + v + '"]'); if (wb) { wb.classList.add('wrong'); wb.disabled = true; } }
       if (Q.tries === 1) { say(pick(CHEER), 'think'); if (p.hint) { var hh = $('#hxHint'); hh.innerHTML = '💡 ' + p.hint; hh.hidden = false; } return; }
       Q.shown = true; p.res = 0; say('괜찮아요. 같이 볼까요?', '');

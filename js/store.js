@@ -317,7 +317,7 @@ window.PG_STORE = (function () {
       var p = cur(); if (!p) return false;
       var A = AV(), a = A.parse(p.avatar);
       if (slot === 'base') { if (!id) return false; a.base = id; }
-      else if (id) { if (!decoOf(p).own[id]) return false; a.wear[slot] = id; }
+      else if (id) { if (!decoOf(p).own[id] && !A.free(id)) return false; a.wear[slot] = id; }
       else delete a.wear[slot];
       p.avatar = A.compose(a.base, a.wear); touch(p); flush();
       return true;

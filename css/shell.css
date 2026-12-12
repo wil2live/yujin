@@ -71,26 +71,28 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 #pg .pg-btn{border:2px solid var(--pg-ink);background:#fffaf0;color:var(--pg-ink);border-radius:10px;padding:.5em 1em;font-size:1.1em}
 #pg .pg-btn.go{background:var(--pg-red);border-color:var(--pg-red);color:var(--pg-cream)}
 #pg .pg-btn.on{border-width:3px;border-color:var(--pg-red);color:var(--pg-red)}
-/* 캐릭터 */
-.pg-av{display:block;border-radius:50%;overflow:hidden;flex:none}
-.pg-av.mini{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.4em;margin-right:.35em}
+/* 캐릭터: 전신은 가로 2 : 세로 3 둥근 네모, .sq 는 정사각(얼굴 · 꾸미기 칸). mini 는 글 사이 작은 그림 — 줄 높이를 늘리지 않게 위아래 여백을 당김 */
+.pg-av{display:block;border-radius:14%/9.5%;overflow:hidden;flex:none;box-sizing:border-box}
+.pg-av.sq{border-radius:22%}
+.pg-av.mini{width:1.4em;height:2.1em;display:inline-block;vertical-align:middle;margin:-.35em .35em -.35em 0}
+.pg-av.mini.sq{width:1.7em;height:1.7em;margin:-.15em .35em -.15em 0}
 .pg-chip.pg-me{padding-left:.3em}
 .pg-sheet.wide{width:min(100%,46em)}
 .pg-who{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:.8em}
 .pg-who-c{position:relative;min-width:0}
 #pg .pg-who-pick{width:100%;display:flex;flex-direction:column;align-items:center;gap:.35em;padding:.7em .4em;border-radius:14px;border:3px solid transparent;background:#fffaf0;color:var(--pg-ink);font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.1em;cursor:pointer}
-.pg-who-pick .pg-av{width:5em;height:5em}
+.pg-who-pick .pg-av{width:5.2em;height:7.8em;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .pg-who-pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-who-c.on .pg-who-pick{border-color:var(--pg-red)}
-#pg .pg-who-pick.add{border:3px dashed #b9a37a;color:var(--pg-muted);justify-content:center;min-height:7.9em}
+#pg .pg-who-pick.add{border:3px dashed #b9a37a;color:var(--pg-muted);justify-content:center;min-height:11em}
 .pg-plus{display:flex;align-items:center;justify-content:center;width:2.3em;height:2.3em;border-radius:50%;border:3px solid currentColor;font-size:1.5em;line-height:1}
 #pg .pg-who-edit{position:absolute;top:.3em;right:.3em;width:2.1em;height:2.1em;border-radius:50%;border:2px solid #b9a37a;background:#fff;color:var(--pg-muted);padding:.35em;cursor:pointer}
 .pg-who-edit svg{width:100%;height:100%;display:block}
 .pg-edit{display:flex;flex-direction:column;gap:.5em;text-align:left}
 .pg-edit label{color:var(--pg-muted);font-size:.9em}
 .pg-avs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
-#pg .pg-av-b{display:flex;flex-direction:column;align-items:center;gap:.2em;padding:.4em .2em;border-radius:12px;border:3px solid transparent;background:#fffaf0;color:var(--pg-ink);font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer}
-.pg-av-b .pg-av{width:3.4em;height:3.4em}
+#pg .pg-av-b{font-size:1em;display:flex;flex-direction:column;align-items:center;gap:.2em;padding:.4em .2em;border-radius:12px;border:3px solid transparent;background:#fffaf0;color:var(--pg-ink);font-family:"Jua","Malgun Gothic",sans-serif;cursor:pointer}
+.pg-av-b .pg-av{width:4.2em;height:4.2em}
 #pg .pg-av-b[aria-pressed="true"]{border-color:var(--pg-red);background:#fff}
 .pg-who-pick:focus-visible,.pg-who-edit:focus-visible,.pg-av-b:focus-visible{outline:4px solid var(--pg-yellow);outline-offset:2px}
 .pg-add-row{display:flex;gap:.5em}
@@ -195,24 +197,32 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-err{color:#c0392b;font-size:.92em;min-height:1.2em;text-align:center}
 .pg-err:empty{min-height:0}
 .pg-ids{display:flex;flex-direction:column;gap:.5em}
-.pg-who-one .pg-av{width:5em;height:5em;margin:0 auto}
-.pg-sheet.me{width:min(100%,40em)}
-.pg-me{display:flex;align-items:center;justify-content:center;gap:1.2em;flex-wrap:wrap}
-.pg-me-av .pg-av{width:8.5em;height:8.5em;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.pg-who-one .pg-av{width:6em;height:9em;margin:0 auto}
+/* 내 캐릭터 창: 넓으면 왼쪽 캐릭터 · 오른쪽 고르기(칸만 스크롤), 좁으면 위아래 */
+.pg-sheet.me{width:min(100%,54em)}
+.pg-me-cols{flex:none;display:flex;gap:1.2em;align-items:flex-start}
+.pg-me-cols>.pg-me{flex:none;width:14em;display:flex;flex-direction:column;align-items:center;gap:.8em}
+.pg-me-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:.7em}
+.pg-me-grid{max-height:min(27em,52vh);overflow:auto;padding:4px;display:flex;flex-direction:column;gap:.4em}
+#pg .pg-me-av{border:0;background:none;padding:0;cursor:pointer;border-radius:20px}
+.pg-me-av:focus-visible{outline:4px solid var(--pg-yellow);outline-offset:2px}
+.pg-me-av .pg-av{width:13em;height:19.5em;border:4px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+@media (max-width:760px){.pg-me-cols{flex-direction:column;align-items:stretch}.pg-me-cols>.pg-me{width:auto;flex-direction:row;justify-content:center}.pg-me-av .pg-av{width:8.6em;height:12.9em}.pg-me-grid{max-height:none;overflow:visible;padding:0}}
+@media (max-height:640px) and (min-width:761px){.pg-me-av .pg-av{width:9em;height:13.5em}}
 .pg-gift{display:flex;flex-direction:column;align-items:center;gap:.4em;max-width:15em}
 .pg-gift small{font-size:.78em;color:var(--pg-muted)}
 .pg-gift .pg-got .pg-av{width:4.5em;height:4.5em}
 .pg-giftbox{font-size:3em;line-height:1.1}
 .pg-giftbox.off{filter:grayscale(1);opacity:.45}
 .pg-giftbox.pg-shake{animation:pgShake .2s ease-in-out infinite alternate}
-.pg-none{display:flex;align-items:center;justify-content:center;width:3.4em;height:3.4em;border-radius:50%;border:2px dashed #c9b993;color:#9b8a68;font-size:.9em}
+.pg-none{display:flex;align-items:center;justify-content:center;width:4.2em;height:4.2em;box-sizing:border-box;border-radius:22%;border:2px dashed #c9b993;color:#9b8a68;font-size:.9em}
 #pg .pg-av-b.lock{cursor:default;opacity:.55}
-.pg-av-b.lock .pg-none{font-size:1.4em}
+.pg-av-b.lock .pg-none{font-size:1.4em;width:3em;height:3em}
 .pg-me-btns{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap}
 .pg-online{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4em;text-align:left}
 .pg-online li{display:flex;align-items:center;gap:.6em;background:#fff;border-radius:12px;padding:.4em .7em}
 .pg-online li.me{outline:2px solid #3fbf5a}
-.pg-online .pg-av{width:2.6em;height:2.6em}
+.pg-online .pg-av{width:2.2em;height:3.3em}
 .pg-online b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.1em}
 .pg-online b small{font-size:.75em;color:var(--pg-muted)}
 .pg-online span{margin-left:auto;color:var(--pg-muted);font-size:.9em;white-space:nowrap}
@@ -225,7 +235,7 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 #pg .pg-btn.small{font-size:.9em;padding:.3em .7em}
 .pg-online li .pg-btn{margin-left:.4em;white-space:nowrap}
 .pg-inv-row{display:flex;align-items:center;gap:.5em;background:#fff;border-radius:12px;padding:.4em .6em;text-align:left}
-.pg-inv-row .pg-av{width:2.4em;height:2.4em}
+.pg-inv-row .pg-av{width:2.2em;height:3.3em}
 .pg-inv-row span{flex:1;min-width:0}
 .pg-toast{position:absolute;top:3.6em;left:50%;transform:translateX(-50%);z-index:40;background:rgba(27,20,12,.88);color:#fff;border-radius:999px;padding:.5em 1.2em;font-size:1em;max-width:90%;text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .pg-toast[hidden]{display:none}
@@ -243,7 +253,8 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pgn-seat-w{flex:1;display:flex;flex-direction:column;gap:.3em;min-width:0}
 .pgn-seat-b{display:flex;align-items:center;gap:.5em;background:#fff;border:2px solid #d8c9a6;border-radius:12px;padding:.35em .6em}
 .pgn-seat-b>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pgn-seat-b .pg-av{width:2em;height:2em}
+.pgn-seat-b .pg-av{width:1.7em;height:2.55em;margin:0}
+.pgn-seat-b .pg-av.sq{width:2.2em;height:2.2em}
 .pgn-st{font-style:normal;white-space:nowrap;border-radius:999px;padding:.1em .6em;font-size:.78em}
 .pgn-st.ok{background:#dff3d8;color:#2f6b2f}
 .pgn-st.wait{background:#fff1c4;color:#8a6514}
@@ -260,3 +271,16 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pgn-wait{text-align:center;font-weight:700;color:#2d4a7a}
 .pg-inv-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:.5em}
 .pg-inv-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:.5em}
+
+/* ---------- 공부 친구(js/buddy.js): 문제 화면 구석의 내 캐릭터 ---------- */
+.pg-bud{position:absolute;z-index:6}
+.pg-bud[hidden]{display:none}
+#pg .pg-bud-a{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
+.pg-bud .pg-av{width:100%;height:100%;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.28)}
+#pg .pg-bud-x{position:absolute;top:-10px;right:-10px;width:30px;height:30px;border-radius:50%;border:2px solid #b9a37a;background:#fff;color:#6b5a40;font-size:13px;line-height:1;padding:0;cursor:pointer;opacity:.75}
+#pg .pg-bud-x:hover{opacity:1}
+.pg-bud.pop{pointer-events:none;animation:pgBudUp .25s ease-out}
+.pg-bud.pop .pg-bud-x{display:none}
+@keyframes pgBudUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.pg-bud.star .pg-av{border-color:var(--pg-yellow);box-shadow:0 0 0 4px rgba(255,216,74,.55),0 0 24px rgba(255,200,40,.8)}
+@media (prefers-reduced-motion:reduce){.pg-bud.pop{animation:none}}

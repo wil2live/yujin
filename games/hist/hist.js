@@ -348,14 +348,14 @@ window.HistRoom = (function () {
       var ok = p.type === 'pick' ? v === p.a : +v === p.a;
       if (ok) {
         Q.locked = true; p.res = Q.tries === 0 ? 1 : 2; if (Q.tries === 0) Q.first++;
-        beep('ok'); say(pick(PRAISE), 'happy');
+        beep('ok'); if (ctx.buddy) ctx.buddy('right'); say(pick(PRAISE), 'happy');
         var qel = $('#hxQ'); if (qel) qel.classList.add('right');
         if (p.type === 'pick') markPart(p.a); else { var b = body.querySelector('[data-ch="' + v + '"]'); if (b) b.classList.add('right'); }
         if (p.exp && Q.tries === 0 && p.kind === 'think') { var af = $('#hxAfter'); af.innerHTML = '<div class="hx-show">' + p.exp + '<button class="hx-btn go" type="button" data-act="nextq">다음 ▶</button></div>'; af.querySelector('.hx-btn').focus(); return; }
         later(nextQ, p.kind === 'think' ? 1100 : 850);
         return;
       }
-      Q.tries++; beep('no'); shake($('#hxQ'));
+      Q.tries++; beep('no'); if (ctx.buddy) ctx.buddy('wrong'); shake($('#hxQ'));
       if (p.type !== 'pick') { var wb = body.querySelector('[data-ch="' + v + '"]'); if (wb) { wb.classList.add('wrong'); wb.disabled = true; } }
       if (Q.tries === 1) {
         say(pick(CHEER), 'think');

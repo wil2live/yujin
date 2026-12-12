@@ -218,6 +218,7 @@ window.MathRoom = (function () {
         p.res = Q.tries === 0 ? 1 : 2;
         if (Q.tries === 0) Q.first++;
         beep(true);
+        if (ctx.buddy) ctx.buddy('right');
         guide('happy', PRAISE[Math.floor(Math.random() * PRAISE.length)]);
         var qel = body.querySelector('#mxQ'); if (qel) qel.classList.add('right');
         if (p.type === 'choice') { var b = body.querySelector('[data-ch="' + val + '"]'); if (b) b.classList.add('right'); }
@@ -227,6 +228,7 @@ window.MathRoom = (function () {
       }
       Q.tries++;
       beep(false);
+      if (ctx.buddy) ctx.buddy('wrong');
       var q2 = body.querySelector('#mxQ'); if (q2) { q2.classList.remove('shake'); void q2.offsetWidth; q2.classList.add('shake'); }
       if (p.type === 'choice') { Q.wrongChoice[val] = 1; var wb = body.querySelector('[data-ch="' + val + '"]'); if (wb) { wb.classList.add('wrong'); wb.disabled = true; } }
       if (Q.tries === 1) {
