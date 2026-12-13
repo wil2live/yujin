@@ -38,6 +38,7 @@ window.PG_DUEL = function (host, ctx, S) {
   }
   var beepAc = null;
   function beep(hi) {
+    if (!ctx.fxOn()) return;
     try {
       beepAc = beepAc || new (window.AudioContext || window.webkitAudioContext)();
       var o = beepAc.createOscillator(), g = beepAc.createGain(), t = beepAc.currentTime;
@@ -245,6 +246,7 @@ window.PG_DUEL = function (host, ctx, S) {
   function drawSide() {
     var side = body.querySelector('#duSide');
     if (!G || !side) return;
+    if (ctx.turn && !G.over) ctx.turn(seat());
     if (rv) { side.innerHTML = reviewSide(); return; }
     var t = turn(), sp = seat(), top = flipped() ? 0 : 1, h = '<div class="du-players">' + playerCard(top) + playerCard(1 - top) + '</div>';
     if (G.over) {
@@ -344,7 +346,8 @@ window.PG_DUEL = function (host, ctx, S) {
     }
     draw();
     var title = v.win != null ? esc(G.seats[v.win].name) + ' 승리!' : '비겼어요!';
-    var h = '<div class="du-over"><div class="du-over-b"><h2>' + title + '</h2>' + (v.win != null ? '<div class="du-winp">' + S.side[v.win].icon + face(G.seats[v.win]) + '</div>' : '') +
+    var big = ctx.cheer ? ctx.cheer(v.win != null ? [G.seats[v.win]] : G.seats, G.seats) : '';
+    var h = '<div class="du-over"><div class="du-over-b"><h2>' + title + '</h2>' + big + (v.win != null ? '<div class="du-winp">' + S.side[v.win].icon + (big && G.seats[v.win].kind !== 'cpu' ? '' : face(G.seats[v.win])) + '</div>' : '') +
       '<p class="du-why">' + v.why + '</p>' + (gmsg ? '<p class="du-gmsg">' + gmsg + '</p>' : '') + (star ? '<p class="du-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
       (learn() && G.hist.length ? '<div class="du-ctl"><button class="du-btn" type="button" data-act="review">📝 복기 — 아쉬운 수 다시 보기</button></div>' : '') +
       (np.active() && !np.host() ? '<p class="du-why">방장이 [한 판 더]를 누르면 바로 시작해요</p>' : '') +

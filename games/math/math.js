@@ -67,24 +67,11 @@ window.MathRoom = (function () {
     setBook(pos ? pos.g : ctx.load('math_grade', 2), pos ? pos.t : 1);
     function recKey(b) { return 'math_g' + b.g + (b.t > 1 ? '_' + b.t : ''); }
     var S = null, Q = null, R = makeR(ctx.name);
-    var sound = ctx.load('math_sound', true), ac = null;
 
     function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
     function later(fn, ms) { var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
-    function beep(ok) {
-      if (!sound) return;
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        var notes = ok ? [523, 659, 784] : [330, 262];
-        for (var k = 0; k < notes.length; k++) {
-          var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + k * 0.1;
-          o.type = ok ? 'triangle' : 'sine'; o.frequency.value = notes[k];
-          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.22);
-        }
-      } catch (e) {}
-    }
+    function beep(ok) { ctx.fx(ok ? 'ok' : 'no'); }
 
     /* 기록: math_g<학년> = { best: {단계번호: 별}, last } */
     function rec() { return ctx.load(recKey(book), { best: {}, last: 1 }); }
@@ -116,7 +103,7 @@ window.MathRoom = (function () {
         h += '<button class="mx-gb' + (b === book ? ' on' : '') + '" type="button" data-book="' + b.g + '-' + b.t + '" title="' + esc(b.name) + '">' + esc(b.short) +
           '<i>' + (built ? done + '/' + built : '준비 중') + '</i></button>';
       }
-      h += (lastG != null ? '</span>' : '') + '</div><button class="mx-snd" type="button" data-act="sound">' + (sound ? '🔔 소리 켬' : '🔕 소리 끔') + '</button></div><div class="mx-map" id="mxMap">';
+      h += (lastG != null ? '</span>' : '') + '</div><button class="mx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div><div class="mx-map" id="mxMap">';
       for (var u = 0; u < U.length; u++) {
         var unit = U[u];
         h += '<section class="mx-unit u' + (u % 6) + '"><div class="mx-unit-h"><b>' + esc(unit.name) + '</b><span>' + n + '~' + (n + unit.stages.length - 1) + '단계</span></div><div class="mx-stones">';
@@ -292,7 +279,7 @@ window.MathRoom = (function () {
         if (n > opened(r) && !r.best[n]) return toast('앞 단계를 먼저 해요');
         return startStage(n);
       }
-      if (d.act === 'sound') { sound = !sound; ctx.save('math_sound', sound); return map(); }
+      if (d.act === 'sound') { ctx.fxSet(!ctx.fxOn()); return map(); }
       if (d.act === 'map') { var back = S ? S.n : null; return map(back); }
       if (d.act === 'next') { S.si++; return concept(); }
       if (d.act === 'prev') { S.si--; return concept(); }

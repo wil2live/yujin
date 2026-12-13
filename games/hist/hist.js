@@ -61,24 +61,12 @@ window.HistRoom = (function () {
     setBook(ctx.load('hist_track', 'kr'));
     function recKey(b) { return 'hist_' + (b.id || b); }
     var S = null, E = null, Q = null, R = makeR(ctx.name);
-    var sound = ctx.load('hist_sound', true), ac = null, drag = null, noClickUntil = 0;
+    var drag = null, noClickUntil = 0;
 
     function on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); offs.push(function () { el.removeEventListener(ev, fn, opt); }); }
     function later(fn, ms) { var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
-    function beep(kind) {
-      if (!sound) return;
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        var notes = kind === 'ok' ? [523, 659, 784] : kind === 'put' ? [440, 587] : kind === 'tick' ? [392] : [330, 262];
-        for (var k = 0; k < notes.length; k++) {
-          var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + k * 0.1;
-          o.type = kind === 'no' ? 'sine' : 'triangle'; o.frequency.value = notes[k];
-          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.22);
-        }
-      } catch (e) {}
-    }
+    function beep(kind) { ctx.fx(kind); }
 
     function recOf(k) { return ctx.load(recKey(k), { best: {}, last: 1 }); }
     function rec() { return recOf(book.id); }
@@ -115,7 +103,7 @@ window.HistRoom = (function () {
         for (var sk in RS[k].best) if (RS[k].best[sk]) done++;
         h += '<button class="hx-gb ' + k + (k === book.id ? ' on' : '') + '" type="button" data-book="' + k + '">' + esc(T[k].name) + '<i>' + (built ? done + '/' + built : '준비 중') + '</i></button>';
       });
-      h += '</div><button class="hx-snd" type="button" data-act="sound">' + (sound ? '🔔 소리 켬' : '🔕 소리 끔') + '</button></div>';
+      h += '</div><button class="hx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div>';
       h += '<div class="hx-lanes-h">' + IDS.map(function (k) { return '<span class="' + k + (k === book.id ? ' on' : '') + '">' + esc(T[k].name) + '</span>'; }).join('') + '</div>';
       h += '<div class="hx-map" id="hxMap">';
       var nn = {}; IDS.forEach(function (k) { nn[k] = 1; });
@@ -474,7 +462,7 @@ window.HistRoom = (function () {
         return;
       }
       if (d.act === 'hub' && ctx.hub) return ctx.hub();
-      if (d.act === 'sound') { sound = !sound; ctx.save('hist_sound', sound); return map(); }
+      if (d.act === 'sound') { ctx.fxSet(!ctx.fxOn()); return map(); }
       if (d.act === 'map') { var back = S ? S.n : null; return map(back); }
       if (d.act === 'next') { S.si++; return concept(); }
       if (d.act === 'prev') { S.si--; return concept(); }

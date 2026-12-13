@@ -580,6 +580,7 @@ window.ChessGame = (function () {
     }
     function drawSide() {
       if (!G) return;
+      if (ctx.turn && !G.over) ctx.turn(seatOf(G.s.t));
       if (rv) { body.querySelector('#csSide').innerHTML = reviewSide(); return; }
       var side = body.querySelector('#csSide'), t = G.s.t, sp = seatOf(t), top = G.flip ? 'w' : 'b';
       var h = '<div class="cs-players">' + playerCard(top) + playerCard(other(top)) + '</div>';
@@ -718,7 +719,8 @@ window.ChessGame = (function () {
       }
       draw();
       var title = v.win ? esc(seatOf(v.win).name) + ' 승리!' : '비겼어요!';
-      var h = '<div class="cs-over"><div class="cs-over-b"><h2>' + title + '</h2>' + (v.win ? '<div class="cs-winp">' + pieceIcon(v.win === 'w' ? 'K' : 'k') + face(seatOf(v.win)) + '</div>' : '') +
+      var big = ctx.cheer ? ctx.cheer(v.win ? [seatOf(v.win)] : G.seats, G.seats) : '';
+      var h = '<div class="cs-over"><div class="cs-over-b"><h2>' + title + '</h2>' + big + (v.win ? '<div class="cs-winp">' + pieceIcon(v.win === 'w' ? 'K' : 'k') + (big && seatOf(v.win).kind !== 'cpu' ? '' : face(seatOf(v.win))) + '</div>' : '') +
         '<p class="cs-why">' + WHY[v.kind] + '</p>' + (gmsg ? '<p class="cs-gmsg">' + gmsg + '</p>' : '') + (star ? '<p class="cs-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '') +
         (learn() && G.past.length ? '<div class="cs-ctl"><button class="cs-btn" type="button" data-act="review">📝 복기 — 아쉬운 수 다시 보기</button></div>' : '') +
         (np.active() && !np.host() ? '<p class="cs-why">방장이 [한 판 더]를 누르면 바로 시작해요</p>' : '') +

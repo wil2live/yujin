@@ -391,6 +391,7 @@ window.GlowGame = (function () {
     }
     function drawSide() {
       if (!G) return;
+      if (ctx.turn && !G.over) ctx.turn(seat());
       var side = body.querySelector('#ixSide'), s = seat(), i, h = '<div class="ix-players">';
       for (i = 0; i < G.seats.length; i++) {
         var p = G.seats[i];
@@ -536,7 +537,7 @@ window.GlowGame = (function () {
       draw();
       var winners = [rank[0]];
       if (G.win18 < 0) for (i = 1; i < rank.length; i++) if (cmp(G.sc[rank[i]], G.sc[rank[0]]) === 0) winners.push(rank[i]);
-      var h = '<div class="ix-over"><div class="ix-over-b"><h2>' + (winners.length > 1 ? '비겼어요!' : esc(G.seats[winners[0]].name) + ' 승리!') + '</h2>' +
+      var h = '<div class="ix-over"><div class="ix-over-b"><h2>' + (winners.length > 1 ? '비겼어요!' : esc(G.seats[winners[0]].name) + ' 승리!') + '</h2>' + (ctx.cheer ? ctx.cheer(winners.map(function (k) { return G.seats[k]; }), G.seats) : '') +
         '<p class="ix-why">' + (G.win18 >= 0 ? '여섯 빛을 모두 18점까지 채웠어요!' : '가장 약한 빛 점수를 견줘요 (같으면 그다음 약한 빛).') + '</p><ol>';
       for (i = 0; i < rank.length; i++) {
         var si = rank[i], low = Math.min.apply(null, G.sc[si]);

@@ -356,6 +356,7 @@ window.BasketGame = (function () {
       return { html: r + '</div>', sc: sc };
     }
     function drawSide() {
+      if (ctx.turn && !G.over) ctx.turn(seat());
       var side = body.querySelector('#fbSide'), s = seat(), i, h = '<div class="fbk-players">';
       for (i = 0; i < G.seats.length; i++) {
         var p = G.seats[i], hv = haveHTML(i);
@@ -466,7 +467,7 @@ window.BasketGame = (function () {
       draw();
       var winners = [rank[0]];
       for (i = 1; i < rank.length; i++) if (sc[rank[i]].total === sc[rank[0]].total && G.have[rank[i]].p === G.have[rank[0]].p) winners.push(rank[i]);
-      var h = '<div class="fbk-over"><div class="fbk-over-b"><h2>' + (winners.length > 1 ? '비겼어요!' : esc(G.seats[winners[0]].name) + ' 승리!') + '</h2>' +
+      var h = '<div class="fbk-over"><div class="fbk-over-b"><h2>' + (winners.length > 1 ? '비겼어요!' : esc(G.seats[winners[0]].name) + ' 승리!') + '</h2>' + (ctx.cheer ? ctx.cheer(winners.map(function (k) { return G.seats[k]; }), G.seats) : '') +
         '<p class="fbk-why">많은 3가지 열매는 더하기, 나머지는 빼기 · 점수가 같으면 구름이 많은 사람</p><ol>';
       for (i = 0; i < rank.length; i++) {
         var si = rank[i], s = sc[si], hv = haveHTML(si);

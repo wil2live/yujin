@@ -283,6 +283,7 @@ window.HanyangGame = (function () {
 
     var ac = null;
     function beep(ok) {
+      if (!ctx.fxOn()) return;
       try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)();
         var notes = ok ? [660, 880] : [300, 220];
@@ -442,6 +443,7 @@ window.HanyangGame = (function () {
       return h + '<span class="hyg-pmeta">찜 ' + pl.res.length + (pl.nobles.length ? ' · 귀인 ' + pl.nobles.length : '') + ' · 물건 ' + tokTotal(pl) + '/10</span></div>';
     }
     function drawSide() {
+      if (ctx.turn && !G.over) ctx.turn(seat());
       var side = body.querySelector('#hySide'), s = seat(), pl = P(), i, h = '<div class="hyg-players">';
       for (i = 0; i < G.n; i++) {
         var q = G.pl[i], now = i === G.cur && !G.over;
@@ -609,7 +611,7 @@ window.HanyangGame = (function () {
       }
       beep(true);
       draw();
-      var w = rank[0], h = '<div class="hyg-over"><div class="hyg-over-b"><h2>' + esc(G.seats[w].name) + ' 승리!</h2>' +
+      var w = rank[0], h = '<div class="hyg-over"><div class="hyg-over-b"><h2>' + esc(G.seats[w].name) + ' 승리!</h2>' + (ctx.cheer ? ctx.cheer([G.seats[w]], G.seats) : '') +
         '<p class="hyg-why c">' + pts(G.pl[w]) + '점으로 한양 제일의 거상이 되었어요</p><ol>';
       for (i = 0; i < rank.length; i++) {
         var si = rank[i], q = G.pl[si];

@@ -382,6 +382,7 @@ window.MazeGame = (function () {
       return h + '</div>';
     }
     function drawSide() {
+      if (ctx.turn && !G.over) ctx.turn(seat());
       var side = body.querySelector('#mzSide'), s = seat(), i, h = '<div class="mzg-players">';
       for (i = 0; i < G.seats.length; i++) {
         var p = G.seats[i];
@@ -488,7 +489,7 @@ window.MazeGame = (function () {
       else if (hasHuman && !G.starGiven) { G.starGiven = true; ctx.addStars('play', 1); star = true; }
       if (!np.active()) ctx.save('maze_game', null);
       draw();
-      var h = '<div class="mzg-over"><div class="mzg-over-b"><h2>' + esc(G.seats[G.winner].name) + ' 승리!</h2>' +
+      var h = '<div class="mzg-over"><div class="mzg-over-b"><h2>' + esc(G.seats[G.winner].name) + ' 승리!</h2>' + (ctx.cheer ? ctx.cheer([G.seats[G.winner]], G.seats) : '') +
         '<p class="mzg-why">보물 ' + G.goals[G.winner].length + '개를 모두 찾고 출발점에 먼저 돌아왔어요</p><ol>';
       for (i = 0; i < rank.length; i++) {
         var si = rank[i];

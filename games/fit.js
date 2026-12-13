@@ -293,6 +293,7 @@ window.FitGame = (function () {
       return h;
     }
     function drawSide() {
+      if (ctx.turn) ctx.turn(mode === 'solo' ? null : D.seats[D.who] || D.seats[D.seats.length - 1]);
       var side = body.querySelector('#fxSide'); if (!side) return;
       var h = '<div class="fx-say">' + (sel == null ? '조각을 고르고 판을 누르세요.' : (ghost && ghost.ok ? '좋아요! 한 번 더 누르면 놓여요.' : '놓을 칸을 누르세요.')) + '</div><div class="fx-tray">';
       for (var i = 0; i < P.length; i++) {
@@ -387,7 +388,7 @@ window.FitGame = (function () {
         ctx.save('fit_clears', clears);
         if (star) ctx.addStars('play', 1);
         if (level >= best) { best = level + 1; ctx.save('fit_best', best); }
-        overlay('<h2>다 맞췄어요!</h2><p class="fx-big">' + secText(ms) + '</p>' +
+        overlay('<h2>다 맞췄어요!</h2>' + (ctx.cheer ? ctx.cheer(null, null, 'happy') : '') + '<p class="fx-big">' + secText(ms) + '</p>' +
           (star ? '<p class="fx-star"><i class="pg-star play"></i>놀이 별 1개를 받았어요</p>' : '<p class="fx-note">' + (STAR_EVERY - clears % STAR_EVERY) + '문제 더 풀면 놀이 별</p>') +
           '<div class="fx-go-row"><button class="fx-btn" type="button" data-act="menu">처음 화면</button><button class="fx-btn" type="button" data-act="again">다시 하기</button><button class="fx-btn go" type="button" data-act="next">다음 단계</button></div>');
       } else duelDone(ms);
@@ -396,7 +397,7 @@ window.FitGame = (function () {
       if (done) return;
       done = true; stopClock(); sel = null; ghost = null; drawBoard();
       if (mode === 'solo') {
-        overlay('<h2>시간이 다 됐어요</h2><p>다시 해 볼까요? 모래시계는 처음 화면에서 끌 수 있어요.</p>' +
+        overlay('<h2>시간이 다 됐어요</h2>' + (ctx.cheer ? ctx.cheer(null, null, 'think') : '') + '<p>다시 해 볼까요? 모래시계는 처음 화면에서 끌 수 있어요.</p>' +
           '<div class="fx-go-row"><button class="fx-btn" type="button" data-act="menu">처음 화면</button><button class="fx-btn go" type="button" data-act="again">다시 하기</button></div>');
       } else duelDone(null);
     }
@@ -443,7 +444,7 @@ window.FitGame = (function () {
     function gemText(n) { var s = ''; for (var i = 0; i < n; i++) s += '💎'; return s || '-'; }
     function duelEnd(roundHTML) {
       var order = D.seats.map(function (p, k) { return k; }).sort(function (a, b) { return D.gems[b] - D.gems[a] || D.total[a] - D.total[b]; });
-      var top = order[0], h = roundHTML + '<h2 class="fx-final">' + esc(D.seats[top].name) + ' 우승!</h2><ol class="fx-res">';
+      var top = order[0], h = roundHTML + '<h2 class="fx-final">' + esc(D.seats[top].name) + ' 우승!</h2>' + (ctx.cheer ? ctx.cheer([D.seats[top]], D.seats) : '') + '<ol class="fx-res">';
       for (var i = 0; i < order.length; i++) {
         var k = order[i];
         h += '<li>' + ctx.avatar(D.seats[k].avatar, 'mini') + '<span>' + esc(D.seats[k].name) + '</span><small>모두 ' + secText(D.total[k]) + '</small><b>💎 ' + D.gems[k] + '</b></li>';

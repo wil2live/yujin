@@ -351,6 +351,7 @@ window.PiecesGame = (function () {
     }
     function drawSide() {
       if (!G) return;
+      if (ctx.turn && !G.over) ctx.turn(seat());
       var side = body.querySelector('#pzSide'), s = seat(), h = '<div class="pz-players">', i;
       for (i = 0; i < G.seats.length; i++) {
         var p = G.seats[i];
@@ -481,7 +482,7 @@ window.PiecesGame = (function () {
       draw();
       var top = rank[0].sc, winners = [];
       for (i = 0; i < rank.length; i++) if (rank[i].sc === top) winners.push(G.seats[rank[i].i].name);
-      var h = '<div class="pz-over"><div class="pz-over-b"><h2>' + (winners.length > 1 ? '비겼어요!' : esc(winners[0]) + ' 승리!') + '</h2><ol>';
+      var h = '<div class="pz-over"><div class="pz-over-b"><h2>' + (winners.length > 1 ? '비겼어요!' : esc(winners[0]) + ' 승리!') + '</h2>' + (ctx.cheer ? ctx.cheer(rank.filter(function (r) { return r.sc === top; }).map(function (r) { return G.seats[r.i]; }), G.seats) : '') + '<ol>';
       for (i = 0; i < rank.length; i++) {
         var r = rank[i], p = G.seats[r.i];
         h += '<li><span class="pz-sw ' + COLORS[r.i].k + '"></span><span class="pz-pl-n">' + esc(p.name) + '</span><b>' + r.sc + '점</b><small>' +

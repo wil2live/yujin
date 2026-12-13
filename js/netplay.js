@@ -30,6 +30,7 @@ window.PG_NETPLAY = function (ctx, o) {
   }
   var ac = null;
   function beep() {
+    if (ctx.fxOn && !ctx.fxOn()) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       [660, 880].forEach(function (f, k) {

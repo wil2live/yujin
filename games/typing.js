@@ -288,6 +288,7 @@ window.TypingRoom = (function () {
       if (!ex) return;
       if (charOf(code, shift, ex.c) === ex.c) {
         L.ok++; L.pos++; if (!L.t0) L.t0 = Date.now();
+        ctx.fx(L.pos >= L.strokes.length ? 'put' : 'key');
         flashKey(code, 'hit');
         if (L.pos >= L.strokes.length) {
           drawLesson();
@@ -302,7 +303,7 @@ window.TypingRoom = (function () {
         }
         drawLesson();
       } else {
-        L.bad++; flashKey(code, 'miss'); drawStat();
+        L.bad++; ctx.fx('miss'); flashKey(code, 'miss'); drawStat();
         var c = body.querySelector('#tpLine .c'); if (c) { c.classList.remove('oops'); void c.offsetWidth; c.classList.add('oops'); }
       }
     }
@@ -386,7 +387,7 @@ window.TypingRoom = (function () {
       if (!it) return;
       var ex = it.strokes[it.pos];
       if (charOf(code, shift, ex.c) === ex.c) {
-        it.pos++; flashKey(code, 'hit');
+        it.pos++; ctx.fx(it.pos >= it.strokes.length ? 'put' : 'key'); flashKey(code, 'hit');
         if (it.pos >= it.strokes.length) {
           G.items.shift(); G.score += it.strokes.length; G.pops++;
           if (G.pops % 5 === 0) { G.fall *= 1.1; G.gap = Math.max(G.kind === 'word' ? 1.6 : 0.9, G.gap * 0.92); }
@@ -395,7 +396,7 @@ window.TypingRoom = (function () {
           if (G.items[0]) drawDrop(G.items[0]);
           gameStat();
         } else drawDrop(it);
-      } else { G.bad++; flashKey(code, 'miss'); }
+      } else { G.bad++; ctx.fx('miss'); flashKey(code, 'miss'); }
     }
     function gameOver() {
       view = 'over';

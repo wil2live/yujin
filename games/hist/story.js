@@ -17,22 +17,7 @@
     '약 1100년 전 ~ 630년 전', '약 630년 전 ~ 420년 전', '약 420년 전 ~ 150년 전', '약 150년 전 ~ 80년 전', '약 80년 전 ~ 지금'];
   var ERA_N = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-  function makeSound(ctx) {
-    var ac = null;
-    return function beep(kind) {
-      if (!ctx.load('hist_sound', true)) return;
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        var notes = kind === 'ok' ? [523, 659, 784] : kind === 'put' ? [440, 587] : kind === 'fan' ? [523, 659, 784, 1047] : [330, 262];
-        for (var k = 0; k < notes.length; k++) {
-          var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + k * 0.1;
-          o.type = kind === 'no' ? 'sine' : 'triangle'; o.frequency.value = notes[k];
-          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.22);
-        }
-      } catch (e) {}
-    };
-  }
+  function makeSound(ctx) { return function (kind) { ctx.fx(kind); }; }
   /* 시간순 공부 단계: 만들었는지 · 열렸는지 */
   function stageInfo(ctx, L) {
     var T = window.HistTracks; if (!L || !T || !T[L.k]) return null;
@@ -169,10 +154,10 @@
     }
     function board() {
       clearTimers(); view = 'board'; S = null; Q = null; P = null;
-      var r = rec(), done = ALL.filter(function (s) { return r.done[s.id]; }), sound = ctx.load('hist_sound', true);
+      var r = rec(), done = ALL.filter(function (s) { return r.done[s.id]; });
       var h = '<div class="hx-head">' + (ctx.hub ? '<button class="hx-snd hx-hub" type="button" data-act="hub">← 역사공부</button>' : '') + A.guide('happy') +
         '<h1>나의 역사 <em>보물지도</em></h1><span class="hs-count">모은 이야기 <b>' + done.length + '</b> / ' + ALL.length + '</span>' +
-        '<button class="hx-snd" type="button" data-act="sound">' + (sound ? '🔔 소리 켬' : '🔕 소리 끔') + '</button></div>';
+        '<button class="hx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div>';
       h += '<div class="hs-board" id="hsBoard">';
       if (!done.length) h += '<div class="hs-empty">' + guideHTML('', '아직 보물지도가 비어 있어요. 아래에서 <b>이야기</b>를 하나 골라 들어 봐요! 다 들으면 <b>언제</b> · <b>어디</b> 일인지 지도에 붙어요.', true) + '</div>';
       /* 언제? — 시대 칸 연대표 */
@@ -437,7 +422,7 @@
       if (d.drop && P) return drop(d.drop);
       switch (d.act) {
         case 'hub': return ctx.hub && ctx.hub();
-        case 'sound': ctx.save('hist_sound', !ctx.load('hist_sound', true)); return board();
+        case 'sound': ctx.fxSet(!ctx.fxOn()); return board();
         case 'board': return board();
         case 'listen': view = 'scene'; return scene();
         case 'next': S.si++; return scene();

@@ -1,6 +1,7 @@
 /* 공통 틀: 첫 화면(공부방 · 놀이방), 맨 위 줄, 이름 고르기, '만드는 중' 안내, 놀이 띄우기.
    놀이마다 mount(host, ctx) 를 부르고, 나갈 때 돌려받은 함수를 불러 정리합니다. */
 (function () {
+  var VO = window.PG_VOICE, SND = window.PG_SOUND;
   var C = window.PG_CONFIG, D = window.PG_STORE, ROOMS = window.PG_ROOMS, AV = window.PG_AVATARS, RW = window.PG_REWARD;
   var root = document.getElementById('pg');
   var unmount = null, overlay = null;
@@ -55,6 +56,7 @@
       (place ? '<div class="pg-place">' + esc(place) + '</div>' : '') +
       '<div class="pg-chips">' +
       '<button class="pg-chip" data-do="reward" type="button" aria-label="별과 스티커"><i class="pg-star study"></i><span class="pg-w">공부 </span>' + D.left('study') + '<i class="pg-star play"></i><span class="pg-w">놀이 </span>' + D.left('play') + '</button>' +
+      (VO.can ? '<button class="pg-chip pg-vo' + (VO.on() ? '' : ' off') + '" data-do="voice" type="button" aria-pressed="' + VO.on() + '" aria-label="읽어 주기 ' + (VO.on() ? '끄기' : '켜기') + '">' + (VO.on() ? '🔊<span> 음성 켬</span>' : '🔇<span> 음성 끔</span>') + '</button>' : '') +
       (canFs() ? '<button class="pg-chip pg-fs" data-do="fs" type="button" aria-label="' + (fsOn() ? '전체 화면 끄기' : '전체 화면') + '">' + (fsOn() ? '⤡<span> 작게</span>' : '⛶<span> 전체 화면</span>') + '</button>' : '') +
       (ACCT && inbox.length ? '<button class="pg-chip pg-inv" data-do="inbox" type="button">📨<span> 초대</span> ' + inbox.length + '</button>' : '') +
       (ACCT && online ? '<button class="pg-chip pg-on" data-do="online" type="button" aria-label="지금 접속한 사람 ' + online.length + '명"><i class="pg-dot"></i>' + online.length + '<span>명</span></button>' : '') +
@@ -90,22 +92,34 @@
 
   /* 공부 친구: 공부방에서 문제 풀 때 함께 있는 내 캐릭터(js/buddy.js). 끄고 켜기는 사람마다 저장(buddy) */
   var bud = null;
-  function budStop() { if (bud) { bud.stop(); bud = null; } }
+  /* 놀이 친구: 놀이방 옆 칸의 차례인 사람 캐릭터(pal). 끄고 켜기는 buddy_play, palSeat = 마지막으로 차례였던 사람 */
+  var pal = null, palSeat = null, palCpu = false;
+  function palOn() { return !!D.load('buddy_play', true); }
+  function seatAv(s) { var p = D.current(); return s && p && s.id !== p.id ? s.avatar : p.avatar; }       /* 나는 놀이 중에 갈아입어도 바로 */
+  function budStop() { if (bud) { bud.stop(); bud = null; } if (pal) { pal.stop(); pal = null; } }
   function budStart() {
     budStop();
     var f = itemOf((location.hash || '').replace('#', '')), host = document.getElementById('pgHost');
+    if (host && f && f.item.mount && f.room.id === 'play' && palOn()) {
+      pal = window.PG_BUDDY.play(host, {
+        seat: function () { return { key: palSeat ? palSeat.id : 'me', avatar: seatAv(palSeat), cpu: palCpu }; },
+        off: function () { D.save('buddy_play', false); budStop(); toast('쉬러 갔어요. 내 캐릭터 창에서 다시 부를 수 있어요'); }
+      });
+      return;
+    }
     if (!host || !f || f.room.id !== 'study' || !D.load('buddy', true)) return;
     bud = window.PG_BUDDY.start(host, { avatar: function () { return D.current().avatar; }, off: function () { D.save('buddy', false); budStop(); toast('쉬러 갔어요. 내 캐릭터 창에서 다시 부를 수 있어요'); } });
   }
   function closeGame() {
-    budStop();
+    budStop(); VO.detach();
     if (unmount) { try { unmount(); } catch (e) {} unmount = null; }
   }
 
   function playGame(id) {
     var found = itemOf(id);
     if (!found || !found.item.mount || !D.current()) { location.hash = '#home'; return; }
-    closeGame();
+    closeGame(); palSeat = null; palCpu = false;
+    var turnKey = null;
     root.className = 'at-game';
     root.innerHTML = '<div id="pgBar">' + barHTML(found.item.name, found.room.name) + '</div><div class="pg-host" id="pgHost"></div>';
     var p = D.current(), lastLog = 0;
@@ -120,6 +134,7 @@
       /* 별을 받으면 활동 기록에도 남김(놀이가 방금 ctx.log 로 자세히 남겼으면 겹치지 않게 건너뜀) */
       addStars: function (k, n) {
         D.addStars(k, n);
+        SND.fx('star');
         if (bud) bud.on('star');
         if (Date.now() - lastLog > 1500) D.log({ room: found.item.name, text: (k === 'play' ? '놀이' : '공부') + ' 별을 받았어요', stars: n, kind: k });
         refreshBar(found);
@@ -129,17 +144,34 @@
       load: D.load, save: D.save,
       /* 공부 친구에게 알림: 'right' 맞힘 · 'wrong' 틀림 (별은 addStars 가 알아서) */
       buddy: function (kind) { if (bud) bud.on(kind); },
+      /* 놀이 친구: 차례가 바뀌면 turn(자리). 결과 창에는 cheer(이긴 자리들, 모든 자리) — 사람이 이기면 이긴 사람이 기뻐하고, 컴퓨터가 이기면 함께한 사람이 인사.
+         자리 없이 혼자 하는 놀이는 cheer(null, null, 'happy' | 'think') */
+      turn: function (s) {
+        var tk = s ? s.id + '|' + s.name + '|' + s.kind : '';
+        if (turnKey && tk && tk !== turnKey && !/^(janggi|baduk|omok)$/.test(id)) SND.fx('put');      /* 그 셋은 놓는 소리가 따로 있음(duel.js) */
+        turnKey = tk;
+        palCpu = !!s && s.kind === 'cpu'; if (!s || !palCpu) palSeat = s || null; if (pal) pal.refresh(); },
+      cheer: function (win, all, act) {
+        if (!palOn()) return '';
+        function men(l) { return (l || []).filter(function (s) { return s && s.kind !== 'cpu'; }).map(seatAv); }
+        if (!win) return window.PG_BUDDY.cheer([D.current().avatar], act || 'happy');
+        var w = men(win);
+        return w.length ? window.PG_BUDDY.cheer(w, 'happy') : window.PG_BUDDY.cheer(men(all), 'wave');
+      },
       /* 함께하기(계정 방식에서만): uid = 내 DB 번호, online() = 지금 접속한 다른 사람, net = 판 · 초대 저장, room = 이번에 넘겨받은 명령 */
       uid: ACCT ? D.uid() : null,
       online: function () { return ACCT && online ? online.filter(function (o) { return !o.me; }).map(function (o) { return { uid: o.id, name: o.name, avatar: o.avatar, place: o.place }; }) : []; },
       net: ACCT ? D.net : null,
       room: NET_GAMES[id] ? joinCmd : null,
+      /* 소리(js/voice.js): fx('ok' 맞힘 · 'no' 틀림 · 'put' 놓기 · 'tick' · 'fan' 끝). 읽어 주기는 틀이 화면을 보고 알아서 함 */
+      fx: SND.fx, fxOn: SND.on, fxSet: SND.set,
       toast: function (msg) { toast(msg); },
       showBar: function (on) { var b = document.getElementById('pgBar'); if (b) b.hidden = !on; },
       exit: function () { location.hash = '#home'; }
     };
     unmount = found.item.mount(document.getElementById('pgHost'), ctx);
     budStart();
+    VO.attach(document.getElementById('pgHost'));
     joinCmd = null;
   }
   function refreshBar(found) {
@@ -252,6 +284,7 @@
   }
   function refreshBarAny() {
     if (bud) bud.refresh();
+    if (pal) pal.refresh();
     var id = (location.hash || '').replace('#', ''), f = itemOf(id), b = document.getElementById('pgBar');
     if (b && f) { b.innerHTML = barHTML(f.item.name, f.room.name); return; }
     var hb = root.querySelector('.pg-bar');
@@ -265,7 +298,7 @@
     showReward('draw');
     refreshBarAny();
     setTimeout(function () {
-      rwBusy = false; rwLast = id;
+      rwBusy = false; rwLast = id; SND.fx('fan');
       var s = RW.byId(id);
       D.log({ room: '스티커 뽑기', text: s.name + ' 스티커를 뽑았어요' + (s.g ? ' (' + RW.GRADE[s.g] + ')' : ''), stars: 0, kind: kind });
       if (overlay && overlay.getAttribute('data-kind') === 'reward' && rwTab === 'draw') showReward('draw', '[data-buy="' + kind + '"]');
@@ -512,7 +545,9 @@
       '<div class="pg-me-r">' + th + '</div><div class="pg-me-grid">' + grid + '</div></div></div>' +
       (ACCT ? '<p class="pg-who-sub">아이디 ' + esc(p.login || '') + '</p>' : '') +
       '<div class="pg-me-btns">' + (ACCT ? '<button class="pg-btn" data-do="myinfo" type="button">✏️ 내 정보 고치기</button>' : '') +
-      '<button class="pg-btn" data-do="buddy" type="button" aria-pressed="' + !!D.load('buddy', true) + '">공부할 때 함께하기: <b>' + (D.load('buddy', true) ? '켬' : '끔') + '</b></button>' +
+      '<button class="pg-btn" data-do="buddy" type="button" aria-pressed="' + !!D.load('buddy', true) + '">공부할 때 함께: <b>' + (D.load('buddy', true) ? '켬' : '끔') + '</b></button>' +
+      '<button class="pg-btn" data-do="buddyp" type="button" aria-pressed="' + palOn() + '">놀이할 때 함께: <b>' + (palOn() ? '켬' : '끔') + '</b></button>' +
+      '<button class="pg-btn" data-do="fx" type="button" aria-pressed="' + SND.on() + '">효과음: <b>' + (SND.on() ? '켬' : '끔') + '</b></button>' +
       '<button class="pg-btn" data-do="who" type="button">다른 사람으로 바꾸기</button><button class="pg-btn go" data-do="close" type="button">다 했어요</button></div>', 'wide me');
     overlay.setAttribute('data-kind', 'me');
   }
@@ -525,6 +560,7 @@
     if (!D.openGift(it.id)) return;
     meBusy = true; meGot = null; showMe();
     setTimeout(function () {
+      SND.fx('fan');
       meBusy = false; meGot = it.id; meTab = it.slot;
       D.log({ room: '내 캐릭터', text: '선물 상자에서 ' + it.name + '을(를) 받았어요', stars: 0, kind: '' });
       refreshBarAny();
@@ -592,7 +628,7 @@
       '<button class="pg-btn" data-ans="no" data-inv="' + i.id + '" type="button">거절</button></div>' +
       '<p class="pg-who-sub">대기 요청을 하면 맨 위 \'📨 초대\'에 남아요. 10분 안에 들어가면 돼요</p>', 'invite');
     overlay.setAttribute('data-kind', 'invite');
-    beepIn();
+    if (SND.on()) beepIn();
   }
   function showInbox() {
     var h = '<h3>받은 초대</h3>';
@@ -708,6 +744,9 @@
     if (d.do === 'reward') { rwLast = null; return showReward('draw'); }
     if (d.do === 'me') { meGot = null; return showMe('base'); }
     if (d.do === 'meact') return meMove(['wave', 'happy', 'think'][meAct++ % 3], 2400);
+    if (d.do === 'voice') { VO.toggle(function () { toast('이 기기에는 한국어 목소리가 없어서 읽어 줄 수 없어요'); }); refreshBarAny(); var vb = root.querySelector('[data-do=voice]'); if (vb) vb.focus(); return; }
+    if (d.do === 'fx') { SND.set(!SND.on()); SND.fx('ok'); showMe(); var fb = overlay.querySelector('[data-do=fx]'); if (fb) fb.focus(); return; }
+    if (d.do === 'buddyp') { D.save('buddy_play', !palOn()); budStart(); showMe(); var bp = overlay.querySelector('[data-do=buddyp]'); if (bp) bp.focus(); return; }
     if (d.do === 'buddy') { D.save('buddy', !D.load('buddy', true)); budStart(); showMe(); var bb = overlay.querySelector('[data-do=buddy]'); if (bb) bb.focus(); return; }
     if (d.do === 'gift') return openGift();
     if (d.do === 'myinfo') return showMyInfo();

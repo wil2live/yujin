@@ -162,6 +162,8 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-st.no{background:#f1ebdd;border-color:#e6dcc6}
 .pg-st.no .pg-st-ic{filter:brightness(0);opacity:.15}
 .pg-st.no span{color:#b9a37a}
+.pg-chip.pg-vo.off{opacity:.65}
+@media (max-width:760px){.pg-vo span{display:none}}
 @media (max-width:520px){.pg-fs span{display:none}}
 @media (max-width:520px){.pg-st-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.pg-mach.pg-shake,.pg-got{animation:none}}
@@ -222,7 +224,8 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-none{display:flex;align-items:center;justify-content:center;width:4.2em;height:4.2em;box-sizing:border-box;border-radius:22%;border:2px dashed #c9b993;color:#9b8a68;font-size:.9em}
 #pg .pg-av-b.lock{cursor:default;opacity:.55}
 .pg-av-b.lock .pg-none{font-size:1.4em;width:3em;height:3em}
-.pg-me-btns{display:flex;gap:.6em;justify-content:center;flex-wrap:wrap}
+.pg-me-btns{display:flex;gap:.45em;justify-content:center;flex-wrap:wrap}
+#pg .pg-me-btns .pg-btn{padding-left:.65em;padding-right:.65em}
 .pg-online{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4em;text-align:left}
 .pg-online li{display:flex;align-items:center;gap:.6em;background:#fff;border-radius:12px;padding:.4em .7em}
 .pg-online li.me{outline:2px solid #3fbf5a}
@@ -288,3 +291,11 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 @keyframes pgBudUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 #pg .pg-bud.pg-bud-s .pg-bud-a{background:radial-gradient(closest-side,rgba(255,216,74,.85),rgba(255,216,74,0))}
 @media (prefers-reduced-motion:reduce){.pg-bud.pg-bud-p{animation:none}}
+/* 놀이 결과 창의 큰 캐릭터 */
+.pg-cheer{flex:none;display:flex;justify-content:center;align-items:flex-end;gap:.6em;font-size:16px;padding-top:.5em}
+.pg-cheer .pg-av{width:6.6em;height:9.9em}
+.pg-cheer.n3 .pg-av,.pg-cheer.n4 .pg-av{width:4.8em;height:7.2em}
+.pg-cheer.n5 .pg-av{width:3.9em;height:5.85em}
+@media (max-height:700px){.pg-cheer .pg-av{width:5em;height:7.5em}}
+#pg .pg-cheer.sm .pg-av{width:3.4em;height:5.1em}
+@media (max-height:500px){.pg-cheer{padding-top:0}.pg-cheer .pg-av,.pg-cheer.n3 .pg-av,.pg-cheer.n4 .pg-av,.pg-cheer.n5 .pg-av{width:3.4em;height:5.1em}}

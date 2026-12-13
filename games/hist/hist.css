@@ -88,6 +88,10 @@
 .hx-note{opacity:.75;margin:4px 0;font-size:16px}
 
 /* 그림 묶음(이름 붙은 그림 줄) */
+/* 그림 파일(pics.js): 자르지 않고 통째로, 이름표는 아래 */
+.hx-photo{margin:0;max-width:100%;text-align:center}
+.hx-photo img{display:block;margin:0 auto;max-width:100%;max-height:46vh;width:auto;height:auto;border-radius:16px;box-shadow:0 4px 14px rgba(90,60,20,.22);-webkit-user-drag:none;user-select:none}
+.hx-photo figcaption{margin-top:8px;font-weight:700;line-height:1.35}
 .hx-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:10px 16px}
 .hx-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;animation:hxPop .45s ease-out both}
 .hx-fig figcaption{font-family:"Jua",sans-serif;font-size:17px;color:#4a2e18}

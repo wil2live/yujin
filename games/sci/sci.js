@@ -63,24 +63,12 @@ window.SciRoom = (function () {
     setBook(pos ? pos.g : 3, pos ? pos.t : 1);
     function recKey(b) { return 'sci_g' + b.g + (b.t > 1 ? '_' + b.t : ''); }
     var S = null, E = null, Q = null, R = makeR(ctx.name);
-    var sound = ctx.load('sci_sound', true), ac = null, drag = null, noClickUntil = 0;
+    var drag = null, noClickUntil = 0;
 
     function on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); offs.push(function () { el.removeEventListener(ev, fn, opt); }); }
     function later(fn, ms) { var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
-    function beep(kind) {
-      if (!sound) return;
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        var notes = kind === 'ok' ? [523, 659, 784] : kind === 'put' ? [440, 587] : kind === 'tick' ? [392] : [330, 262];
-        for (var k = 0; k < notes.length; k++) {
-          var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + k * 0.1;
-          o.type = kind === 'no' ? 'sine' : 'triangle'; o.frequency.value = notes[k];
-          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.22);
-        }
-      } catch (e) {}
-    }
+    function beep(kind) { ctx.fx(kind); }
 
     function rec() { return ctx.load(recKey(book), { best: {}, last: 1 }); }
     function saveRec(r) { ctx.save(recKey(book), r); }
@@ -112,7 +100,7 @@ window.SciRoom = (function () {
         h += '<button class="sx-gb' + (b === book ? ' on' : '') + '" type="button" data-book="' + b.g + '-' + b.t + '" title="' + esc(b.name) + '">' + esc(b.short) +
           '<i>' + (built ? done + '/' + built : '준비 중') + '</i></button>';
       }
-      h += (lastG != null ? '</span>' : '') + '</div><button class="sx-snd" type="button" data-act="sound">' + (sound ? '🔔 소리 켬' : '🔕 소리 끔') + '</button></div><div class="sx-map" id="sxMap">';
+      h += (lastG != null ? '</span>' : '') + '</div><button class="sx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div><div class="sx-map" id="sxMap">';
       for (var u = 0; u < U.length; u++) {
         var unit = U[u];
         h += '<section class="sx-unit u' + (u % 6) + '"><div class="sx-unit-h"><b>' + esc(unit.name) + '</b><span>' + n + '~' + (n + unit.stages.length - 1) + '단계</span></div><div class="sx-stones">';
@@ -455,7 +443,7 @@ window.SciRoom = (function () {
         if (E.sp.type === 'sort') { if (E.sel == null) return say('먼저 아래에서 넣을 것을 눌러 골라요', 'think'); return drop(E.sel, d.drop); }
         return;
       }
-      if (d.act === 'sound') { sound = !sound; ctx.save('sci_sound', sound); return map(); }
+      if (d.act === 'sound') { ctx.fxSet(!ctx.fxOn()); return map(); }
       if (d.act === 'map') { var back = S ? S.n : null; return map(back); }
       if (d.act === 'next') { S.si++; return concept(); }
       if (d.act === 'prev') { S.si--; return concept(); }
