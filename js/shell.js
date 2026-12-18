@@ -9,7 +9,7 @@
   var inbox = [];        // 나에게 온 초대(기다림 · 대기 요청)
   var joinCmd = null;    // 놀이를 열 때 넘길 함께하기 명령 {join: 판 번호} 또는 {invite: {uid, name, avatar}}
   /* 함께하기를 지원하는 놀이(mount 가 ctx.room 을 받음) */
-  var NET_GAMES = { chess: '체스', janggi: '장기', baduk: '바둑', omok: '오목', hanyang: '한양 거상', blokus: '조각 땅따먹기', glow: '여섯 빛 모으기', basket: '열매 바구니', maze: '움직이는 미로', yut: '윷놀이', penguin: '펭귄 얼음탑' };
+  var NET_GAMES = { chess: '체스', janggi: '장기', baduk: '바둑', omok: '오목', hanyang: '한양 거상', blokus: '조각 땅따먹기', glow: '여섯 빛 모으기', basket: '열매 바구니', maze: '움직이는 미로', yut: '윷놀이', penguin: '펭귄 얼음탑', quoridor: '울타리 길막기' };
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });

@@ -154,6 +154,65 @@
 .pgu-line span{display:flex;align-items:center;gap:.2em;border:2px solid;border-radius:999px;padding:.15em .8em .15em .4em;font-family:"Jua","Malgun Gothic",sans-serif}
 .pgu-line .pgu-p{width:1.8em;height:2.1em}
 
+/* ---------- 짝꿍 그림 찾기 ---------- */
+.pty-dobble{--pt-paper:#fdf4e3;--pt-head:#7a3f8f;--pt-em:#d0661c;--pt-go:#7a3f8f;--pt-l1:#8a55c0;--pt-l2:#f2c51f;--pt-l3:#2f8a4f}
+.pty-dobble .pty-left{background:#5b3f86;background:radial-gradient(circle at 50% 40%,#7a5cae 0%,#4b3275 100%);padding:8px;box-sizing:border-box}
+.dbl-f{position:relative;flex:1;min-height:0}
+.dbl-z{position:absolute}
+.dbl-n{display:flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;width:80%;margin:0 auto;color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;border-radius:1em;padding:0 .7em;white-space:nowrap}
+.dbl-n span{overflow:hidden;text-overflow:ellipsis}
+.dbl-n b{font-weight:400;flex:none}
+.dbl-c{position:relative;border-radius:50%;background:#fffdf6;box-sizing:border-box;box-shadow:0 0 0 3px #e9dcc0,0 5px 12px rgba(20,5,40,.4);width:96%;margin:0 auto;transform:scale(.96)}
+.dbl-z.mid .dbl-c{box-shadow:0 0 0 5px #f2c51f,0 5px 12px rgba(20,5,40,.4)}
+.dbl-c.win{box-shadow:0 0 0 7px #58c46a,0 5px 12px rgba(20,5,40,.4)}
+.dbl-c.back{display:flex;align-items:center;justify-content:center;background:#8a6cc0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 8px,transparent 8px 18px)}
+.dbl-c.back b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:4em;color:#fff}
+.dbl-s{position:absolute;padding:0;border:0;background:none;border-radius:50%;touch-action:none}
+.dbl-s svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.dbl-s[disabled]{cursor:default}
+.dbl-s.hit{box-shadow:0 0 0 5px #ff9d1f;background:#fff0c9;z-index:2}
+.dbl-s.hint{animation:dbl-h .7s ease-in-out infinite}
+@keyframes dbl-h{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+.dbl-fz{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(70,60,80,.72);color:#fff;font-family:"Jua","Malgun Gothic",sans-serif;font-size:2em}
+.dbl-x{font-family:"Jua","Malgun Gothic",sans-serif;font-size:1.2em;display:flex;align-items:baseline;gap:.3em}
+.dbl-x b{font-weight:400;font-size:1.5em;color:var(--pt-go)}
+.dbl-t{margin-left:auto}
+.dbl-best{font-size:.95em;color:#5e5d4c}
+.dbl-line{display:flex;flex-wrap:wrap;gap:.5em}
+.dbl-line svg{width:2.3em;height:2.3em;background:#fff;border-radius:50%;padding:.25em;box-sizing:border-box;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+
+/* ---------- 울타리 길막기 ---------- */
+.pty-quoridor{--pt-paper:#f3f6e6;--pt-head:#2f6b34;--pt-em:#a8622a;--pt-go:#2f7a3a;--pt-l1:#5a9e3a;--pt-l2:#e8c987;--pt-l3:#8a5426}
+.pty-quoridor .pty-left{background:#3d7a3a;padding:8px;box-sizing:border-box}
+.qrd-w{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.qrd-o{position:relative;flex:none;background:#2c5a2b;border-radius:12px}
+.qrd-b{position:absolute;left:4%;top:4%;width:92%;height:92%}
+.qrd-g{position:absolute;border-radius:6px;opacity:.8}
+.qrd-g.now{opacity:1;box-shadow:0 0 0 2px #fff}
+.qrd-g.g0,.qrd-g.g1{left:5%;width:90%;height:2%}.qrd-g.g0{top:1%}.qrd-g.g1{bottom:1%}
+.qrd-g.g2,.qrd-g.g3{top:5%;height:90%;width:2%}.qrd-g.g2{left:1%}.qrd-g.g3{right:1%}
+.qrd-c{position:absolute;background:#a9d47c;border-radius:14%;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(30,80,20,.2)}
+.qrd-c.from{background:#e7eda6}
+.qrd-f{position:absolute;border-radius:5px;box-sizing:border-box;border:1px solid rgba(50,25,5,.55);box-shadow:0 2px 4px rgba(0,0,0,.4);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 5px,transparent 5px 11px);z-index:2}
+.qrd-f.last{box-shadow:0 0 0 3px #fff}
+.qrd-f.pre{z-index:4;pointer-events:none;box-shadow:0 0 0 3px #ffd84a;animation:pgu-in 1s ease-in-out infinite}
+.qrd-f.pre.bad{background-color:#777!important;box-shadow:0 0 0 3px #e0413a;opacity:.75;animation:none}
+.qrd-m{position:absolute;z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.qrd-p{width:82%;height:86%;display:block}
+.qrd-m .qrd-p.now{animation:yt-bob 1s ease-in-out infinite}
+.qrd-to{position:absolute;padding:0;border:0;background:none;border-radius:14%;z-index:2}
+.qrd-to.on{background:#f5f9d8;box-shadow:inset 0 0 0 3px currentColor}
+.qrd-to.on::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:currentColor}
+.qrd-x{position:absolute;padding:0;border:0;background:none;border-radius:50%;z-index:3}
+.qrd-x::after{content:"";position:absolute;left:37%;top:37%;width:26%;height:26%;border-radius:50%;background:#e8c987}
+.qrd-x:hover::after{background:#fff}
+.qrd-i{display:flex;align-items:center;gap:.6em;font-size:.95em}
+.qrd-i .qrd-p{width:1.7em;height:1.8em}
+.qrd-l i{display:inline-block;width:.4em;height:1.2em;border-radius:3px;vertical-align:-.2em;margin-right:.35em}
+.qrd-line{display:flex;flex-wrap:wrap;gap:.9em;font-family:"Jua","Malgun Gothic",sans-serif}
+.qrd-line span{display:flex;align-items:center;gap:.3em}
+.qrd-line .qrd-p{width:2.4em;height:2.5em}
+
 /* 세운 화면: 판 위 · 옆 칸 아래(차례 · 단추가 사람 목록보다 위) */
 @media (max-aspect-ratio:1/1){
   .pty{padding:10px}
@@ -184,7 +243,10 @@
 }
 @media (max-width:600px) and (orientation:portrait){
   .pty-yut .pty-left{flex:0 0 auto;height:min(calc((100vw - 10px) * 1.167),66%)}
-  .pty-yut .pty-side{flex:1 1 0;min-height:0}
+  .pty-yut .pty-side,.pty-quoridor .pty-side{flex:1 1 0;min-height:0}
+  .pty-quoridor .pty-left{flex:0 0 auto;height:min(calc(100vw - 10px),62%);padding:2px}
+  .pty-dobble .pty-left{flex:1 1 72%;padding:3px}
+  .pty-dobble .pty-side{flex:1 1 28%}
   .pty-side{padding:0 4px}
 }
 @media (max-height:500px) and (orientation:landscape){.pty-side{width:clamp(13em,36%,20em)}}

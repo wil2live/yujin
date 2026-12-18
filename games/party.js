@@ -10,6 +10,7 @@
      extra(A) → 차례 띠 아래 늘 보이는 html, say(A) · ctl(A) → 내 차례 안내 · 단추, step(A) → 이 기기가 둘 차례(사람 · 컴퓨터) 시작
      rest(A) → turn 이 -1 일 때 띄울 창 html, tap(A, 이름, 값) → data-g 단추를 누름(내 차례가 아닐 때도 불림 — A.me() 로 확인)
      result(G) → {win[자리], why, rows[{i, val, html}]}
+     live: true → 차례 없이 동시에 하는 놀이(짝꿍 그림 찾기) — 차례 띠 · 다른 기기 초대 없음, data-g="sym" 은 손가락이 닿는 순간 눌림(여럿이 동시에), nText(k) → 몇 명 단추 글
    놀이가 받는 A: G · ui(화면 상태, 차례마다 비움) · help · ctx · np · me() · seat() · locals()(이 기기 사람 자리들) ·
      draw() · later(fn, ms) · commit(알림) = 저장 · begin() = 다음 차례 · finish() · toast() · focus(선택자들) · esc · face · $ */
 window.PG_PARTY = function (host, ctx, S) {
@@ -52,7 +53,7 @@ window.PG_PARTY = function (host, ctx, S) {
 
   /* ---------- 처음 화면 ---------- */
   function seatOptions() {
-    var list = ctx.people().map(function (p) { return { kind: 'p', id: p.id, name: p.name, avatar: p.avatar }; }).concat(np.options());
+    var list = ctx.people().map(function (p) { return { kind: 'p', id: p.id, name: p.name, avatar: p.avatar }; }).concat(S.live ? [] : np.options());
     list.push({ kind: 'cpu', lv: 'easy', name: CPU.easy }, { kind: 'cpu', lv: 'normal', name: CPU.normal });
     return list;
   }
@@ -75,7 +76,7 @@ window.PG_PARTY = function (host, ctx, S) {
     var saved = ctx.load(ID + '_game', null), n = draft.length, o = optsFor(n), opts = seatOptions(), i, k;
     var h = '<div class="pty-setup"><h1>' + S.titleHTML + '</h1>' + S.lineup + '<ol class="pty-rules">' + S.rules.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol>' +
       '<div class="pty-row"><span class="pty-lbl">몇 명?</span>';
-    for (k = S.min; k <= S.max; k++) h += '<button class="pty-opt' + (n === k ? ' on' : '') + '" type="button" data-n="' + k + '">' + k + '명</button>';
+    for (k = S.min; k <= S.max; k++) h += '<button class="pty-opt' + (n === k ? ' on' : '') + '" type="button" data-n="' + k + '">' + (S.nText ? S.nText(k) : k + '명') + '</button>';
     h += (S.note ? '<span class="pty-note">' + S.note(n, o) + '</span>' : '') + '</div>';
     (S.opts || []).forEach(function (x, xi) {
       if (x.show && !x.show(n)) return;
@@ -132,14 +133,15 @@ window.PG_PARTY = function (host, ctx, S) {
   function layout() { A.G = G; if (S.layout && $('.pty-left')) S.layout(A); }
   function side() {
     var s = A.seat(), o = G.o || {}, n = G.seats.length, h = '<div class="pty-players">';
-    if (ctx.turn && s && !G.over) ctx.turn(s);
+    if (ctx.turn && s && !G.over) ctx.turn(S.live ? G.seats.filter(function (p) { return p.kind === 'p'; })[0] || s : s);
     G.seats.forEach(function (p, i) {
-      var now = i === G.turn && !G.over, rest = S.resting && S.resting(G, i) && !G.over;
+      var now = !S.live && i === G.turn && !G.over, rest = S.resting && S.resting(G, i) && !G.over;
       h += '<div class="pty-pl' + (now ? ' now' : '') + (rest ? ' rest' : '') + '"><div class="pty-pl-h"><span class="pty-no" style="background:' + S.color(i, n, o) + '">' + (S.tag && S.tag(i, n, o) || i + 1) + '</span>' +
         face(p) + '<span class="pty-pl-n">' + esc(p.name) + '</span>' + (now ? '<span class="pty-pl-t">차례</span>' : '') + '<span class="pty-pl-s">' + S.score(A, i) + '</span></div>' + S.info(A, i) + '</div>';
     });
     h += '</div>';
     if (G.over) h += '<div class="pty-turn done">끝났어요</div><div class="pty-go-row">' + againBtns() + '</div>';
+    else if (S.live) h += S.extra(A);
     else if (s) {
       h += '<div class="pty-turn" style="background:' + S.color(G.turn, n, o) + '">' + esc(s.name) + (s.kind === 'cpu' ? ' 생각 중…' : ' 차례') + '</div>' + (S.extra ? S.extra(A) : '');
       if (s.kind === 'p' && np.mine(s)) h += '<div class="pty-say">' + S.say(A) + '</div><div class="pty-ctl">' + (S.ctl ? S.ctl(A) : '') + '</div>';
@@ -231,7 +233,12 @@ window.PG_PARTY = function (host, ctx, S) {
       return showSetup();
     }
     if (d.act === 'look') return closeOver();
+    if (S.live && d.g === 'sym' && e.detail) return;      /* 손가락 · 마우스는 아래 pointerdown 에서 이미 처리(자판 · 리모컨 확인은 detail 0) */
     if (d.g && G && !G.over) { A.G = G; S.tap(A, d.g, d.v); }
+  });
+  if (S.live) on(host, 'pointerdown', function (e) {
+    var b = e.target.closest('[data-g="sym"]');
+    if (b && !b.disabled && G && !G.over) { A.G = G; S.tap(A, 'sym', b.dataset.v); }
   });
   on(host, 'change', function (e) {
     if (e.target.dataset && e.target.dataset.act === 'help') { help = e.target.checked; ctx.save(ID + '_help', help); draw(); }
