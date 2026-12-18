@@ -40,6 +40,8 @@
       '<path d="M12 22q12-18 24 0" fill="none" stroke="#6b4220" stroke-width="2.5"/><circle cx="16" cy="19" r="5" fill="#e0413a"/><circle cx="25" cy="17" r="5" fill="#f28a1f"/><circle cx="33" cy="19" r="5" fill="#8a4fc4"/>'),
     maze: svg('<rect x="4" y="4" width="40" height="40" rx="4" fill="#3d7a3a"/><path d="M8 10h14v8h-6v8h18v-8h-6V10h12v28H32v-6h-6v6H8z" fill="#f1dfae"/>' +
       '<circle cx="15" cy="34" r="4" fill="#c8423a" stroke="#fff" stroke-width="1.5"/><path d="M33 13l1.6 3.4 3.6.4-2.7 2.4.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.4 3.6-.4z" fill="#f7c600"/>'),
+    yut: svg([0, 1, 1, 0].map(function (v, i) { return '<rect x="' + (4 + i * 10.5) + '" y="5" width="8.5" height="38" rx="4.2" fill="' + (v ? '#f7e3b5' : '#8a5426') + '" stroke="#4e2f16" stroke-width="1.5"/>' + (v ? '' : '<path d="M' + (6 + i * 10.5) + ' 14l4.5 4m0-4l-4.5 4M' + (6 + i * 10.5) + ' 22l4.5 4m0-4l-4.5 4M' + (6 + i * 10.5) + ' 30l4.5 4m0-4l-4.5 4" stroke="#f7e3b5" stroke-width="1.5"/>'); }).join('')),
+    penguin: svg('<path d="M24 4c9 0 12 7 12 14 4 8 3 24-12 24S8 26 12 18C12 11 15 4 24 4z" fill="#3372cf"/><path d="M24 22c8 0 9 18 0 18s-8-18 0-18zM24 12c3-4 9-2 9 3 0 5-5 7-9 7s-9-2-9-7c0-5 6-7 9-3z" fill="#fffdf8"/><circle cx="20" cy="15" r="1.7" fill="#23211f"/><circle cx="28" cy="15" r="1.7" fill="#23211f"/><path d="M21 18h6l-3 3.5zM17 41l-5 4h10zM31 41l5 4H26z" fill="#f39a1f"/>'),
     quoridor: svg('<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="11" height="11"/><rect x="18" y="5" width="11" height="11"/><rect x="31" y="5" width="11" height="11"/><rect x="5" y="18" width="11" height="11"/><rect x="18" y="18" width="11" height="11"/><rect x="31" y="18" width="11" height="11"/><rect x="5" y="31" width="11" height="11"/><rect x="18" y="31" width="11" height="11"/><rect x="31" y="31" width="11" height="11"/></g><rect x="4" y="15.5" width="26" height="3.5" fill="#a8322d"/><circle cx="23.5" cy="36.5" r="4" fill="#2d4a7a"/>')
   };
 
@@ -71,7 +73,9 @@
         { id: 'quoridor', name: '쿼리도', mark: MARK.quoridor },
         { id: 'glow', name: '여섯 빛 모으기', orig: '인지니어스', sub: '2~4명 · 컴퓨터와도', mark: MARK.glow, mount: function (host, ctx) { return window.GlowGame.mount(host, ctx); } },
         { id: 'basket', name: '열매 바구니', orig: '컬러레토', sub: '2~5명 · 컴퓨터와도', mark: MARK.basket, mount: function (host, ctx) { return window.BasketGame.mount(host, ctx); } },
-        { id: 'maze', name: '움직이는 미로', orig: '라비린스', sub: '2~4명 · 컴퓨터와도', mark: MARK.maze, mount: function (host, ctx) { return window.MazeGame.mount(host, ctx); } }
+        { id: 'maze', name: '움직이는 미로', orig: '라비린스', sub: '2~4명 · 컴퓨터와도', mark: MARK.maze, mount: function (host, ctx) { return window.MazeGame.mount(host, ctx); } },
+        { id: 'yut', name: '윷놀이', sub: '2~4명 · 편 놀이 · 컴퓨터와도', mark: MARK.yut, mount: function (host, ctx) { return window.YutGame.mount(host, ctx); } },
+        { id: 'penguin', name: '펭귄 얼음탑', orig: '펭귄파티', sub: '2~6명 · 컴퓨터와도', mark: MARK.penguin, mount: function (host, ctx) { return window.PenguinGame.mount(host, ctx); } }
       ]
     }
   ];

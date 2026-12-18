@@ -189,8 +189,8 @@
   /* =================== 화면 지켜보기 =================== */
   function each3(s) { return ['mx', 'sx', 'hx'].map(function (p) { return s.replace(/@/g, p); }).join(','); }
   /* 읽을 곳(화면에 놓인 차례대로): 말풍선 · 문제 · 보기 · 도움말 · 답과 풀이 · 실험 정리 · 결과 · 이야기 표지 · 이야기 속 질문 · 자판 줄 · 놀이 방법 · 놀이 결과 창 */
-  var OVER = '.cs-over,.du-over,.hyg-over,.pz-over,.fx-over,.ix-over,.fbk-over,.mzg-over,.tp-over';
-  var RULES = '.cs-rules,.du-rules,.hyg-rules,.ix-rules,.fbk-rules,.mzg-rules,.pz-rules,.fx-lead';      /* 놀이 시작 화면의 놀이 방법 */
+  var OVER = '.cs-over,.du-over,.hyg-over,.pz-over,.fx-over,.ix-over,.fbk-over,.mzg-over,.pty-over,.tp-over';
+  var RULES = '.cs-rules,.du-rules,.hyg-rules,.ix-rules,.fbk-rules,.mzg-rules,.pty-rules,.pz-rules,.fx-lead';      /* 놀이 시작 화면의 놀이 방법 */
   var READ = each3('.@-bubble,.@-qt,.@-ch,.@-hint,.@-show,.@-end,.@-score,.@-gain,.@-meet') +
     ',.hs-cp-txt h2,.hs-cp-txt p:not(.hs-cp-st):not(.hs-cp-how),.hs-ask-q,.hs-trans,#tpLine,.tp-result h2,.tp-result .tp-nums,.tp-star,' + RULES + ',' +
     OVER.split(',').map(function (o) { return o + ' h2,' + o + ' p'; }).join(',');

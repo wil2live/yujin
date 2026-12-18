@@ -121,9 +121,9 @@ window.PG_BUDDY = (function () {
      - 자리: 옆 칸(…-side)의 맨 아래 줄(…-sys) 위 빈 곳을 재서 섬. 모자라거나 휴대폰이면 숨음(놀이 칸 · 단추 크기는 바꾸지 않음).
        최근 몇 번 그린 것 중 가장 좁은 빈 곳에 맞춰, 차례마다 크기가 들쭉날쭉하지 않게 함.
      - 창(…-over, 한양 상점 창)이 떠 있거나 판이 없으면 숨음. 결과 창의 캐릭터는 cheer() 가 그림. */
-  var SIDE = '.cs-side,.du-side,.hyg-side,.pz-side,.fx-side,.ix-side,.fbk-side,.mzg-side';
-  var SYS = '.cs-sys,.du-sys,.hyg-sys,.pz-sys,.fx-sys,.ix-sys,.fbk-sys,.mzg-sys';
-  var OVER = '.cs-over,.du-over,.hyg-over,.hyg-ov,.pz-over,.fx-over,.ix-over,.fbk-over,.mzg-over';
+  var SIDE = '.cs-side,.du-side,.hyg-side,.pz-side,.fx-side,.ix-side,.fbk-side,.mzg-side,.pty-side';
+  var SYS = '.cs-sys,.du-sys,.hyg-sys,.pz-sys,.fx-sys,.ix-sys,.fbk-sys,.mzg-sys,.pty-sys';
+  var OVER = '.cs-over,.du-over,.hyg-over,.hyg-ov,.pz-over,.fx-over,.ix-over,.fbk-over,.mzg-over,.pty-over';
   var MIN_H = 112, MAX_H = 330;
 
   function play(host, o) {
