@@ -137,21 +137,49 @@
     function starStr(n) { return n ? '★★★'.slice(0, n) + '<i>' + '★★★'.slice(n) + '</i>' : ''; }
 
     /* ---------- 보물지도 ---------- */
-    function pinsHTML(side, list, opt) {
-      var sz = A.MAPSIZE[side], placed = [], u = A.MAPSIZE.kr[0] > 200 ? (side === 'kr' ? 1.6 : 1.9) : 1; /* 핀 크기(px)에 맞춘 지도 단위 */
-      return list.map(function (s) {
-        /* 핀이 겹치면 옆 · 위로 조금 비켜 놓음(정확한 자리는 '어디?' 화면에서 봄) */
-        var OFF = [[0, 0], [26, 0], [-26, 0], [0, -28], [-26, -28], [26, -28], [0, 28], [-26, 28], [26, 28]], x, y;
-        for (var t = 0; t < OFF.length; t++) {
-          x = s.place.x + OFF[t][0] * u; y = s.place.y + OFF[t][1] * u;
-          if (x < 10 * u || x > sz[0] - 10 * u || y < 16 * u || y > sz[1] - 6 * u) continue;
-          if (!placed.some(function (p) { return Math.abs(p[0] - x) < 26 * u && Math.abs(p[1] - y) < 28 * u; })) break;
+    /* 핀 자리 정하기: 되도록 실제 자리, 겹치면 가장 가까운 빈 곳. 놓는 차례를 바꿔 보며 가장 덜 밀린 것을 고름(2026-12-22 이야기 24개로 늘면서 바꿈) */
+    function pinSpots(side, list) {
+      var sz = A.MAPSIZE[side], W = side === 'kr' ? 46 : 48, H = side === 'kr' ? 44 : 46, best = null, n = list.length;
+      var cand = [[0, 0]];
+      for (var r = 4; r <= 160; r += 4) for (var k = 0; k < 24; k++) { var a = k * Math.PI / 12; cand.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      for (var o = 0; o < n * 2; o++) {
+        var put = [], out = [], cost = 0;
+        for (var i = 0; i < n; i++) {
+          var j = o < n ? (i + o) % n : (o - i + n) % n, p = list[j].place, x = p.x, y = p.y;
+          for (var c = 0; c < cand.length; c++) {
+            x = p.x + cand[c][0]; y = p.y + cand[c][1];
+            if (x < W / 2 || x > sz[0] - W / 2 || y < H || y > sz[1] - 8) continue;
+            if (!put.some(function (q) { return Math.abs(q[0] - x) < W && Math.abs(q[1] - y) < H; })) break;
+          }
+          put.push([x, y]); out[j] = [x, y];
+          var d = Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y)); cost += d * d;
         }
-        placed.push([x, y]);
-        return '<button class="hs-pin ' + side + (fresh === s.id ? ' fresh' : '') + '" type="button" data-story="' + s.id + '" style="left:' + (x / sz[0] * 100) + '%;top:' + (y / sz[1] * 100) + '%" title="' + esc(s.title) + '">' +
-          '<i>' + thumb(s, 0.9) + '</i>' + (opt && opt.noLabel ? '' : '<span>' + esc(s.short || s.title) + '</span>') + '</button>';
+        if (!best || cost < best.cost) best = { cost: cost, out: out };
+      }
+      return best ? best.out : [];
+    }
+    function pinsHTML(side, list) {
+      var sz = A.MAPSIZE[side], at = pinSpots(side, list), lines = '';
+      /* 밀린 핀은 실제 자리에 점을 찍고 줄로 이음 */
+      list.forEach(function (s, i) {
+        var dx = at[i][0] - s.place.x, dy = at[i][1] - s.place.y; if (dx * dx + dy * dy < 50) return;
+        lines += '<path d="M' + s.place.x.toFixed(1) + ' ' + s.place.y.toFixed(1) + 'L' + at[i][0].toFixed(1) + ' ' + (at[i][1] - 8).toFixed(1) + '"/><circle cx="' + s.place.x.toFixed(1) + '" cy="' + s.place.y.toFixed(1) + '" r="3.2"/>';
+      });
+      return '<svg class="hs-lines ' + side + '" viewBox="0 0 ' + sz[0] + ' ' + sz[1] + '" aria-hidden="true">' + lines + '</svg>' + list.map(function (s, i) {
+        return '<button class="hs-pin ' + side + (list.length > 6 ? ' sm' : '') + (fresh === s.id ? ' fresh' : '') + '" type="button" data-story="' + s.id + '" style="left:' + (at[i][0] / sz[0] * 100) + '%;top:' + (at[i][1] / sz[1] * 100) + '%" title="' + esc(s.title) + '">' +
+          '<i>' + thumb(s, 0.9) + '</i><span>' + esc(s.short || s.title) + '</span></button>';
       }).join('');
     }
+    /* 보물지도 '어디?' 지도를 보이는 자리에 꽉 차게(가로 · 세로 비율은 그대로). 핀도 같은 배율로 커짐(2026-12-23) */
+    function fitMap() {
+      if (view !== 'board') return;
+      var bd = $('#hsBoard'), box = $('.hs-mapbox'), m = box && box.querySelector('.hs-map'); if (!bd || !m) return;
+      var sz = A.MAPSIZE[mapSide], base = mapSide === 'kr' ? 390 : 900;
+      var room = bd.clientHeight - (box.offsetHeight - m.offsetHeight) - 6;
+      m.style.maxWidth = Math.floor(Math.max(base, room * sz[0] / sz[1])) + 'px';
+      m.style.setProperty('--pz', Math.max(1, Math.min(2.2, m.offsetWidth / base)).toFixed(3));
+    }
+    on(window, 'resize', fitMap);
     function board() {
       clearTimers(); view = 'board'; S = null; Q = null; P = null;
       var r = rec(), done = ALL.filter(function (s) { return r.done[s.id]; });
@@ -172,7 +200,7 @@
       var onSide = done.filter(function (s) { return s.side === mapSide; });
       h += '<div class="hs-two"><section class="hs-sec hs-mapbox"><h2>🗺️ 어디?</h2><div class="hs-tabs">' +
         ['kr', 'world'].map(function (k) { var n = done.filter(function (s) { return s.side === k; }).length; return '<button class="hx-gb' + (k === mapSide ? ' on' : '') + '" type="button" data-side="' + k + '">' + (k === 'kr' ? '우리나라' : '세계') + '<i>' + n + '</i></button>'; }).join('') + '</div>' +
-        '<div class="hs-mapscroll ' + mapSide + '"><div class="hs-map ' + mapSide + '">' + A.baseMap(mapSide, { cities: true }) + pinsHTML(mapSide, onSide) + '</div></div>' +
+        '<div class="hs-mapscroll ' + mapSide + '"><div class="hs-map ' + mapSide + '">' + A.baseMap(mapSide, { cities: true, wide: true }) + pinsHTML(mapSide, onSide) + '</div></div>' +
         (onSide.length ? '' : '<p class="hx-note">' + (mapSide === 'kr' ? '우리 역사' : '세계 역사') + ' 이야기를 들으면 여기에 핀이 꽂혀요</p>') + '</section>';
       /* 이야기 고르기 */
       h += '<section class="hs-sec hs-list"><h2>📚 이야기 고르기</h2>';
@@ -185,7 +213,7 @@
         }).join('') + '</div></div>';
       });
       h += '</section></div></div>';
-      body.className = 'hx-body hs-at-board'; body.innerHTML = h;
+      body.className = 'hx-body hs-at-board'; body.innerHTML = h; fitMap();
       if (fresh) {
         var f = body.querySelector('.hs-tok.fresh'), bd = $('#hsBoard');
         if (f && bd) bd.scrollTop = 0;

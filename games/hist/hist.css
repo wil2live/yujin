@@ -409,19 +409,31 @@
 /* 어디? 지도 */
 .hs-two{display:flex;flex-direction:column;gap:14px}
 .hs-mapbox{min-width:0}
+.hs-mapbox>h2,.hs-mapbox>.hs-tabs{display:inline-flex;vertical-align:middle;margin:0 14px 8px 0}
 .hs-list{min-width:0}
 .hs-tabs{display:flex;gap:6px;margin-bottom:10px}
 .hs-map{position:relative;margin:0 auto;max-width:900px;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 3px #fffaf0,0 6px 16px -8px rgba(40,70,100,.5)}
 .hs-map.kr{max-width:390px}
 .hs-map>svg{display:block;width:100%;height:auto}
 .hs-mapscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 8px}
-.hs-pin{position:absolute;transform:translate(-50%,-90%);display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;cursor:pointer;font-family:"Jua",sans-serif;z-index:1}
+.hs-mapscroll.kr{overflow:hidden;padding:0;border-radius:16px;box-shadow:0 6px 16px -8px rgba(40,70,100,.5)}
+.hs-mapscroll.kr .hs-map{overflow:visible;border-radius:0;box-shadow:none}
+.hs-mapscroll.kr .hs-map>svg.hm{overflow:visible} /* 양옆 바다 · 이웃 나라가 틀 끝까지 */
+.hs-pin{position:absolute;transform:translate(-50%,-90%) scale(var(--pz,1));transform-origin:50% 90%;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;cursor:pointer;font-family:"Jua",sans-serif;z-index:1}
 .hs-pin i{display:block;width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#fff;border:3px solid #d24a3a;box-shadow:2px 3px 5px rgba(0,0,0,.28);overflow:hidden}
 .hs-pin.world i{border-color:#2f5f8a}
 .hs-pin i svg,.hs-pin i .hs-th{width:28px;height:28px;transform:rotate(45deg);border-radius:50%}
 .hs-pin i svg{margin:0}
 .hs-pin span{margin-top:3px;font-size:11px;background:#fffaf0;border-radius:8px;padding:0 6px;white-space:nowrap;color:#3b2a1a;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .hs-pin:hover{z-index:3}
+.hs-pin.sm i{width:27px;height:27px;border-width:2.5px}
+.hs-pin.sm i svg,.hs-pin.sm i .hs-th{width:22px;height:22px}
+.hs-pin.sm span{font-size:10px;padding:0 4px;margin-top:1px}
+.hs-map>svg.hs-lines{position:absolute;inset:0;height:100%;pointer-events:none}
+.hs-lines path{fill:none;stroke:#d24a3a;stroke-width:1.8}
+.hs-lines circle{fill:#d24a3a;stroke:#fff;stroke-width:1.2}
+.hs-lines.world path{stroke:#2f5f8a}
+.hs-lines.world circle{fill:#2f5f8a}
 .hs-pin.fresh,.hs-tok.fresh,.hs-card.fresh{animation:hsGlow 1s ease-in-out 3}
 @keyframes hsGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 10px #ffd23f) brightness(1.08)}}
 .hs-tok.fresh,.hs-card.fresh{outline:3px solid #ffd23f;outline-offset:2px}
@@ -504,8 +516,8 @@
 .hs-in{display:block;animation:hxPop .5s ease-out}
 .hs-in svg{width:40px;height:40px}
 .hs-where-row{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;flex:none}
-.hs-map.hs-bigmap{width:100%;max-width:min(900px,calc((100vh - 250px) * 2.65));flex:none}
-.hs-map.hs-bigmap.kr{max-width:min(390px,calc((100vh - 250px) * .74));min-width:min(260px,100%)}
+.hs-map.hs-bigmap{width:100%;max-width:calc((100vh - 250px) * 2.65);flex:none}
+.hs-map.hs-bigmap.kr{max-width:max(min(390px,calc((100vh - 250px) * .74)),calc((100vh - 320px) * .74));min-width:min(260px,100%)}
 .hs-spot{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;border:3px dashed #d24a3a;background:rgba(255,250,240,.92);font-family:"Jua",sans-serif;font-size:22px;color:#d24a3a;cursor:pointer;animation:hxHint 1.6s ease-in-out infinite;padding:0}
 .hs-spot.hov{background:#fff6c8;transform:translate(-50%,-50%) scale(1.25)}
 .hs-spot.no{opacity:.35;animation:none}

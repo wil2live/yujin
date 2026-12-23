@@ -114,10 +114,17 @@
     [[30, 119], [30, 124.15], [39.85, 124.15], [39.9, 124.3]].concat(KR_RIVERS.압록강.slice().reverse()).concat(KR_RIVERS.두만강.slice(1)).concat([[42.25, 130.75], [42.25, 133], [46, 133], [46, 119]]),
     [[31, 129.15], [34.85, 129.15], [34.85, 129.85], [36.3, 129.85], [36.3, 133], [31, 133]]
   ];
+  /* 보물지도(opt.wide): 넓은 화면에서 지도 양옆이 비지 않게 바다와 이웃 나라를 이어 그림 — 세계 지도 자료를 우리나라 지도 자리로 옮김(두 투영 모두 경위도에 곧게 비례). 2026-12-23 */
+  function krSides(w, h) {
+    var kx = KRP.cos * KRP.k, sx = kx / WDP.k, sy = KRP.k / WDP.k, X = 1500, o = '<rect x="' + -X + '" width="' + (w + 2 * X) + '" height="' + h + '" fill="url(#hmSea)"/>';
+    for (var la = 34; la <= 43; la += 2) o += '<path d="' + line('kr', [[la, 75], [la, 178]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
+    for (var lo = 76; lo <= 178; lo += 2) o += '<path d="' + line('kr', [[32.4, lo], [43.6, lo]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
+    return '<svg x="' + -X + '" y="0" width="' + (w + 2 * X) + '" height="' + h + '" viewBox="' + -X + ' 0 ' + (w + 2 * X) + ' ' + h + '">' + o + '<path transform="matrix(' + sx + ' 0 0 ' + sy + ' ' + ((WDP.lon0 - KRP.lon0) * kx) + ' ' + ((KRP.lat1 - WDP.lat1) * KRP.k) + ')" d="' + M.world.cont.asia + M.world.cont.europe + '" fill="#dcd6c6" stroke="#a88457" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  }
   function krMap(opt) {
     opt = opt || {};
     var w = M.kr.w, h = M.kr.h, o = '<defs><linearGradient id="hmSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f3"/><stop offset="1" stop-color="#a9d0ea"/></linearGradient>' +
-      '<clipPath id="hmLand"><path d="' + M.kr.land + '"/></clipPath></defs>' +
+      '<clipPath id="hmLand"><path d="' + M.kr.land + '"/></clipPath><clipPath id="hmBox"><rect width="' + w + '" height="' + h + '"/></clipPath></defs>' + (opt.wide ? krSides(w, h) + '<g clip-path="url(#hmBox)">' : '') +
       '<rect width="' + w + '" height="' + h + '" fill="url(#hmSea)"/>';
     /* 위도 · 경도 눈금(옅게) */
     for (var la = 34; la <= 43; la += 2) o += '<path d="' + line('kr', [[la, 121.5], [la, 132]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
@@ -136,6 +143,7 @@
     o += '<path d="M' + (bd[0] - 8) + ' ' + (bd[1] + 5) + 'l8-11 8 11z" fill="#8a7650"/><circle cx="' + bd[0] + '" cy="' + (bd[1] - 3) + '" r="2" fill="#7ec4e8"/>';
     o += '<path d="M' + (hl[0] - 5) + ' ' + (hl[1] + 3) + 'l5-7 5 7z" fill="#8a7650"/>';
     o += '<ellipse cx="' + ul[0] + '" cy="' + ul[1] + '" rx="3" ry="2.4" fill="#f6e7c4" stroke="#a88457"/><circle cx="' + dk[0] + '" cy="' + dk[1] + '" r="1.6" fill="#f6e7c4" stroke="#a88457"/>';
+    if (opt.wide) o += '</g>';
     /* 글씨 */
     var SEA = '#4a7fa8', LAND = '#8a7a60', f = 'font-family="Gowun Dodum,sans-serif"';
     o += lbl('kr', 36.3, 124.6, '서해(황해)', 13, SEA, f) + lbl('kr', 38.6, 130.6, '동해', 15, SEA, f) + lbl('kr', 33.8, 128.6, '남해', 13, SEA, f);
