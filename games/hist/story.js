@@ -3,6 +3,7 @@
    이야기 하나: ① 이야기 그림책(가운데 '너라면?' 고르기) → ② 확인 문제 → 별 → (화면 전환) ③ 역사 자리 찾기(언제? 시대 칸에 카드 놓기 · 어디? 지도에 핀 놓기)
    → '나의 역사 보물지도'에 붙음(연대표 · 지도 · 이야기 목록). 붙은 것을 누르면 그 이야기를 다시 공부.
    이야기 자료: window.HistStories(story1.js …), 그림: HistArt(art3.js 의 sc · baseMap).
+   탐구(초등 4~5학년, 2026-12-23): 표지에서 [기본] · [탐구] 를 고름. 내용 window.HistDeep[이야기 id](deep1.js), 별은 hist_deep = { best:{이야기 id: 별} } 에 따로.
    기록: 사람마다 hist_story = { done:{이야기 id: 별}, last, side } · 마지막 문 hist_door. */
 (function () {
   var A = window.HistArt;
@@ -60,8 +61,8 @@
         T[k].eras.forEach(function (e) { e.forEach(function (s) { if (s.quiz) built++; }); });
         for (var n in r.best) if (r.best[n]) done++;
       });
-      var S = window.HistStories || [], sr = ctx.load('hist_story', { done: {} }), sd = 0;
-      S.forEach(function (s) { if (sr.done[s.id]) sd++; });
+      var S = window.HistStories || [], sr = ctx.load('hist_story', { done: {} }), db = ctx.load('hist_deep', { best: {} }).best || {}, sd = 0;
+      S.forEach(function (s) { if (sr.done[s.id] || db[s.id]) sd++; });
       return { done: done, built: built, sd: sd, sn: S.length };
     }
     function onClick(e) {
@@ -119,6 +120,9 @@
     var mapSide = (ctx.load('hist_story', {}).side) || 'kr';
     function byId(id) { for (var i = 0; i < ALL.length; i++) if (ALL[i].id === id) return ALL[i]; return null; }
     function rec() { var r = ctx.load('hist_story', { done: {}, last: null }); if (!r.done) r.done = {}; return r; }
+    /* 탐구: 내용 · 별 · 보물지도에 붙었는지(기본이나 탐구 가운데 하나라도 끝내면 붙음) */
+    var DEEP = window.HistDeep || {};
+    function drec() { var r = ctx.load('hist_deep', { best: {} }); if (!r.best) r.best = {}; return r; }
     function on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); offs.push(function () { el.removeEventListener(ev, fn, opt); }); }
     function later(fn, ms) { var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms); timers.push(t); }
     function clearTimers() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
@@ -196,7 +200,7 @@
     on(window, 'resize', fitMap);
     function board() {
       clearTimers(); view = 'board'; S = null; Q = null; P = null;
-      var r = rec(), done = ALL.filter(function (s) { return r.done[s.id]; });
+      var r = rec(), dr = drec(), done = ALL.filter(function (s) { return r.done[s.id] || dr.best[s.id]; });
       var h = '<div class="hx-head">' + (ctx.hub ? '<button class="hx-snd hx-hub" type="button" data-act="hub">← 역사공부</button>' : '') + A.guide('happy') +
         '<h1>나의 역사 <em>보물지도</em></h1><span class="hs-count">모은 이야기 <b>' + done.length + '</b> / ' + ALL.length + '</span>' +
         '<button class="hx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div>';
@@ -220,10 +224,10 @@
       h += '<section class="hs-sec hs-list"><h2>📚 이야기 고르기</h2>';
       ['kr', 'world'].forEach(function (k) {
         h += '<div class="hs-grp ' + k + '"><h3>' + SIDE[k] + ' 이야기</h3><div class="hs-cards">' + ALL.filter(function (s) { return s.side === k; }).map(function (s) {
-          var st = r.done[s.id] || 0;
-          return '<button class="hs-card ' + k + (st ? ' done' : '') + (fresh === s.id ? ' fresh' : '') + '" type="button" data-story="' + s.id + '">' +
-            '<span class="hs-cv">' + pic(s.id, coverSVG(s)) + '<em>' + esc(s.kind) + '</em>' + (st ? '<s class="hs-stamp">보물</s>' : '') + '</span>' +
-            '<span class="hs-cb"><b>' + esc(s.title) + '</b><span>' + esc(s.sub || '') + '</span><i>' + (st ? starStr(st) : '새 이야기') + '</i></span></button>';
+          var st = r.done[s.id] || 0, dp = dr.best[s.id] || 0, got = st || dp;
+          return '<button class="hs-card ' + k + (got ? ' done' : '') + (fresh === s.id ? ' fresh' : '') + '" type="button" data-story="' + s.id + '">' +
+            '<span class="hs-cv">' + pic(s.id, coverSVG(s)) + '<em>' + esc(s.kind) + '</em>' + (got ? '<s class="hs-stamp">보물</s>' : '') + '</span>' +
+            '<span class="hs-cb"><b>' + esc(s.title) + '</b><span>' + esc(s.sub || '') + '</span><i>' + (st ? starStr(st) : got ? '기본은 아직' : '새 이야기') + '</i>' + (DEEP[s.id] ? '<u class="hs-dpt">🔍 탐구 ' + (dp ? starStr(dp) : '새로 나왔어요') + '</u>' : '') + '</span></button>';
         }).join('') + '</div></div>';
       });
       h += '</section></div></div>';
@@ -247,17 +251,19 @@
     }
     function coverPage() {
       view = 'cover';
-      var s = S.s, st = rec().done[s.id] || 0;
+      var s = S.s, st = rec().done[s.id] || 0, D = DEEP[s.id], ds = drec().best[s.id] || 0;
       body.innerHTML = top('') + '<div class="hs-coverpage">' +
         '<div class="hs-frame cover">' + pic(s.id, coverSVG(s)) + '</div>' +
         '<div class="hs-cp-txt"><span class="hs-chip ' + s.side + '">' + SIDE[s.side] + ' · ' + esc(s.kind) + '</span><h2>' + esc(s.title) + '</h2><p>' + esc(s.sub || '') + '</p>' +
-        (st ? '<p class="hs-cp-st">지난 기록 <i>' + starStr(st) + '</i></p>' : '') +
+        (D ? '<p class="hs-cp-q">🔍 탐구 질문: ' + D.big + '</p>' : '') + (st && !D ? '<p class="hs-cp-st">지난 기록 <i>' + starStr(st) + '</i></p>' : '') +
         '<p class="hs-cp-how">📖 이야기 듣기 → ✏️ 문제 → 📜 언제? · 🗺️ 어디?</p>' +
-        '<button class="hx-btn go hs-bigbtn" type="button" data-act="listen">이야기 듣기 ▶</button></div></div>';
+        (D ? '<div class="hs-lv"><button class="hs-lvb" type="button" data-act="listen"><b>📖 기본</b><span>쉽고 재미있게 듣기</span><i>' + (st ? starStr(st) : '별 0개') + '</i></button>' +
+          '<button class="hs-lvb deep" type="button" data-act="deep"><b>🔍 탐구</b><span>까닭과 증거를 찾기 · 4~5학년</span><i>' + (ds ? starStr(ds) : '별 0개') + '</i></button></div>' :
+          '<button class="hx-btn go hs-bigbtn" type="button" data-act="listen">이야기 듣기 ▶</button>') + '</div></div>';
       var b = $('.hx-btn.go'); if (b) b.focus();
     }
     function top(right) {
-      return '<div class="hx-top"><div class="hx-where"><b>' + esc(S.s.title) + '</b><span>' + SIDE[S.s.side] + ' 이야기 · ' + esc(S.s.kind) + '</span></div>' + (right || '') +
+      return '<div class="hx-top"><div class="hx-where"><b>' + esc(S.s.title) + '</b><span>' + SIDE[S.s.side] + ' 이야기 · ' + esc(S.s.kind) + (S.deep ? ' · 🔍 탐구' : '') + '</span></div>' + (right || '') +
         '<button class="hx-x" type="button" data-act="board">보물지도</button></div>';
     }
     function scene() {
@@ -279,6 +285,110 @@
         (S.si ? '<button class="hx-btn" type="button" data-act="prev">◀ 앞으로</button>' : '') +
         (wait ? '' : '<button class="hx-btn go" type="button" data-act="' + (last ? 'toquiz' : 'next') + '">' + (last ? '문제 풀기 ▶' : '다음 ▶') + '</button>') + '</div></div></div>';
       var b = $('.hx-btn.go'); if (b) b.focus();
+    }
+
+    /* ---------- 탐구(4~5학년): 이야기 → 증거 살펴보기 → 문제 8 → (처음이면 자리 찾기) ---------- */
+    function startDeep() {
+      var D = DEEP[S.s.id]; if (!D) return;
+      S.deep = D; S.si = 0; S.looks = {}; view = 'dscene'; dscene();
+    }
+    /* 낱말 뜻풀이: 글 속 [[낱말]] → 누르면 뜻. data-part 를 쓰면 읽어 주기가 다시 시작되지 않음 */
+    function wordy(t) { return t.replace(/\[\[(.+?)\]\]/g, function (_, w) { return '<span class="hs-w" role="button" tabindex="0" data-part="w:' + esc(w) + '">' + w + '</span>'; }); }
+    function showWord(w) {
+      var d = (S.deep.words || {})[w], box = $('#hsWord'); if (!d || !box) return;
+      box.innerHTML = '📘 <b>' + esc(w) + '</b>: ' + d; box.hidden = false;
+    }
+    function dscene() {
+      var D = S.deep, sl = D.scenes[S.si], last = S.si === D.scenes.length - 1, seen = S.looks[S.si] || (S.looks[S.si] = {}), n = 0, k;
+      for (k in seen) n++;
+      var wait = sl.look && n < sl.look.length, m = /-(\d+)$/.exec(sl.pic || ''), art = sl.art || (m && S.scenes[m[1] - 1] ? S.scenes[m[1] - 1].art : '') || coverSVG(S.s);
+      var looks = sl.look ? '<div class="hs-look"><div class="hs-look-h">🔍 하나씩 눌러 살펴봐요 <b id="hsLookN">' + n + '</b> / ' + sl.look.length + '</div>' + sl.look.map(function (l, i) {
+        return '<button class="hs-lk' + (seen[i] ? ' on' : '') + '" type="button" data-look="' + i + '">' + l[0] + '</button>';
+      }).join('') + '<div class="hx-hint hs-lknote" id="hsLook" hidden></div></div>' : '';
+      body.innerHTML = top('<div class="hx-phase c">① ' + (sl.look ? '증거' : '이야기') + ' ' + (S.si + 1) + ' / ' + D.scenes.length + '</div>') +
+        '<div class="hs-scene deep"><div class="hs-frame">' + pic(sl.pic || '-', art) + '</div>' +
+        '<div class="hs-side">' + guideHTML(sl.look ? 'think' : S.si ? '' : 'happy', (sl.quote ? '<div class="hs-quote">' + sl.quote + (sl.from ? '<small>' + sl.from + '</small>' : '') + '</div>' : '') + wordy(sl.say), true) +
+        '<div class="hx-hint hs-word" id="hsWord" hidden></div>' + looks +
+        '<div class="hx-cnav"><span class="hx-dots">' + D.scenes.map(function (_, i) { return '<i class="' + (i === S.si ? 'on' : '') + '"></i>'; }).join('') + '</span>' +
+        (S.si ? '<button class="hx-btn" type="button" data-act="dprev">◀ 앞으로</button>' : '') +
+        '<button class="hx-btn go" id="hsGo" type="button" data-act="' + (last ? 'todquiz' : 'dnext') + '"' + (wait ? ' hidden' : '') + '>' + (last ? '문제 풀기 ▶' : '다음 ▶') + '</button></div></div></div>';
+      var b = $('#hsGo'); if (b && !wait) b.focus();
+    }
+    function look(i) {
+      var sl = S.deep.scenes[S.si], seen = S.looks[S.si], n = 0, k, box = $('#hsLook');
+      seen[i] = 1; for (k in seen) n++;
+      var bs = body.querySelectorAll('.hs-lk'); for (k = 0; k < bs.length; k++) { bs[k].classList.toggle('now', k === i); if (seen[k]) bs[k].classList.add('on'); }
+      $('#hsLookN').textContent = n; box.innerHTML = sl.look[i][1]; box.hidden = false; beep('put');
+      if (n >= sl.look.length) $('#hsGo').hidden = false;
+      if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+    }
+    /* 문제 모양: { q, quote, from, vis, c:[[보기, 왜 아닌지]…](첫째가 정답), exp } · { type:'order', q, items:[차례대로], exp } · { type:'open', q, c:[[보기, 할배 말]…] }(정답 없음, 별에 안 셈) */
+    function startDeepQuiz() {
+      view = 'dquiz';
+      Q = { deep: true, i: 0, tries: 0, first: 0, locked: false, shown: false, list: S.deep.quiz.map(function (p) {
+        var o = {}; for (var k in p) o[k] = p[k];
+        o.kind = p.type === 'open' ? 'think' : 'practice';
+        o.ord = p.type === 'open' ? p.c.map(function (_, i) { return i; }) : shuffle((p.items || p.c).map(function (_, i) { return i; }));
+        /* 순서 문제가 처음부터 맞는 차례로 나오지 않게 */
+        if (p.items && o.ord.every(function (x, i) { return x === i; })) o.ord.reverse();
+        return o;
+      }) };
+      dquestion();
+    }
+    function dquestion() {
+      var p = cur(); Q.tries = 0; Q.locked = false; Q.shown = false; Q.put = 0;
+      var dots = '<div class="hx-qdots">' + Q.list.map(function (x, i) { return '<i class="' + x.kind + (i === Q.i ? ' now' : '') + (x.res === 1 ? ' ok' : x.res === 2 ? ' half' : x.res === 0 ? ' no' : '') + '"></i>'; }).join('') + '</div>';
+      var src = p.items || p.c, lead = p.type === 'open' ? '정답이 없는 문제예요. 내 생각과 가까운 것을 골라요.' : p.items ? '먼저 일어난 일부터 차례로 눌러요.' : p.quote || p.vis ? '증거를 잘 읽고 생각해 봐요.' : '까닭을 떠올려 봐요.';
+      body.innerHTML = top('<div class="hx-phase ' + (p.type === 'open' ? 't">② 내 생각' : 'p">② 탐구 문제') + ' ' + (Q.i + 1) + ' / ' + Q.list.length + '</div>') + dots +
+        '<div class="hx-stagebox quiz deep ' + p.kind + '"><div class="hx-qcol">' + guideHTML('think', lead, true) +
+        '<div class="hx-q" id="hxQ">' + (p.vis ? '<div class="hx-vis">' + p.vis + '</div>' : '') +
+        '<div class="hx-qt">' + (p.quote ? '<div class="hs-quote">' + p.quote + (p.from ? '<small>' + p.from + '</small>' : '') + '</div>' : '') + p.q + '</div></div></div>' +
+        '<div class="hx-acol"><div class="hx-choices">' + p.ord.map(function (k) { return '<button class="hx-ch" type="button" data-dq="' + k + '">' + (p.items ? src[k] : src[k][0]) + '</button>'; }).join('') + '</div>' +
+        '<div class="hx-hint" id="hxHint" hidden></div><div class="hx-afterq" id="hxAfter"></div></div></div>';
+    }
+    function dshow(html) {
+      var h = $('#hxHint'), a = $('#hxAfter'); h.hidden = true;
+      a.innerHTML = '<div class="hx-show"><div class="hx-exp">' + html + '</div><button class="hx-btn go" type="button" data-act="nextdq">다음 ▶</button></div>';
+      var b = a.querySelector('.hx-btn'); b.focus(); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+    }
+    function danswer(k) {
+      var p = cur(); if (Q.locked) return;
+      var el = body.querySelector('[data-dq="' + k + '"]');
+      if (p.type === 'open') { Q.locked = true; p.res = 1; el.classList.add('right'); beep('put'); return dshow(p.c[k][1]); }
+      if (k === (p.items ? Q.put : 0)) {
+        el.classList.add('right'); el.disabled = true;
+        if (p.items) { el.insertAdjacentHTML('afterbegin', '<em class="hs-no">' + (k + 1) + '</em>'); Q.put++; if (Q.put < p.items.length) { beep('put'); return; } }
+        Q.locked = true; p.res = Q.tries ? 2 : 1; if (!Q.tries) Q.first++;
+        beep('ok'); if (ctx.buddy) ctx.buddy('right'); say(pick(PRAISE), 'happy'); return dshow(p.exp);
+      }
+      Q.tries++; beep('no'); if (ctx.buddy) ctx.buddy('wrong'); shake(el);
+      var why = p.items ? '그보다 먼저 일어난 일이 있어요. 무엇이 있어야 그 일이 생길 수 있을까요?' : p.c[k][1];
+      if (!p.items) { el.classList.add('wrong'); el.disabled = true; }
+      if (Q.tries === 1) { say(pick(CHEER), 'think'); var h = $('#hxHint'); h.innerHTML = '💡 ' + why; h.hidden = false; return; }
+      Q.locked = true; p.res = 0; say('괜찮아요. 같이 볼까요?', '');
+      if (p.items) { body.querySelector('.hx-choices').innerHTML = p.items.map(function (t, i) { return '<button class="hx-ch right" type="button" disabled><em class="hs-no">' + (i + 1) + '</em>' + t + '</button>'; }).join(''); return dshow(p.exp); }
+      body.querySelector('[data-dq="0"]').classList.add('right');
+      dshow('<p>' + why + '</p>답: <b>' + p.c[0][0] + '</b><p>' + p.exp + '</p>');
+    }
+    function nextDQ() { Q.i++; if (Q.i >= Q.list.length) return deepResult(); dquestion(); }
+    function deepResult() {
+      view = 'result';
+      var total = Q.list.filter(function (p) { return p.type !== 'open'; }).length, first = Q.first, rate = first / total, stars = rate >= 0.85 ? 3 : rate >= 0.6 ? 2 : 1;
+      var r = drec(), old = r.best[S.s.id] || 0, gain = Math.max(0, stars - old), onMap = !!(rec().done[S.s.id] || old);
+      if (stars > old) r.best[S.s.id] = stars;
+      ctx.save('hist_deep', r);
+      if (ctx.log) ctx.log('사건·인물 속 역사 탐구 · ' + S.s.title + ' — ' + first + '/' + total + ' 맞힘', stars, 'study');
+      if (gain) ctx.addStars('study', gain);
+      S.isNew = !onMap; Q = null;
+      var msg = stars === 3 ? '증거로 까닭을 찾아냈어요! 진짜 역사 탐정이에요!' : stars === 2 ? '아주 잘했어요! 까닭을 잘 찾았어요.' : '어려운 문제를 끝까지 해냈어요! 다시 하면 별이 늘어요.';
+      body.innerHTML = top('') + '<div class="hx-stagebox result">' + guideHTML('happy', msg) +
+        '<div class="hx-bigstars">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= stars ? 'on' : '') + '" style="animation-delay:' + (i * 0.25) + 's"></i>'; }).join('') + '</div>' +
+        '<p class="hx-score">한 번에 맞힌 문제 <b>' + first + '</b> / ' + total + '</p>' +
+        (gain ? '<p class="hx-gain"><i class="pg-star study"></i>공부 별 ' + gain + '개를 받았어요</p>' : '<p class="hx-note">지난번 탐구 기록 ★' + old + ' 은 그대로예요</p>') +
+        '<div class="hs-sum"><b>🔍 ' + S.deep.big + '</b><p>' + S.deep.sum + '</p></div>' +
+        '<div class="hx-go-row">' + (onMap ? '<button class="hx-btn" type="button" data-act="deep">다시 탐구하기</button><button class="hx-btn go" type="button" data-act="toboard">🗺️ 보물지도로 ▶</button>' :
+          '<button class="hx-btn go" type="button" data-act="toplace">📜 역사 자리 찾으러 가기 ▶</button>') + '</div></div>';
+      var g = $('.hx-btn.go'); if (g) g.focus();
     }
 
     /* ---------- 확인 문제 ---------- */
@@ -458,19 +568,27 @@
     on(host, 'click', function (e) {
       if (Date.now() < noClickUntil) return;
       var pt = e.target.closest('[data-part]');
+      if (pt && S && S.deep && /^w:/.test(pt.getAttribute('data-part'))) return showWord(pt.getAttribute('data-part').slice(2));
       if (pt && Q && cur() && cur().type === 'pick' && pt.closest('#hxQ')) return answer(pt.getAttribute('data-part'));
-      var b = e.target.closest('[data-act],[data-story],[data-side],[data-ask],[data-ch],[data-drop]');
+      var b = e.target.closest('[data-act],[data-story],[data-side],[data-ask],[data-ch],[data-drop],[data-look],[data-dq]');
       if (!b || b.disabled) return;
       var d = b.dataset;
       if (d.story) return start(d.story);
       if (d.side) { mapSide = d.side; var r = rec(); r.side = mapSide; ctx.save('hist_story', r); var bd = $('#hsBoard'), y = bd ? bd.scrollTop : 0; board(); bd = $('#hsBoard'); if (bd) bd.scrollTop = y; return; }
       if (d.ask != null && S && view === 'scene') { if (S.asked[S.si] != null) return; S.asked[S.si] = +d.ask; beep('put'); return scene(); }
+      if (d.look != null && S && view === 'dscene') return look(+d.look);
+      if (d.dq != null && Q && Q.deep) return danswer(+d.dq);
       if (d.ch != null && Q) return answer(d.ch);
       if (d.drop && P) return drop(d.drop);
       switch (d.act) {
         case 'hub': return ctx.hub && ctx.hub();
         case 'sound': ctx.fxSet(!ctx.fxOn()); return board();
         case 'board': return board();
+        case 'deep': return startDeep();
+        case 'dnext': S.si++; return dscene();
+        case 'dprev': S.si--; return dscene();
+        case 'todquiz': return startDeepQuiz();
+        case 'nextdq': return nextDQ();
         case 'listen': view = 'scene'; return scene();
         case 'next': S.si++; return scene();
         case 'prev': S.si--; return scene();
@@ -486,6 +604,7 @@
       }
     });
 
+    on(host, 'keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('hs-w')) { e.preventDefault(); e.target.click(); } });
     board();
     if (ctx.open && byId(ctx.open)) start(ctx.open);
     return function () {

@@ -575,3 +575,48 @@
   .hs-over .hx-card b{font-size:17px}
   .hs-over .hx-card span{font-size:12px;line-height:1.25}
 }
+
+/* =================== 탐구(4~5학년) — 2026-12-23 =================== */
+.hs-cp-q{font-size:18px!important;background:#eef6fb;border:2px dashed #9cc0e0;border-radius:14px;padding:8px 12px;color:#2f5f8a;word-break:keep-all}
+.hs-lv{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+.hs-lvb{flex:1 1 160px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:18px;padding:12px 16px;cursor:pointer;background:#fff;color:#3b2a1a;font-family:"Gowun Dodum",sans-serif;box-shadow:0 0 0 2px #e0b080,0 4px 0 #e0b080}
+.hs-lvb.deep{background:#2f5f8a;color:#fff;box-shadow:0 4px 0 #1f4364}
+.hs-lvb:active{transform:translateY(2px)}
+.hs-lvb b{font-family:"Jua",sans-serif;font-weight:normal;font-size:23px}
+.hs-lv .hs-lvb.deep b{color:#fff}
+.hs-lvb span{font-size:14px;word-break:keep-all}
+.hs-lvb i{font-style:normal;font-family:"Jua",sans-serif;font-size:15px;color:#b87a00}
+.hs-lvb.deep i{color:#ffd23f}.hs-lvb i i{color:#d6dcd8}.hs-lvb.deep i i{color:#7f9db8}
+.hs-dpt{display:block;text-decoration:none;font-family:"Jua",sans-serif;font-size:12.5px;color:#2f5f8a}
+.hs-dpt i{font-style:normal;color:#c9d3da}
+.hs-w{border-bottom:2px dotted #2f5f8a;color:#2f5f8a;cursor:pointer}
+.hs-word,.hs-lknote{margin-top:0;text-align:left;word-break:keep-all;line-height:1.5}
+.hs-quote{background:#fbf3df;border-left:5px solid #c9a46a;border-radius:6px 12px 12px 6px;padding:8px 12px;margin:0 0 10px;font-size:.95em;line-height:1.55;text-align:left;word-break:keep-all}
+.hs-quote small{display:block;font-size:13px;color:#7a6446;margin-top:4px}
+.hs-look{display:flex;flex-direction:column;gap:7px}
+.hs-look-h{font-family:"Jua",sans-serif;font-size:16px;color:#2f5f8a}
+.hs-lk{border:2px solid #9cc0e0;border-radius:12px;background:#fff;color:#3b2a1a;font-family:"Gowun Dodum",sans-serif;font-size:17px;padding:8px 12px;text-align:left;cursor:pointer;word-break:keep-all}
+.hs-lk.on{background:#eef6fb}.hs-lk.on:before{content:"✔ ";color:#3f8f4a}
+.hs-lk.now{border-color:#2f5f8a}
+.hs-scene.deep{align-items:safe center}
+.hs-scene.deep>.hs-frame{flex:1.15}
+.hs-scene.deep>.hs-side{max-width:540px;gap:10px}
+.hs-scene.deep #hsGo[hidden]{display:none}
+.hx-stagebox.quiz.deep .hx-choices{max-width:520px}
+.hx-stagebox.quiz.deep .hx-ch{font-size:18px;text-align:left;justify-content:flex-start;word-break:keep-all;line-height:1.4}
+.hx-stagebox.quiz.deep .hx-qt{font-size:21px}
+.hx-stagebox.quiz.deep .hx-acol{justify-content:safe center;overflow-y:auto;padding:4px}
+.hx-stagebox.quiz.deep .hx-hint{text-align:left;word-break:keep-all;max-width:520px;margin-top:0}
+.hx-stagebox.quiz.deep .hx-afterq{max-width:520px;width:100%}
+.hx-stagebox.quiz.deep .hx-exp p{margin:0 0 6px}
+.hs-no{font-style:normal;font-family:"Jua",sans-serif;flex:none;display:inline-block;min-width:26px;line-height:26px;margin-right:8px;border-radius:13px;background:#5fbf5a;color:#fff;text-align:center}
+.hs-sum{max-width:620px;background:#eef6fb;border:2px solid #9cc0e0;border-radius:16px;padding:10px 16px;word-break:keep-all;line-height:1.5}
+.hs-sum b{color:#2f5f8a}.hs-sum p{margin:4px 0 0}
+@media (max-width:760px){
+  .hs-scene.deep{align-items:stretch}
+  .hs-scene.deep>.hs-frame{flex:none}
+  .hs-scene.deep>.hs-side{max-width:none}
+  .hx-stagebox.quiz.deep .hx-qt{font-size:18px}
+  .hx-stagebox.quiz.deep .hx-acol{overflow:visible}
+  .hs-lv{width:100%}
+}
