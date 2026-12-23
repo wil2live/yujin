@@ -409,6 +409,9 @@
 /* 어디? 지도 */
 .hs-two{display:flex;flex-direction:column;gap:14px}
 .hs-mapbox{min-width:0}
+.hs-mapbox.over{position:relative;padding:6px 8px}
+.hs-mapbox.over>h2,.hs-mapbox.over>.hs-tabs{position:absolute;z-index:5;top:16px;left:22px}
+.hs-mapbox.over>.hs-tabs{top:52px}
 .hs-mapbox>h2,.hs-mapbox>.hs-tabs{display:inline-flex;vertical-align:middle;margin:0 14px 8px 0}
 .hs-list{min-width:0}
 .hs-tabs{display:flex;gap:6px;margin-bottom:10px}
@@ -418,6 +421,7 @@
 .hs-mapscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 8px}
 .hs-mapscroll.kr{overflow:hidden;padding:0;border-radius:16px;box-shadow:0 6px 16px -8px rgba(40,70,100,.5)}
 .hs-mapscroll.kr .hs-map{overflow:visible;border-radius:0;box-shadow:none}
+.hs-bigmap .hm-bal{opacity:0;transition:opacity .8s}.hs-bigmap.found .hm-bal{opacity:1} /* 자리 찾기: 답을 맞힌 뒤 발해 땅이 나타남 */
 .hs-mapscroll.kr .hs-map>svg.hm{overflow:visible} /* 양옆 바다 · 이웃 나라가 틀 끝까지 */
 .hs-pin{position:absolute;transform:translate(-50%,-90%) scale(var(--pz,1));transform-origin:50% 90%;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;cursor:pointer;font-family:"Jua",sans-serif;z-index:1}
 .hs-pin i{display:block;width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#fff;border:3px solid #d24a3a;box-shadow:2px 3px 5px rgba(0,0,0,.28);overflow:hidden}
@@ -491,6 +495,12 @@
 
 /* ---------- 역사 자리 찾기 ---------- */
 .hs-place{gap:12px}
+.hx-stagebox.hs-place.beside{display:grid;grid-template-columns:minmax(0,560px) auto;justify-content:center;grid-template-rows:1fr auto auto 1fr;column-gap:36px;align-items:center;justify-items:center}
+.hs-place.beside>.hx-guide{grid-column:1;grid-row:2;max-width:560px;margin:0}
+.hs-place.beside>.hs-where-row{display:contents}
+.hs-place.beside .hs-tokwrap{grid-column:1;grid-row:3}
+.hs-place.beside>#hsAfter{grid-column:1;grid-row:3}
+.hs-place.beside .hs-map{grid-column:2;grid-row:1/5;margin:0 12px 0 0;min-width:0}
 .hs-tokwrap{min-height:60px;display:flex;justify-content:center;align-items:center}
 .hs-token{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;border-radius:30px;background:#fff;border:3px solid #d24a3a;font-family:"Jua",sans-serif;cursor:grab;touch-action:none;user-select:none;
   box-shadow:0 10px 18px -8px rgba(90,55,20,.55);animation:hsWiggle 1.6s ease-in-out infinite}
@@ -539,8 +549,7 @@
   .hh-head h1{font-size:30px}
   .hs-two{flex-direction:column}
   .hs-mapbox,.hs-list{width:100%;flex:none}
-  .hs-mapscroll .hs-map.world{width:640px;max-width:none} /* 폰: 세계 지도는 크게 · 옆으로 밀어 봄 */
-  .hs-mapscroll.world::after{content:"↔ 옆으로 밀어 봐요";display:block;text-align:center;font-size:12px;color:#9a8466;margin-top:4px;position:sticky;left:0;width:calc(100vw - 72px)}
+  .hs-mapscroll.slide::after{content:"↔ 옆으로 밀어 봐요";display:block;text-align:center;font-size:12px;color:#9a8466;margin-top:4px;position:sticky;left:0;width:calc(100vw - 72px)}
   .hs-cards{grid-template-columns:repeat(2,1fr);gap:10px}
   .hs-eras{grid-template-columns:repeat(3,1fr)}
   .hs-era{min-height:72px}

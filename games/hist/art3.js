@@ -93,7 +93,7 @@
   /* ---------- 자세한 지도(maps.js: Natural Earth 해안선) — 자리 찾기 · 보물지도 ----------
      투영 식은 tools/make_hist_maps.js 와 같음. 이야기 자리는 [위도, 경도] 로 적고 A.proj 로 바꿈. */
   var M = window.HistMaps;
-  var KRP = { lon0: 121.5, lat1: 43.6, cos: Math.cos(38 * Math.PI / 180), k: 40.6 }, WDP = { lon0: -170, lat1: 80, k: 2 };
+  var KRP = { lon0: 121.5, lat1: 45.4, cos: Math.cos(38 * Math.PI / 180), k: 40.6 }, WDP = { lon0: -170, lat1: 80, k: 2 };
   var proj = {
     kr: function (lat, lon) { return [(lon - KRP.lon0) * KRP.cos * KRP.k, (KRP.lat1 - lat) * KRP.k]; },
     world: function (lat, lon) { if (lon < WDP.lon0) lon += 360; return [(lon - WDP.lon0) * WDP.k, (WDP.lat1 - lat) * WDP.k]; }
@@ -117,21 +117,29 @@
   /* 보물지도(opt.wide): 넓은 화면에서 지도 양옆이 비지 않게 바다와 이웃 나라를 이어 그림 — 세계 지도 자료를 우리나라 지도 자리로 옮김(두 투영 모두 경위도에 곧게 비례). 2026-12-23 */
   function krSides(w, h) {
     var kx = KRP.cos * KRP.k, sx = kx / WDP.k, sy = KRP.k / WDP.k, X = 1500, o = '<rect x="' + -X + '" width="' + (w + 2 * X) + '" height="' + h + '" fill="url(#hmSea)"/>';
-    for (var la = 34; la <= 43; la += 2) o += '<path d="' + line('kr', [[la, 75], [la, 178]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
-    for (var lo = 76; lo <= 178; lo += 2) o += '<path d="' + line('kr', [[32.4, lo], [43.6, lo]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
-    return '<svg x="' + -X + '" y="0" width="' + (w + 2 * X) + '" height="' + h + '" viewBox="' + -X + ' 0 ' + (w + 2 * X) + ' ' + h + '">' + o + '<path transform="matrix(' + sx + ' 0 0 ' + sy + ' ' + ((WDP.lon0 - KRP.lon0) * kx) + ' ' + ((KRP.lat1 - WDP.lat1) * KRP.k) + ')" d="' + M.world.cont.asia + M.world.cont.europe + '" fill="#dcd6c6" stroke="#a88457" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+    for (var la = 34; la <= 45; la += 2) o += '<path d="' + line('kr', [[la, 75], [la, 178]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
+    for (var lo = 76; lo <= 178; lo += 2) o += '<path d="' + line('kr', [[32.4, lo], [46, lo]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
+    var mt = 'matrix(' + sx + ' 0 0 ' + sy + ' ' + ((WDP.lon0 - KRP.lon0) * kx) + ' ' + ((KRP.lat1 - WDP.lat1) * KRP.k) + ')', ad = M.world.cont.asia + M.world.cont.europe;
+    return '<svg x="' + -X + '" y="0" width="' + (w + 2 * X) + '" height="' + h + '" viewBox="' + -X + ' 0 ' + (w + 2 * X) + ' ' + h + '">' + o + '<path transform="' + mt + '" d="' + ad + '" fill="#dcd6c6" stroke="#a88457" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><clipPath id="hmSide"><path transform="' + mt + '" d="' + ad + '"/></clipPath><g clip-path="url(#hmSide)">' + balPath() + '</g></svg>';
   }
+  /* 2026-12-23 지도를 북쪽으로 넓힘(발해 상경까지): maps.js 의 우리나라 땅은 북위 43.6도까지라, 아래로 옮기고 그 위(모두 육지)는 곧게 이음 */
+  var KRUP = (KRP.lat1 - 43.6) * KRP.k, KRH = 512;
+  if (M) M.kr.land2 = M.kr.land.replace(/(-?[\d.]+) (-?[\d.]+)/g, function (m, x, y) { return x + ' ' + (+y <= -1.9 ? -40 : +y + KRUP).toFixed(1); });
+  /* 발해의 옛 땅(9세기 넓을 때) — 대동강 ~ 원산만 북쪽, 요동 · 송화강 · 연해주. 경계는 학자마다 달라 '대략' */
+  var BALHAE = [[38.7, 125.0], [38.95, 126.1], [39.1, 126.9], [39.3, 127.5], [39.0, 129.5], [41.5, 130.9], [42.3, 132.5], [42.5, 134], [44, 137], [46.5, 139.5], [48.5, 140.5], [48.6, 135], [48.2, 132], [47, 129.5], [46, 127], [45, 125.2], [43.8, 124], [42.6, 123.2], [41.5, 122.3], [40.6, 121.7], [39.4, 121], [38.5, 121.2], [38.9, 123], [39.5, 124]];
+  function balPath() { return '<path class="hm-bal" d="' + line('kr', BALHAE) + 'Z" fill="#e58a3c" fill-opacity=".3" stroke="#b9541f" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>'; }
   function krMap(opt) {
     opt = opt || {};
-    var w = M.kr.w, h = M.kr.h, o = '<defs><linearGradient id="hmSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f3"/><stop offset="1" stop-color="#a9d0ea"/></linearGradient>' +
-      '<clipPath id="hmLand"><path d="' + M.kr.land + '"/></clipPath><clipPath id="hmBox"><rect width="' + w + '" height="' + h + '"/></clipPath></defs>' + (opt.wide ? krSides(w, h) + '<g clip-path="url(#hmBox)">' : '') +
+    var w = M.kr.w, h = KRH, top = opt.top || 0, o = '<defs><linearGradient id="hmSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f3"/><stop offset="1" stop-color="#a9d0ea"/></linearGradient>' +
+      '<clipPath id="hmLand"><path d="' + M.kr.land2 + '"/></clipPath><clipPath id="hmBox"><rect width="' + w + '" height="' + h + '"/></clipPath></defs>' + (opt.wide ? krSides(w, h) + '<g clip-path="url(#hmBox)">' : '') +
       '<rect width="' + w + '" height="' + h + '" fill="url(#hmSea)"/>';
     /* 위도 · 경도 눈금(옅게) */
-    for (var la = 34; la <= 43; la += 2) o += '<path d="' + line('kr', [[la, 121.5], [la, 132]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
-    for (var lo = 122; lo <= 132; lo += 2) o += '<path d="' + line('kr', [[32.4, lo], [43.6, lo]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
-    o += '<path d="' + M.kr.land + '" fill="#f6e7c4" stroke="#b59061" stroke-width="1.1" stroke-linejoin="round"/>';
+    for (var la = 34; la <= 45; la += 2) o += '<path d="' + line('kr', [[la, 121.5], [la, 132]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
+    for (var lo = 122; lo <= 132; lo += 2) o += '<path d="' + line('kr', [[32.4, lo], [46, lo]]) + '" stroke="#fff" stroke-width=".8" opacity=".5"/>';
+    o += '<path d="' + M.kr.land2 + '" fill="#f6e7c4" stroke="#b59061" stroke-width="1.1" stroke-linejoin="round"/>';
     o += '<g clip-path="url(#hmLand)">' + KR_NEIGH.map(function (p) { return '<path d="' + line('kr', p) + 'Z" fill="#dcd6c6"/>'; }).join('') + '</g>';
-    o += '<path d="' + M.kr.land + '" fill="none" stroke="#a88457" stroke-width="1.1" stroke-linejoin="round"/>';
+    if (opt.bal) o += '<g clip-path="url(#hmLand)">' + balPath() + '</g>';
+    o += '<path d="' + M.kr.land2 + '" fill="none" stroke="#a88457" stroke-width="1.1" stroke-linejoin="round"/>';
     /* 백두대간(산줄기) */
     var ridge = [[41.99, 128.08], [41.2, 127.9], [40.4, 127.5], [39.6, 127.6], [38.9, 127.9], [38.2, 128.35], [37.6, 128.65], [37.0, 128.85], [36.6, 128.3], [36.0, 127.9], [35.5, 127.75], [35.33, 127.73]];
     o += '<path d="' + line('kr', ridge) + '" stroke="#b9a37a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>';
@@ -147,18 +155,22 @@
     /* 글씨 */
     var SEA = '#4a7fa8', LAND = '#8a7a60', f = 'font-family="Gowun Dodum,sans-serif"';
     o += lbl('kr', 36.3, 124.6, '서해(황해)', 13, SEA, f) + lbl('kr', 38.6, 130.6, '동해', 15, SEA, f) + lbl('kr', 33.8, 128.6, '남해', 13, SEA, f);
-    o += lbl('kr', 42.75, 124.2, '중국', 14, LAND, f) + lbl('kr', 43.3, 131.3, '러시아', 12, LAND, f) + lbl('kr', 33.2, 130.9, '일본', 13, LAND, f);
-    o += lbl('kr', 42.35, 128.05, '백두산', 10, '#5a4a30', f) + lbl('kr', 33.02, 126.55, '제주도', 10, '#5a4a30', f) + lbl('kr', 37.75, 130.87, '울릉도', 9, '#5a4a30', f) + lbl('kr', 37.0, 131.87, '독도', 9, '#5a4a30', f);
+    o += (top ? lbl('kr', 42.6, 123.7, '오늘의 중국', 13, LAND, f) : lbl('kr', 43.75, 122.45, '오늘의', 12, LAND, f) + lbl('kr', 43.35, 122.45, '중국', 13, LAND, f)) + lbl('kr', 43.3, 131.3, '러시아', 12, LAND, f) + lbl('kr', 33.2, 130.9, '일본', 13, LAND, f);
+    o += lbl('kr', 42.35, 128.05, '백두산', 10, '#5a4a30', f) + lbl('kr', 33.02, 126.55, '제주도', 10, '#5a4a30', f) + lbl('kr', 37.75, 130.87, '울릉도', 9, '#5a4a30', f) + lbl('kr', 37.0, 131.65, '독도', 9, '#5a4a30', f);
     if (opt.rivers !== false) {
       o += lbl('kr', 40.75, 125.0, '압록강', 10, '#3a78b0', f + ' transform="rotate(-28 ' + proj.kr(40.75, 125.0).join(' ') + ')"') + lbl('kr', 42.75, 129.55, '두만강', 10, '#3a78b0', f);
       o += lbl('kr', 37.25, 127.95, '한강', 10, '#3a78b0', f) + lbl('kr', 36.05, 128.62, '낙동강', 10, '#3a78b0', f) + lbl('kr', 39.5, 126.5, '대동강', 10, '#3a78b0', f) + lbl('kr', 36.6, 127.3, '금강', 10, '#3a78b0', f);
+    }
+    if (opt.bal) {
+      var sg = proj.kr(44.12, 129.2);
+      o += '<g class="hm-bal">' + lbl('kr', 44.75, 127.2, '발해 옛 땅(대략)', 13, '#a3430f', f + ' font-weight="bold"') + '<circle cx="' + sg[0].toFixed(1) + '" cy="' + sg[1].toFixed(1) + '" r="3.2" fill="#fff" stroke="#a3430f" stroke-width="1.6"/><text x="' + (sg[0] + 7).toFixed(1) + '" y="' + (sg[1] + 3.5).toFixed(1) + '" font-size="10" fill="#a3430f" ' + f + '>상경(발해 서울)</text></g>';
     }
     if (opt.cities) {
       [['서울', 37.57, 126.98], ['평양', 39.02, 125.75], ['부산', 35.1, 129.04], ['경주', 35.84, 129.21]].forEach(function (c) {
         var q = proj.kr(c[1], c[2]); o += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6" fill="#fff" stroke="#6a5a40" stroke-width="1.2"/>' + lbl('kr', c[1] - 0.28, c[2], c[0], 10, '#5a4a30', f);
       });
     }
-    return '<svg class="sa map hm" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + o + '</svg>';
+    return '<svg class="sa map hm" viewBox="0 ' + top + ' ' + w + ' ' + (h - top) + '" aria-hidden="true">' + o + '</svg>';
   }
   var WCOL = { asia: '#f2c4a8', europe: '#efd98e', africa: '#eab47e', namerica: '#b9d99a', samerica: '#cfe39a', oceania: '#d6c3ea' };
   function worldMap() {
@@ -181,6 +193,7 @@
     if (!M) return which === 'kr' ? A.koreaMap('') : A.world('');
     return which === 'kr' ? krMap(opt) : worldMap(opt);
   }
+  A.krTop = M ? Math.round(KRUP) : 0; /* 북쪽을 넓히기 전 지도의 맨 위 — 자리 찾기에서 북쪽이 필요 없는 이야기는 여기부터 보여 크게 */
   A.sc = sc; A.bub = bub; A.baseMap = baseMap; A.proj = proj;
-  A.MAPSIZE = M ? { kr: [M.kr.w, M.kr.h], world: [M.world.w, M.world.h] } : { kr: [200, 240], world: [280, 150] };
+  A.MAPSIZE = M ? { kr: [M.kr.w, KRH], world: [M.world.w, M.world.h] } : { kr: [200, 240], world: [280, 150] };
 })();

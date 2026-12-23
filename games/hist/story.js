@@ -170,14 +170,28 @@
           '<i>' + thumb(s, 0.9) + '</i><span>' + esc(s.short || s.title) + '</span></button>';
       }).join('');
     }
-    /* 보물지도 '어디?' 지도를 보이는 자리에 꽉 차게(가로 · 세로 비율은 그대로). 핀도 같은 배율로 커짐(2026-12-23) */
+    /* 지도를 기기 화면에 맞춤(비율은 그대로, 2026-12-23): 넓은 화면 = 보이는 높이에 맞춰 한눈에, 세로 화면 = 폭에 꽉 차게,
+       휴대폰의 세계 지도 = 높이를 살려 키우고 옆으로 밀어 봄. 핀과 글씨도 지도 크기에 맞춤 */
     function fitMap() {
-      if (view !== 'board') return;
-      var bd = $('#hsBoard'), box = $('.hs-mapbox'), m = box && box.querySelector('.hs-map'); if (!bd || !m) return;
-      var sz = A.MAPSIZE[mapSide], base = mapSide === 'kr' ? 390 : 900;
-      var room = bd.clientHeight - (box.offsetHeight - m.offsetHeight) - 6;
-      m.style.maxWidth = Math.floor(Math.max(base, room * sz[0] / sz[1])) + 'px';
-      m.style.setProperty('--pz', Math.max(1, Math.min(2.2, m.offsetWidth / base)).toFixed(3));
+      var q = view === 'where', box = q ? $('.hs-place') : $('.hs-mapbox'), m = box && box.querySelector('.hs-map'), sv = m && m.querySelector('svg.hm');
+      if (!sv) return;
+      var vb = sv.viewBox.baseVal, side = q ? S.s.side : mapSide, r = vb.width / vb.height, wrap = m.parentNode, W = wrap.clientWidth, rest;
+      /* 자리 찾기 · 가로로 넓은 화면의 우리나라 지도: 말풍선 · 핀은 왼쪽, 지도는 오른쪽에 높이 가득 */
+      var beside = q && side === 'kr' && box.clientWidth > 640 && box.clientWidth > box.clientHeight * 1.1;
+      if (q) { box.classList.toggle('beside', beside); W = wrap.clientWidth; }
+      if (beside) { rest = 16; W = box.clientWidth * 0.55; }
+      else if (q) { rest = 34; for (var i = 0; i < box.children.length; i++) if (!box.children[i].contains(m)) rest += box.children[i].offsetHeight + 8; rest += ($('#hsTok') || {}).offsetHeight || 0; }
+      else rest = box.offsetHeight - m.offsetHeight + 6;
+      /* 옆이 넉넉한 화면: 제목 · 단추를 지도 왼쪽 위 빈 곳에 얹어 지도를 그만큼 더 크게 */
+      var over = !q && side === 'kr' && W > 700; if (!q) { box.classList.toggle('over', over); if (over) rest = box.offsetHeight - m.offsetHeight + 6; W = wrap.clientWidth; }
+      var room = (q ? box : $('#hsBoard')).clientHeight - rest, w, slide = false;
+      if (side === 'kr') w = Math.min(W, Math.max(room, 465) * r);
+      else { if (!q) W -= 4; /* 틀 안쪽 여백 */ w = Math.min(W, Math.max(room, 280) * r); if (!q && W < 600) { w = Math.max(W, Math.min(room, 300) * r); slide = w > W + 4; } }
+      w = Math.floor(w); m.style.width = w + 'px'; m.style.maxWidth = 'none';
+      if (!q) wrap.classList.toggle('slide', slide);
+      var k = w / vb.width; m.style.setProperty('--pz', Math.max(1, Math.min(2.2, k / (side === 'kr' ? 1.16 : 1.25))).toFixed(3));
+      /* 글씨는 화면에서 11px 보다 작아지지 않게 */
+      var tx = sv.querySelectorAll('text'); for (var t = 0; t < tx.length; t++) tx[t].style.fontSize = Math.max(+tx[t].getAttribute('font-size'), 11 / k).toFixed(1) + 'px';
     }
     on(window, 'resize', fitMap);
     function board() {
@@ -200,7 +214,7 @@
       var onSide = done.filter(function (s) { return s.side === mapSide; });
       h += '<div class="hs-two"><section class="hs-sec hs-mapbox"><h2>🗺️ 어디?</h2><div class="hs-tabs">' +
         ['kr', 'world'].map(function (k) { var n = done.filter(function (s) { return s.side === k; }).length; return '<button class="hx-gb' + (k === mapSide ? ' on' : '') + '" type="button" data-side="' + k + '">' + (k === 'kr' ? '우리나라' : '세계') + '<i>' + n + '</i></button>'; }).join('') + '</div>' +
-        '<div class="hs-mapscroll ' + mapSide + '"><div class="hs-map ' + mapSide + '">' + A.baseMap(mapSide, { cities: true, wide: true }) + pinsHTML(mapSide, onSide) + '</div></div>' +
+        '<div class="hs-mapscroll ' + mapSide + '"><div class="hs-map ' + mapSide + '">' + A.baseMap(mapSide, { cities: true, wide: true, bal: true }) + pinsHTML(mapSide, onSide) + '</div></div>' +
         (onSide.length ? '' : '<p class="hx-note">' + (mapSide === 'kr' ? '우리 역사' : '세계 역사') + ' 이야기를 들으면 여기에 핀이 꽂혀요</p>') + '</section>';
       /* 이야기 고르기 */
       h += '<section class="hs-sec hs-list"><h2>📚 이야기 고르기</h2>';
@@ -214,6 +228,9 @@
       });
       h += '</section></div></div>';
       body.className = 'hx-body hs-at-board'; body.innerHTML = h; fitMap();
+      /* 옆으로 미는 지도는 핀이 모인 곳부터 보이게 */
+      var ms = $('.hs-mapscroll.slide'), ps = body.querySelectorAll('.hs-pin'), fp = $('.hs-pin.fresh') || ps[0];
+      if (ms && fp) { var mx = 0; for (var pi = 0; pi < ps.length; pi++) mx += ps[pi].offsetLeft / ps.length; ms.scrollLeft = ($('.hs-pin.fresh') ? fp.offsetLeft : mx) - ms.clientWidth / 2; }
       if (fresh) {
         var f = body.querySelector('.hs-tok.fresh'), bd = $('#hsBoard');
         if (f && bd) bd.scrollTop = 0;
@@ -345,14 +362,15 @@
         }).join('') + '</div><div id="hsAfter"></div></div>';
     }
     function placeWhere() {
-      var s = S.s, sz = A.MAPSIZE[s.side], spots = shuffle([[s.place.x, s.place.y, 1]].concat((s.place.no || []).map(function (p) { return [p[0], p[1], 0]; })));
+      var s = S.s, sz = A.MAPSIZE[s.side], y0 = s.side === 'kr' && !s.place.north ? A.krTop || 0 : 0, spots = shuffle([[s.place.x, s.place.y, 1]].concat((s.place.no || []).map(function (p) { return [p[0], p[1], 0]; })));
       view = 'where'; P = { step: 'where', tries: 0, done: false, spots: spots };
       body.innerHTML = top('<div class="hx-phase e">③ 어디?</div>') +
         '<div class="hx-stagebox exp hs-place">' + guideHTML('', s.place.q + ' 핀을 끌어서 <b>?</b> 자리에 꽂아요. (자리를 눌러도 돼요)', true) +
         '<div class="hs-where-row"><div class="hs-tokwrap" id="hsTok"><div class="hs-token hs-pintok ' + s.side + '" data-drag="1">📍<b>' + esc(s.title) + '</b></div></div>' +
-        '<div class="hs-map hs-bigmap ' + s.side + '" id="hsMap">' + A.baseMap(s.side) +
-        spots.map(function (p, i) { return '<button class="hs-spot" type="button" data-drop="s' + i + '" style="left:' + (p[0] / sz[0] * 100) + '%;top:' + (p[1] / sz[1] * 100) + '%">?</button>'; }).join('') +
+        '<div class="hs-map hs-bigmap ' + s.side + '" id="hsMap">' + A.baseMap(s.side, { top: y0, bal: !!s.place.north }) +
+        spots.map(function (p, i) { return '<button class="hs-spot" type="button" data-drop="s' + i + '" style="left:' + (p[0] / sz[0] * 100) + '%;top:' + ((p[1] - y0) / (sz[1] - y0) * 100) + '%">?</button>'; }).join('') +
         '</div></div><div id="hsAfter"></div></div>';
+      fitMap();
     }
     function drop(t) {
       if (!P || P.done) return;
@@ -386,6 +404,7 @@
     }
     function landPin(el, shown) {
       var s = S.s, others = body.querySelectorAll('.hs-spot'); for (var j = 0; j < others.length; j++) if (others[j] !== el) others[j].classList.add('gone');
+      $('#hsMap').classList.add('found');
       el.classList.add('got'); el.innerHTML = '<i>' + ico(s.k, 0.9) + '</i><span>' + esc(s.place.name) + '</span>';
       var tk = $('#hsTok'); if (tk) tk.innerHTML = '';
       say((shown ? '여기였어요! ' : '딩동댕! ') + '<b>' + esc(s.place.name) + '</b>' + (s.place.say ? ' — ' + s.place.say : ''), 'happy');
