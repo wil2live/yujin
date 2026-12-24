@@ -53,7 +53,7 @@
         { id: 'english', name: '영어공부', mark: MARK.english },
         { id: 'math', name: '수학공부', sub: '2학년 · 학기별', mark: MARK.math, mount: function (host, ctx) { return window.MathRoom.mount(host, ctx); } },
         { id: 'science', name: '과학공부', sub: '2 · 3학년 · 학기별', mark: MARK.science, mount: function (host, ctx) { return window.SciRoom.mount(host, ctx); } },
-        { id: 'history', name: '역사공부', sub: '시간순 · 사건과 인물', mark: MARK.history, mount: function (host, ctx) { return window.HistHub.mount(host, ctx); } },
+        { id: 'history', name: '역사공부', sub: '시간 탐험대 · 유물 모으기', mark: MARK.history, mount: function (host, ctx) { return window.HistHub.mount(host, ctx); } },
         { id: 'logic', name: '논리공부', mark: MARK.logic },
         { id: 'typing', name: '자판 연습', sub: '한글 · 영어 자판', mark: MARK.typing, mount: function (host, ctx) { return window.TypingRoom.mount(host, ctx); } }
       ]

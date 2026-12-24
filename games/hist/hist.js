@@ -429,11 +429,11 @@ window.HistRoom = (function () {
     on(document, 'pointercancel', function (e) { endDrag(e, true); });
 
     /* ---------- 누르기 ---------- */
-    function goStage(key) {
+    function goStage(key, any) {
       var kp = key.split(':'), k = kp[0], n = +kp[1], it = stageAt(n, k), r = recOf(k);
       if (!it) return;
       if (!it.st.quiz) return toast('이 단계는 지금 만드는 중이에요');
-      if (n > opened(r) && !r.best[n]) return toast('앞 단계를 먼저 해요');
+      if (!any && n > opened(r) && !r.best[n]) return toast('앞 단계를 먼저 해요');
       if (k !== book.id) { setBook(k); ctx.save('hist_track', k); }
       return startStage(n);
     }
@@ -479,7 +479,7 @@ window.HistRoom = (function () {
     on(host, 'input', function (e) { if (e.target.id === 'hxRange' && E) setV(+e.target.value); });
 
     map();
-    if (ctx.open) goStage(ctx.open);   /* 이야기 방에서 '시간순 공부에서 더 알아보기' 로 들어올 때 */
+    if (ctx.open) goStage(ctx.open, true);   /* 이야기 방에서 '시간순 공부에서 더 알아보기' 로 들어올 때 */
     return function () {
       clearTimers(); if (toastT) clearTimeout(toastT);
       if (drag && drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);

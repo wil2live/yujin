@@ -50,6 +50,25 @@
     return A.svg(260, 150, o + '<path d="M20 122h220" stroke="#8a6a4a"/>', 'scene', 1.6);
   }
 
+  /* 막대 그림: 제목, [[이름, 크기, 적을 글, 빛깔]…] — 가장 큰 것을 72 로 */
+  function bars(title, list) {
+    var top = Math.max.apply(null, list.map(function (b) { return b[1]; })), w = 240 / list.length, o = '<rect x="-200" y="-200" width="660" height="560" fill="#fffaf0"/>' + txt(130, 20, 12.5, title);
+    list.forEach(function (b, i) {
+      var h = Math.max(2, b[1] / top * 72), x = 10 + w * i + w / 2, bw = Math.min(58, w - 14);
+      o += '<rect x="' + (x - bw / 2) + '" y="' + (122 - h) + '" width="' + bw + '" height="' + h + '" rx="3" fill="' + (b[3] || '#e0a83a') + '"/>' + txt(x, 117 - h, 11.5, b[2], '#8a3b22') + txt(x, 137, 11, b[0]);
+    });
+    return A.svg(260, 147, o + '<path d="M12 122h236" stroke="#8a6a4a"/>', 'scene', 1.6);
+  }
+  /* 다음 묶음(deep2.js …)이 같이 쓰는 도구: 지도 · 막대 · 짧게 쓰는 모양(장면 s · 증거 e · 고르기 q · 순서 o · 내 생각 n) */
+  window.HistDeepKit = {
+    zoomMap: zoomMap, bars: bars, cards: cards, sc: A.sc,
+    s: function (p, say) { return typeof p === 'string' && p.charAt(0) !== '<' ? { pic: p, say: say } : { art: p, say: say }; },
+    e: function (p, say, look, quote, from) { var x = this.s(p, say); x.look = look; if (quote) { x.quote = quote; x.from = from; } return x; },
+    q: function (q, right, w1, w2, exp, more) { var x = { q: q, c: [[right], w1, w2], exp: exp }; for (var k in more || {}) x[k] = more[k]; return x; },
+    o: function (items, exp) { return { type: 'order', q: '일어난 차례대로 눌러 봐요.', items: items, exp: exp }; },
+    n: function (q, a, b, c) { return { type: 'open', q: q, c: [a, b, c] }; }
+  };
+
   window.HistDeep = {
     /* ================= 세종대왕과 한글 ================= */
     sejong: {

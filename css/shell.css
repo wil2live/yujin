@@ -299,3 +299,13 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 @media (max-height:700px){.pg-cheer .pg-av{width:5em;height:7.5em}}
 #pg .pg-cheer.sm .pg-av{width:3.4em;height:5.1em}
 @media (max-height:500px){.pg-cheer{padding-top:0}.pg-cheer .pg-av,.pg-cheer.n3 .pg-av,.pg-cheer.n4 .pg-av,.pg-cheer.n5 .pg-av{width:3.4em;height:5.1em}}
+
+/* 출석 도장(2026-12-25) */
+.pg-sheet.attend{width:min(100%,30em);text-align:center;align-items:center}
+.pg-sheet.attend .pg-star{margin-left:0}
+.pg-stamps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35em;width:100%}
+.pg-stp{height:3em;width:100%;max-width:3.6em;justify-self:center;border:2px dashed #d8c8a4;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--pg-muted);background:#fffaf0;box-sizing:border-box}
+.pg-stp b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400}
+.pg-stp.on{border:3px double var(--pg-red);color:var(--pg-red);background:#fff;transform:rotate(-8deg)}
+.pg-stp.hot{animation:pgStamp .5s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pgStamp{from{transform:scale(2.6) rotate(20deg);opacity:0}}

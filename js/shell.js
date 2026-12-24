@@ -88,7 +88,39 @@
     var c = D.current();
     if (!c) showWho();
     else if (c.needPw) showLogin(c.login, '이 기기 열쇠가 풀렸어요. 비밀번호를 한 번 더 넣어 주세요.');
+    else if (!overlay && !attend()[dayKey()]) showAttend();
   }
+
+  /* ---------- 출석 도장(2026-12-25, 앱 전체) ----------
+     하루에 한 번, 첫 화면에서 도장을 찍으면 놀이 별 1개. 도장 7개마다 꾸미기 선물 상자 1개(gifts() 가 셈).
+     연속이 아니라 모은 개수로 셈 — 빠진 날이 있어도 처음으로 돌아가지 않음. 기록 attend = { best:{'2026-12-25':1} }(두 기기 기록이 저절로 합쳐짐). */
+  var ATT_N = 7;
+  function dayKey() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function attend() { return (D.load('attend', null) || {}).best || {}; }
+  function attendN() { return Object.keys(attend()).length; }
+  function stampRow(hot) {
+    var n = attendN(), at = n % ATT_N || (n ? ATT_N : 0), h = '<div class="pg-stamps">';
+    if (!hot && at === ATT_N && !attend()[dayKey()]) at = 0;      /* 다 채운 다음 날은 새 도장판 */
+    for (var i = 1; i <= ATT_N; i++) h += '<div class="pg-stp' + (i <= at ? ' on' : '') + (hot && i === at ? ' hot' : '') + '"><b>' + (i <= at ? '참!' : i === ATT_N ? '🎁' : i) + '</b></div>';
+    return h + '</div>';
+  }
+  function showAttend(done) {
+    var p = D.current(), n = attendN(), left = ATT_N - n % ATT_N, box = done && n % ATT_N === 0, d = new Date();
+    showOverlay('<h3>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 출석 도장</h3><div class="pg-who-one">' + AV.html(p.avatar) + '</div>' + stampRow(done) +
+      (done ? '<p><i class="pg-star play"></i><b>놀이 별 1개</b>를 받았어요!' + (box ? '<br>🎁 도장 7개를 모아 <b>선물 상자</b>도 받았어요!' : '<br>도장 ' + left + '개를 더 모으면 선물 상자가 와요') + '</p>' +
+        (box ? '<button class="pg-btn go" data-do="me" type="button">🎁 선물 상자 보러 가기</button><button class="pg-btn" data-do="close" type="button">나중에 볼래요</button>' : '<button class="pg-btn go" data-do="close" type="button">오늘도 신나게 시작!</button>')
+        : '<p>' + esc(p.name) + ', 어서 와요! 오늘의 도장을 찍어요.</p><button class="pg-btn go" data-do="stamp" type="button">🔴 도장 찍기</button>'), 'attend');
+    overlay.setAttribute('data-kind', 'attend');
+    var b = overlay.querySelector('.pg-btn.go'); if (b) b.focus();
+  }
+  function stampToday() {
+    var r = D.load('attend', null) || {}, k = dayKey(); if (!r.best) r.best = {};
+    if (r.best[k]) { closeOverlay(); return; }
+    r.best[k] = 1; D.save('attend', r); D.addStars('play', 1);
+    D.log({ room: '출석', text: '출석 도장 ' + attendN() + '번째', stars: 1, kind: 'play' });
+    SND.fx(attendN() % ATT_N ? 'star' : 'fan'); refreshBarAny(); showAttend(true);
+  }
+  function attTab() { var n = attendN(); return '<div class="pg-draw">' + stampRow() + '<p class="pg-draw-n">지금까지 모은 도장 ' + n + '개</p><p class="pg-draw-hint">하루에 한 번 도장을 찍으면 놀이 별 1개, 도장 7개마다 선물 상자가 와요. 빠진 날이 있어도 도장은 그대로예요!</p></div>'; }
 
   /* 공부 친구: 공부방에서 문제 풀 때 함께 있는 내 캐릭터(js/buddy.js). 끄고 켜기는 사람마다 저장(buddy) */
   var bud = null;
@@ -271,12 +303,12 @@
   }
   function showReward(tab, focusSel) {
     if (tab) rwTab = tab;
-    var p = D.current(), tabs = [['draw', '스티커 뽑기'], ['dex', '스티커 도감'], ['log', '기록']], th = '<div class="pg-tabs" role="tablist">';
+    var p = D.current(), tabs = [['draw', '스티커 뽑기'], ['dex', '스티커 도감'], ['att', '출석'], ['log', '기록']], th = '<div class="pg-tabs" role="tablist">';
     tabs.forEach(function (t) { th += '<button class="pg-tab' + (rwTab === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (rwTab === t[0]) + '" data-rtab="' + t[0] + '">' + t[1] + '</button>'; });
     showOverlay('<h3>' + (p ? esc(p.name) + '의 별과 스티커' : '별과 스티커') + '</h3>' + lvBox() +
       '<div class="pg-tally"><div><i class="pg-star study"></i><b>' + D.left('study') + '</b><span>쓸 수 있는 공부 별</span></div>' +
       '<div><i class="pg-star play"></i><b>' + D.left('play') + '</b><span>쓸 수 있는 놀이 별</span></div></div>' +
-      th + '</div>' + (rwTab === 'dex' ? dexTab() : rwTab === 'log' ? logTab() : drawTab()) +
+      th + '</div>' + (rwTab === 'dex' ? dexTab() : rwTab === 'att' ? attTab() : rwTab === 'log' ? logTab() : drawTab()) +
       '<button class="pg-btn" data-do="close" type="button">돌아가기</button>', 'wide reward');
     overlay.setAttribute('data-kind', 'reward');
     var f = overlay.querySelector(focusSel || '.pg-tab.on');
@@ -306,6 +338,8 @@
   }
   /* 계정 기록을 받아 합쳤거나 저장 상태가 바뀌면 화면을 맞춤(놀이 중에는 맨 위 줄만) */
   D.onChange(function () {
+    /* 다른 기기에서 오늘 도장을 이미 찍었으면 도장 창을 닫음 */
+    if (overlay && overlay.getAttribute('data-kind') === 'attend' && overlay.querySelector('[data-do=stamp]') && attend()[dayKey()]) { closeOverlay(); return home(); }
     if (overlay && overlay.getAttribute('data-kind') === 'reward') { if (!rwBusy) showReward(); refreshBarAny(); return; }
     if (overlay) return;
     if (root.className === 'at-home') return home();
@@ -494,12 +528,12 @@
   }
 
   /* ---------- 내 캐릭터: 캐릭터 바꾸기 · 꾸미기 · 선물 상자 ----------
-     선물 상자 = 처음 1개 + 공부 별 5개마다 1개 + 레벨이 오를 때마다 1개. 열면 아직 없는 꾸미기 하나가 나오고 바로 입혀짐.
+     선물 상자 = 처음 1개 + 공부 별 5개마다 1개 + 레벨이 오를 때마다 1개 + 출석 도장 7개마다 1개. 열면 아직 없는 꾸미기 하나가 나오고 바로 입혀짐.
      머리 모양은 처음부터 모두 고를 수 있고(AV.free), 나머지(AV.GIFTS)만 선물 상자에서 나옴. 바지 · 신발을 안 고르면 옷에 맞는 것이 저절로. */
   var GIFT_STUDY = 5, meTab = 'base', meBusy = false, meGot = null, meAct = 0, NONE = { hair: '원래 머리', top: '원래 옷', bot: '옷에 맞게', shoe: '옷에 맞게' };
   function gifts() {
     var p = D.current(); if (!p) return { earned: 0, left: 0, need: 0 };
-    var st = p.study || 0, earned = 1 + Math.floor(st / GIFT_STUDY) + (RW.levelOf(D.total()).lv - 1);
+    var st = p.study || 0, earned = 1 + Math.floor(st / GIFT_STUDY) + (RW.levelOf(D.total()).lv - 1) + Math.floor(attendN() / ATT_N);
     return { earned: earned, left: Math.max(0, earned - (D.deco().used || 0)), need: GIFT_STUDY - st % GIFT_STUDY };
   }
   function giftBox() {
@@ -516,7 +550,7 @@
     if (all) h += '<p>꾸미기를 모두 모았어요! 대단해요!</p>';
     else if (g.left) h += '<button class="pg-btn go" data-do="gift" type="button">🎁 선물 상자 열기 <b>' + g.left + '개</b></button>';
     else h += '<div class="pg-giftbox off">🎁</div><p>공부 별 <b>' + g.need + '개</b> 더 모으면 선물 상자가 와요</p>';
-    return h + '<small>꾸미기 ' + n + ' / ' + AV.GIFTS.length + ' · 공부 별 ' + GIFT_STUDY + '개마다, 레벨이 오를 때마다 선물이 와요</small></div>';
+    return h + '<small>꾸미기 ' + n + ' / ' + AV.GIFTS.length + ' · 공부 별 ' + GIFT_STUDY + '개마다, 레벨이 오를 때마다, 출석 도장 ' + ATT_N + '개마다 선물이 와요</small></div>';
   }
   function showMe(tab) {
     var p = D.current(); if (!p) return showWho();
@@ -749,6 +783,7 @@
     if (d.do === 'buddyp') { D.save('buddy_play', !palOn()); budStart(); showMe(); var bp = overlay.querySelector('[data-do=buddyp]'); if (bp) bp.focus(); return; }
     if (d.do === 'buddy') { D.save('buddy', !D.load('buddy', true)); budStart(); showMe(); var bb = overlay.querySelector('[data-do=buddy]'); if (bb) bb.focus(); return; }
     if (d.do === 'gift') return openGift();
+    if (d.do === 'stamp') return stampToday();
     if (d.do === 'myinfo') return showMyInfo();
     if (d.do === 'online') return showOnline();
     if (d.do === 'who') return showWho();

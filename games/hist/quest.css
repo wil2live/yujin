@@ -1,0 +1,140 @@
+/* 시간 탐험대(2026-12-25): 오늘 · 박물관 · 역사 탐정 · 작전 지도 · 다리 놓기. 틀은 hist.css(hx- · hs-) 를 같이 씀 */
+.qz-head .qz-tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.qz-tabs .hx-gb{font-size:18px;padding:7px 16px}
+/* 오늘 */
+.qz-today{display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:10px}
+.qz-okline{font-family:"Jua",sans-serif;font-size:20px;color:#2f6b3a;background:#e7f7e2;border-radius:18px;padding:6px 18px}
+.qz-hero{display:flex;align-items:center;gap:26px;width:100%;max-width:860px;background:#fffcf4;border-radius:24px;padding:18px;border:1px solid #efe0c2;box-shadow:0 14px 28px -18px rgba(90,55,20,.6);border-bottom:6px solid #d24a3a;animation:hxIn .4s ease-out}
+.qz-hero.world{border-bottom-color:#2f5f8a}
+.qz-hero>.hs-frame{flex:1.2;min-width:0;aspect-ratio:4/3;max-width:440px}
+.qz-hero-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.qz-hero-t h2{margin:0;font-family:"Jua",sans-serif;font-weight:normal;font-size:34px;line-height:1.15;color:#4a2e18;word-break:keep-all}
+.qz-hero-t p{margin:0;font-size:18px;word-break:keep-all}
+.qz-hero-t .hx-go-row{justify-content:flex-start;margin-top:4px}
+.qz-sums{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.qz-sums>*{font-family:"Jua",sans-serif;font-size:16px;border:2px solid #e6d3ae;border-radius:18px;background:#fff;color:#3b2a1a;padding:7px 14px}
+.qz-sums button{cursor:pointer}
+.qz-pair{display:flex;align-items:center;justify-content:center;gap:14px}
+.qz-pair>i{font-style:normal;font-size:44px}
+/* 박물관 */
+.qz-museum>.hx-guide{margin:0 auto 14px}
+.qz-hall{background:#fffcf4;border:1px solid #efe0c2;border-top:7px solid #7cc47a;border-radius:18px;padding:10px 14px 14px;margin:0 auto 14px;max-width:1040px}
+.qz-hall.u1{border-top-color:#f28da0}.qz-hall.u2{border-top-color:#7ec4e8}.qz-hall.u3{border-top-color:#f4b07a}.qz-hall.u4{border-top-color:#c9a6e8}.qz-hall.u5{border-top-color:#f5c842}
+.qz-hall-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.qz-hall-h b{font-size:22px}.qz-hall-h span{font-size:14px;opacity:.8}
+.qz-hall-h em{margin-left:auto;font-style:normal;font-family:"Jua",sans-serif;color:#8a6a4a}
+.qz-hall>p{margin:4px 0 8px;font-size:16px;line-height:1.5;word-break:keep-all}
+.qz-wings{display:flex;gap:12px}
+.qz-wing{flex:1;min-width:0;border-radius:14px;padding:6px 10px 10px;background:#fbeee4}
+.qz-wing.world{background:#e8f1f8}
+.qz-wing h3{margin:0 0 6px;font-family:"Jua",sans-serif;font-weight:normal;font-size:16px;color:#b5462a;text-align:center}
+.qz-wing.world h3{color:#2f5f8a}
+.qz-wing>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.qz-wing small{font-size:14px;opacity:.7;padding:20px 0}
+.qz-relic{width:112px;display:flex;flex-direction:column;align-items:center;gap:1px;border:2px dashed #cdb891;border-radius:14px;background:rgba(255,255,255,.55);padding:6px 4px 8px;cursor:pointer;color:#3b2a1a;font-family:"Gowun Dodum",sans-serif}
+.qz-relic i svg{width:54px;height:54px;filter:brightness(0);opacity:.2}
+.qz-relic b{font-size:14px;line-height:1.2;word-break:keep-all}
+.qz-relic span{font-size:12.5px;opacity:.8}
+.qz-relic.on{border:2px solid #e0b64a;background:#fff;box-shadow:0 3px 0 #ecd9a8}
+.qz-relic.on i svg{filter:none;opacity:1}
+.qz-relic.fresh{animation:hsGlow 1s ease-in-out 3;outline:3px solid #ffd23f}
+.qz-link{display:block;margin:10px auto 0;border:2px dashed #cdb891;border-radius:16px;background:none;color:#7a6446;font-family:"Jua",sans-serif;font-size:15px;padding:8px 16px;word-break:keep-all}
+.qz-link.rd{border:2px solid #e0a00f;background:#ffd23f;color:#3b2a10;cursor:pointer;font-size:17px}
+.qz-link.on{border:2px solid #e0b64a;background:linear-gradient(90deg,#fbeee4,#fff3bf,#e8f1f8);color:#3b2a1a;cursor:pointer}
+.qz-link i{font-style:normal;color:#c98a12}.qz-link i i{color:#d6dcd8}
+/* 놀이 공통 */
+.hx-stagebox.qz{align-items:center;justify-content:center;gap:22px;overflow-y:auto;padding:4px 4px 12px}
+.qz-side{flex:1;min-width:0;max-width:460px;display:flex;flex-direction:column;gap:12px}
+.qz .hx-hint{margin:0;text-align:left;word-break:keep-all;line-height:1.5}
+.qz .hx-hint[hidden],.qz-stamps[hidden]{display:none}
+.qz .hx-show{font-size:18px;line-height:1.5;word-break:keep-all}
+.qz-count{font-family:"Jua",sans-serif;font-size:17px;color:#2f5f8a}
+.qz-q{font-family:"Jua",sans-serif;color:#2f5f8a}
+.qz .hx-ch{font-size:18px;min-height:52px}
+.qz .hx-ch.right,.qz-clue.right,.qz-type.right{border-color:#5fbf5a;background:#e7f7e2;opacity:1}
+.qz-ch{max-width:none}
+.qz-ch em{font-style:normal;display:inline-block;flex:none;width:26px;line-height:26px;border-radius:50%;background:#d24a3a;color:#fff;margin-right:6px;font-size:16px}
+/* 역사 탐정 */
+.qz-bg.pic{aspect-ratio:26/15}.qz-bg.pic:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(40,26,12,.38)}
+.qz-room{position:relative;flex:1.4;min-width:0;max-width:680px;border-radius:18px;overflow:hidden;border:8px solid #fffaf0;box-shadow:0 18px 30px -16px rgba(70,40,10,.6),0 0 0 1px #e6d3ae}
+.qz-bg svg{display:block;width:100%;height:auto;max-height:none}
+.qz-item{position:absolute;transform:translate(-50%,-50%);width:21%;border:0;background:rgba(255,250,240,.82);border-radius:18px;padding:4px 2px;cursor:pointer;z-index:1;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.qz-item svg{width:100%;max-width:84px;height:auto;filter:brightness(0);opacity:.62;animation:qzPulse 1.6s ease-in-out infinite}
+.qz-item span{display:none;font-family:"Jua",sans-serif;font-size:14px;color:#3b2a1a;background:#fffaf0;border-radius:8px;padding:0 6px;white-space:nowrap}
+.qz-item.on{background:rgba(255,246,200,.95);animation:hxPop .4s}
+.qz-item.on svg{filter:none;opacity:1;animation:none}.qz-item.on span{display:block}
+@keyframes qzPulse{50%{transform:scale(1.09)}}
+.qz-case{flex:1.2;min-width:0;max-width:600px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.qz-who{width:100%;max-width:470px;aspect-ratio:26/15;padding:8px}
+.qz-rumor{position:relative;background:#fff;border:3px solid #c9a46a;border-radius:20px;padding:20px 20px 26px;width:100%}
+.qz-rumor:before{content:"";position:absolute;left:50%;top:-14px;margin-left:-13px;border:13px solid transparent;border-top:0;border-bottom-color:#c9a46a}
+.qz-stamps{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.qz-stamp{width:104px;height:104px;border-radius:50%;font-family:"Jua",sans-serif;font-size:22px;line-height:1.15;border:5px double;background:#fff;cursor:pointer}
+.qz-stamp.yes{color:#2f7d3a}.qz-stamp.no{color:#c8352a}.qz-stamp.unk{color:#5a6a8a;font-size:19px}
+.qz-stamp:active{transform:scale(.92)}.qz-stamp.wrong{opacity:.35}
+.qz-mark{position:absolute;right:6px;bottom:-16px;font-style:normal;font-family:"Jua",sans-serif;font-size:22px;border:4px double;border-radius:12px;padding:2px 12px;background:#fffdf6;transform:rotate(-8deg);animation:hxPop .4s}
+.qz-mark.yes{color:#2f7d3a}.qz-mark.no{color:#c8352a}.qz-mark.unk{color:#5a6a8a}
+.qz-note{background:#fff8e2;border:2px solid #e6d3ae;border-radius:14px;padding:8px 10px}
+.qz-clues{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.qz-clue{flex:1 1 90px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #9cc0e0;border-radius:12px;background:#fff;color:#3b2a1a;padding:6px 4px;cursor:pointer;font-family:"Gowun Dodum",sans-serif}
+.qz-clue svg{width:42px;height:42px}.qz-clue b{font-size:14px;word-break:keep-all}
+.qz-clue:disabled{cursor:default;border-color:#e6d3ae}.qz-clue.wrong{opacity:.4}
+/* 작전 지도 */
+.qz-map{position:relative;flex:1.5;min-width:0;max-width:760px;border-radius:16px;overflow:hidden;border:7px solid #fffaf0;box-shadow:0 18px 30px -16px rgba(40,70,100,.6),0 0 0 1px #e6d3ae}
+.qz-path{position:absolute;left:0;top:0;width:100%;height:100%}
+.qz-path path{fill:none;stroke:#c8352a;stroke-width:1.6;stroke-dasharray:4 2.6;stroke-linecap:round;stroke-linejoin:round}
+.qz-me{position:absolute;transform:translate(-50%,-80%);transition:left .55s linear,top .55s linear;z-index:3;pointer-events:none}
+.qz-me svg{width:52px;height:52px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.qz-nm{position:absolute;transform:translate(-50%,5px);font-family:"Jua",sans-serif;font-size:13px;background:rgba(255,250,240,.88);border-radius:7px;padding:0 5px;white-space:nowrap;color:#4a2e18;pointer-events:none}
+.qz-nm.l{transform:translate(-80%,5px)}.qz-nm.r{transform:translate(4px,3px)}
+.qz-spot{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:#d24a3a;color:#fff;font-family:"Jua",sans-serif;font-size:21px;cursor:pointer;z-index:4;animation:qzSpot 1.2s ease-in-out infinite}
+.qz-spot:disabled{opacity:.35;animation:none}
+@keyframes qzSpot{50%{box-shadow:0 0 0 9px rgba(210,74,58,.25)}}
+/* 다리 놓기 · 유물 */
+.hx-stagebox.qz.bridge,.hx-stagebox.qz.after{flex-direction:column;justify-content:flex-start;gap:12px}
+.qz.bridge>*{flex:none}
+.qz-bridge{width:100%;max-width:640px;border-radius:16px;overflow:hidden;border:5px solid #fffaf0;box-shadow:0 0 0 1px #e6d3ae}
+.qz-bridge svg{display:block;width:100%;height:auto;max-height:none}
+.qz-plank{animation:qzDrop .45s cubic-bezier(.3,1.5,.6,1)}
+@keyframes qzDrop{from{transform:translateY(-50px);opacity:0}}
+.qz-years{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.qz-years div{background:#fff;border:2px solid #e6d3ae;border-radius:12px;padding:5px 14px;text-align:center}
+.qz-years b,.qz-years span{display:block}.qz-years span{font-size:15px}.qz-years i{font-style:normal;color:#c9a46a}
+.qz-types,.qz-planks{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:860px}
+.qz-type{flex:1 1 200px;border:3px solid #9cc0e0;border-radius:16px;background:#fff;color:#3b2a1a;padding:10px 12px;cursor:pointer;font-family:"Gowun Dodum",sans-serif}
+.qz-type b{display:block;font-size:21px;color:#2f5f8a}.qz-type span{font-size:15px;word-break:keep-all}
+.qz-type.wrong{opacity:.4}.qz-type:disabled{opacity:.55}
+.qz-planks .hx-ch{flex:1 1 250px;max-width:410px;background:#f6e2c0;border-color:#c79a5e}
+.qz-talk{width:100%;max-width:760px;text-align:left;background:#fffdf6;border:2px solid #e6d3ae;border-radius:16px;padding:10px 18px}
+.qz-talk p{margin:4px 0;font-size:19px;line-height:1.5;word-break:keep-all}
+.qz-talk.done{align-items:flex-start;border-color:#ffd23f;background:#fffbe6}
+#qzAfter{width:100%;max-width:640px;align-self:center;text-align:center}
+.hx-stagebox.qz.after{justify-content:center}
+.qz.after>*{flex:none}
+.qz-get{display:flex;flex-direction:column;align-items:center;gap:2px}
+.qz-get b{font-size:26px}.qz-get span{font-size:16px}
+.qz-shine{border-radius:50%;background:radial-gradient(circle,#fff6c8 40%,rgba(255,226,120,.55) 62%,transparent 72%);padding:16px;animation:hxPop .6s}
+.qz-shine svg{display:block;width:96px;height:96px}
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  .qz-hero{flex-direction:column;gap:12px;padding:12px}
+  .qz-hero>.hs-frame{flex:none;width:100%}
+  .qz-hero-t{align-items:center;text-align:center;width:100%;flex:none}
+  .qz-hero-t h2{font-size:27px}.qz-hero-t .hx-go-row{justify-content:center}
+  .hx-stagebox.qz{flex-direction:column;justify-content:flex-start;gap:12px}
+  .hx-stagebox.qz>*{flex:none;width:100%}
+  .qz-side,.qz-case{max-width:640px}
+  .qz .hx-guide .hx-bubble{font-size:17px}
+}
+@media (max-width:700px){
+  .qz-head .tg{display:none}
+  .hs .hx-where{overflow:hidden}.hs .hx-where b{overflow:hidden;text-overflow:ellipsis}
+  .qz-head .qz-tabs{order:3;flex:1 0 100%;flex-wrap:nowrap;justify-content:center}.qz-head h1{flex:1}
+  .qz-tabs .hx-gb{font-size:15px;padding:6px 10px;white-space:nowrap}
+  .qz-wings{gap:6px}.qz-wing{padding:6px 4px 8px}
+  .qz-relic{width:100%;max-width:120px}
+  .qz-item span{font-size:11px;padding:0 3px}
+  .qz-me svg{width:36px;height:36px}.qz-nm{font-size:10px;padding:0 3px}.qz-spot{width:36px;height:36px;font-size:18px}
+  .qz-who{max-width:300px}.qz-stamp{width:88px;height:88px;font-size:19px}.qz-stamp.unk{font-size:16px}.qz-stamps{gap:10px}
+  .qz-rumor.hx-qt{font-size:19px;padding:14px 14px 24px}
+  .qz-planks .hx-ch,.qz-type{flex-basis:100%;max-width:none}
+}
