@@ -1,0 +1,103 @@
+/* 부엉 박사의 수상한 연구소(lab.js) — sci.css 의 sx- 모양 위에 더함. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · :has 안 씀. */
+.lb-sp{flex:1}
+.lb-home{flex:1;min-height:0;overflow-y:auto;padding:4px 4px 30px;-webkit-overflow-scrolling:touch}
+.lb-cases{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:16px}
+.lb-case{position:relative;flex:1 1 240px;max-width:420px;border:4px solid #9fcfc4;border-radius:20px;background:#fff;padding:0 0 10px;overflow:hidden;color:#23413b;font-family:"Jua",sans-serif;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 4px 0 rgba(47,138,122,.25);-webkit-tap-highlight-color:transparent}
+.lb-case:active{transform:translateY(2px)}
+.lb-cv{display:block;width:100%;line-height:0}
+.lb-cv svg{width:100%;height:auto}
+.lb-tag{position:absolute;left:10px;top:10px;color:#fff;font-size:15px;padding:3px 12px;border-radius:12px;box-shadow:0 0 0 2px #fff}
+.lb-case>b{font-size:22px;margin-top:6px;color:#1f4f47}
+.lb-st{font-size:18px;color:#c07f00}
+.lb-st i{font-style:normal;color:#d6dcd8}
+.lb-shelf{background:rgba(255,255,255,.75);border-radius:14px;border-bottom:8px solid #c99658;padding:8px 12px;margin-bottom:14px}
+.lb-shelf h2{margin:0 0 6px;font-family:"Jua",sans-serif;font-weight:400;font-size:20px;color:#1f4f47}
+.lb-shelf h2 small{font-size:15px;color:#5a7a72}
+.lb-its{display:flex;flex-wrap:wrap;gap:8px}
+.lb-it{width:112px;min-height:84px;border:2px dashed #bcdcd4;border-radius:12px;background:transparent;color:#5a7a72;font-family:"Gowun Dodum",sans-serif;font-size:13px;line-height:1.2;padding:6px 4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;word-break:keep-all}
+.lb-it i{font-style:normal;font-family:"Jua",sans-serif;font-size:28px;color:#9ab8b0}
+.lb-it.got{border-style:solid;background:#fff;color:#23413b}
+.lb-it.fails.got{border-color:#f28da0;background:#fff5f7}
+.lb-it.make.got{border-color:#f5c842;background:#fffbe0}
+
+.lb .sx-art.lb-art{width:100%}
+.lb-svg{display:block;width:100%;height:auto;border-radius:14px}
+.lb .lb-art .lb-svg{width:auto;height:44vh;max-width:100%}
+.lb-exp{justify-content:flex-start}
+.lb .sx-stagebox.lb-exp>:first-child{margin-top:0}
+.lb-play{width:100%;flex:none}
+.lb-two{display:flex;gap:16px;justify-content:center;align-items:flex-start}
+.lb-scene{flex:1 1 0;min-width:0;max-width:620px;display:flex;flex-direction:column;gap:8px}
+.lb-side{flex:1 1 0;min-width:0;max-width:470px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lb-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.lb-side .lb-row{width:100%;justify-content:flex-start}
+.lb-row em{font-style:normal;font-family:"Jua",sans-serif;font-size:18px;color:#1f6f62;min-width:44px}
+.lb-row.riders em{width:100%}
+.lb-chip{display:flex;align-items:center;gap:6px;min-height:46px;border:3px solid #cfe6e0;border-radius:14px;background:#fff;color:#23413b;font-family:"Jua",sans-serif;font-size:18px;padding:5px 12px;cursor:pointer;box-shadow:0 3px 0 rgba(47,138,122,.25);-webkit-tap-highlight-color:transparent}
+.lb-chip i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(0,0,0,.25)}
+.lb-chip.on{border-color:#f5c842;background:#fffbe0}
+.lb-chip.tool svg{width:30px;height:30px}
+.lb .sx-btn:disabled,.lb .sx-pm:disabled{opacity:.4;cursor:default}
+.lb-row.cnt em{min-width:64px}
+.lb-row.cnt b{min-width:92px;text-align:center;font-size:22px}
+.lb-note{width:100%;background:#fffbe0;border:2px solid #f5dd80;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:17px}
+.lb-sus{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.lb-s{width:calc(33.33% - 6px);border:3px solid #cfe6e0;border-radius:12px;background:#fff;color:#23413b;font-family:"Gowun Dodum",sans-serif;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+.lb-s small{font-size:13px;line-height:1.2;word-break:keep-all}
+.lb-s.on{border-color:#f5c842;background:#fffbe0}
+.lb-s:disabled{opacity:.4}
+.lb-look.ready .sp{animation:sxHint 2.2s ease-in-out infinite}
+.lb-orders{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.lb-order{display:flex;align-items:center;gap:6px;font-family:"Jua",sans-serif;font-size:16px;background:#fff;border:2px dashed #bcdcd4;border-radius:14px;padding:3px 12px 3px 6px}
+.lb-order.got{border-style:solid;border-color:#7cc47a;background:#e8f6ef;color:#1f6f3a}
+.lb-log{border-collapse:collapse;background:#fff;font-size:16px;text-align:center}
+.lb-log th,.lb-log td{border:1px solid #cfe6e0;padding:2px 14px}
+.lb-log th{font-family:"Jua",sans-serif;font-weight:400;background:#e8f6ef}
+.lb-toast{display:flex;align-items:center;gap:8px;max-width:92%;text-align:left;pointer-events:none}
+.lb-toast[hidden]{display:none}
+.lb-toast svg{flex:none;background:#fff;border-radius:10px}
+.lb .lb-toast b{color:#ffd23f}
+.lb-pred{margin:4px 0;font-size:17px;text-align:center;word-break:keep-all;max-width:720px}
+.lb-fresh{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.lb-fresh span{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #f5dd80;border-radius:12px;padding:3px 10px 3px 4px;font-family:"Jua",sans-serif;font-size:16px;animation:sxPop .4s ease-out both}
+.lb-card{background:#fff;border:2px solid #cfe6e0;border-radius:16px;padding:10px 20px;max-width:680px;font-size:19px;line-height:1.5;margin-top:12px;word-break:keep-all}
+.lb-card p{margin:6px 0}
+.lb-card ol{margin:6px 0;padding-left:26px}
+.lb-safe{color:#a33a2a;font-size:17px}
+/* 내용이 길면 위가 잘리지 않게 */
+.lb .sx-stagebox.concept,.lb .sx-stagebox.result{justify-content:flex-start}
+.lb .sx-stagebox.concept>:first-child,.lb .sx-stagebox.result>:first-child{margin-top:auto}
+.lb .sx-stagebox.concept>:last-child,.lb .sx-stagebox.result>:last-child{margin-bottom:auto}
+.lb .sx-stagebox.concept>*,.lb .sx-stagebox.result>*{flex:none}
+
+.lb-boat{transition:transform .8s ease-in-out,opacity .8s}
+.lb-roll>*{animation:lbRoll 1.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.lb-wave{animation:lbWave 2.4s linear infinite}
+.lb-stretch{animation:lbStretch 1.3s ease-in-out infinite alternate}
+.lb-bounce{animation:lbBounce .55s cubic-bezier(.3,0,.6,1) infinite alternate}
+.lb-drip{animation:lbDrip 1.4s ease-in-out infinite alternate;transform-origin:160px 46px}
+.lb-stir{animation:lbStir .45s ease-in-out infinite alternate;transform-origin:160px 120px}
+.lb-stick{animation:lbStick .5s ease-out both}
+@keyframes lbRoll{from{transform:translateX(-30px) rotate(-120deg)}to{transform:translateX(30px) rotate(120deg)}}
+@keyframes lbWave{to{transform:translateX(20px)}}
+@keyframes lbStretch{from{transform:scale(.7,1.1)}to{transform:scale(1.15,.85)}}
+@keyframes lbBounce{from{transform:translateY(0)}to{transform:translateY(-50px)}}
+@keyframes lbDrip{from{transform:scaleY(.8)}to{transform:scaleY(1.05)}}
+@keyframes lbStir{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+@keyframes lbStick{to{transform:translate(0,-16px)}}
+
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  .lb-two{flex-direction:column;align-items:center}
+  .lb-scene,.lb-side{flex:none;width:100%}
+  .lb-side{max-width:620px}
+  .lb-case>b{font-size:20px}
+  .lb-chip{font-size:16px;padding:4px 9px}
+  .lb-it{width:calc(33.33% - 6px)}
+  .lb-card{font-size:17px;padding:8px 12px}
+}
+/* 좁은 화면에서 아래를 눌러도 부엉 박사 말이 보이게 */
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  .lb-exp>.sx-guide{position:-webkit-sticky;position:sticky;top:0;z-index:3;background:#eef8f5;border-radius:0 0 14px 14px;padding-bottom:6px;width:100%;justify-content:center}
+}

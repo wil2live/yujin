@@ -287,7 +287,7 @@ window.PG_STORE = (function () {
     edit: function (id, name, avatar) {
       var p = find(id), n = clean(name);
       if (!p || !n || ACCT) return null;
-      p.name = n; if (avatar) p.avatar = AV().compose(avatar, AV().parse(p.avatar).wear); touch(p); flush();
+      p.name = n; if (avatar) p.avatar = AV().swap(p.avatar, avatar); touch(p); flush();
       return p;
     },
     /* kind: 'study' 공부 별, 'play' 놀이 별 */
@@ -316,7 +316,7 @@ window.PG_STORE = (function () {
     wear: function (slot, id) {
       var p = cur(); if (!p) return false;
       var A = AV(), a = A.parse(p.avatar);
-      if (slot === 'base') { if (!id) return false; a.base = id; }
+      if (slot === 'base') { if (!id) return false; a = A.parse(A.swap(p.avatar, id)); }       /* 얼굴만 바뀜 */
       else if (id) { if (!decoOf(p).own[id] && !A.free(id)) return false; a.wear[slot] = id; }
       else delete a.wear[slot];
       p.avatar = A.compose(a.base, a.wear); touch(p); flush();

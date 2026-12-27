@@ -529,8 +529,8 @@
 
   /* ---------- 내 캐릭터: 캐릭터 바꾸기 · 꾸미기 · 선물 상자 ----------
      선물 상자 = 처음 1개 + 공부 별 5개마다 1개 + 레벨이 오를 때마다 1개 + 출석 도장 7개마다 1개. 열면 아직 없는 꾸미기 하나가 나오고 바로 입혀짐.
-     머리 모양은 처음부터 모두 고를 수 있고(AV.free), 나머지(AV.GIFTS)만 선물 상자에서 나옴. 바지 · 신발을 안 고르면 옷에 맞는 것이 저절로. */
-  var GIFT_STUDY = 5, meTab = 'base', meBusy = false, meGot = null, meAct = 0, NONE = { hair: '원래 머리', top: '원래 옷', bot: '옷에 맞게', shoe: '옷에 맞게' };
+     헤어스타일(모양 · 색)과 피부색은 처음부터 모두 고를 수 있고(AV.free), 나머지(AV.GIFTS)만 선물 상자에서 나옴. 바지 · 신발을 안 고르면 옷에 맞는 것이 저절로. */
+  var GIFT_STUDY = 5, meTab = 'base', meBusy = false, meGot = null, meAct = 0, NONE = { top: '원래 옷', bot: '옷에 맞게', shoe: '옷에 맞게' };
   function gifts() {
     var p = D.current(); if (!p) return { earned: 0, left: 0, need: 0 };
     var st = p.study || 0, earned = 1 + Math.floor(st / GIFT_STUDY) + (RW.levelOf(D.total()).lv - 1) + Math.floor(attendN() / ATT_N);
@@ -543,7 +543,7 @@
     var g = gifts(), all = n >= AV.GIFTS.length, h = '<div class="pg-gift">';
     if (meGot) {
       var it = AV.item(meGot);
-      h += '<div class="pg-got">' + AV.itemHtml(meGot, AV.parse(D.current().avatar).base) + '<b>' + esc(it.name) + '</b><span>새 꾸미기! 바로 입었어요</span></div>';
+      h += '<div class="pg-got">' + AV.itemHtml(meGot, D.current().avatar) + '<b>' + esc(it.name) + '</b><span>새 꾸미기! 바로 입었어요</span></div>';
       if (g.left && !all) h += '<button class="pg-btn go" data-do="gift" type="button">🎁 다음 상자 열기 <b>' + g.left + '개</b></button>';
       return h + '</div>';
     }
@@ -552,24 +552,33 @@
     else h += '<div class="pg-giftbox off">🎁</div><p>공부 별 <b>' + g.need + '개</b> 더 모으면 선물 상자가 와요</p>';
     return h + '<small>꾸미기 ' + n + ' / ' + AV.GIFTS.length + ' · 공부 별 ' + GIFT_STUDY + '개마다, 레벨이 오를 때마다, 출석 도장 ' + ATT_N + '개마다 선물이 와요</small></div>';
   }
+  /* 색 고르기 줄(피부색 · 머리색) */
+  function swatchRow(title, list, now) {
+    return '<p class="pg-avs-h">' + title + '</p><div class="pg-sws">' + list.map(function (c) {
+      return '<button type="button" class="pg-sw" data-wear="' + c.slot + ':' + c.id + '" aria-pressed="' + (c.id === now) + '" aria-label="' + c.name + '" title="' + c.name + '"><i style="background:linear-gradient(135deg,' + c.color + ' 62%,' + c.hi + ' 62%)"></i></button>';
+    }).join('') + '</div>';
+  }
   function showMe(tab) {
     var p = D.current(); if (!p) return showWho();
     if (tab) meTab = tab;
-    var a = AV.parse(p.avatar), own = D.deco().own, tabs = [['base', '캐릭터']].concat(AV.SLOTS), th = '<div class="pg-tabs" role="tablist">', grid = '';
+    var a = AV.parse(p.avatar), look = AV.look(p.avatar), own = D.deco().own, tabs = [['base', '캐릭터']].concat(AV.SLOTS), th = '<div class="pg-tabs" role="tablist">', grid = '';
     tabs.forEach(function (t) { th += '<button class="pg-tab' + (meTab === t[0] ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (meTab === t[0]) + '" data-metab="' + t[0] + '">' + t[1] + '</button>'; });
     if (meTab === 'base') {
+      grid += swatchRow('피부색', AV.SKINS, look.skin);
       AV.GROUPS.forEach(function (g) {
         grid += '<p class="pg-avs-h">' + g[1] + '</p><div class="pg-avs pg-deco">';
         AV.list.forEach(function (b) {
-          if (b.group === g[0]) grid += '<button type="button" class="pg-av-b" data-wear="base:' + b.id + '" aria-pressed="' + (a.base === b.id) + '">' + AV.html(AV.compose(b.id, a.wear), 'face') + '<span>' + b.label + '</span></button>';
+          if (b.group === g[0]) grid += '<button type="button" class="pg-av-b" data-wear="base:' + b.id + '" aria-pressed="' + (a.base === b.id) + '">' + AV.faceHtml(p.avatar, b.id) + '<span>' + b.label + '</span></button>';
         });
         grid += '</div>';
       });
     } else {
-      grid += '<div class="pg-avs pg-deco"><button type="button" class="pg-av-b" data-wear="' + meTab + ':" aria-pressed="' + !a.wear[meTab] + '"><span class="pg-none">' + (NONE[meTab] ? '처음' : '없음') + '</span><span>' + (NONE[meTab] || '안 하기') + '</span></button>';
+      var hair = meTab === 'hair';       /* 머리는 늘 하나를 하고 있으므로 '안 하기' 가 없음 */
+      grid += (hair ? swatchRow('머리색', AV.COLORS, look.hc) + '<p class="pg-avs-h">머리 모양</p>' : '') + '<div class="pg-avs pg-deco">';
+      if (!hair) grid += '<button type="button" class="pg-av-b" data-wear="' + meTab + ':" aria-pressed="' + !a.wear[meTab] + '"><span class="pg-none">' + (NONE[meTab] ? '처음' : '없음') + '</span><span>' + (NONE[meTab] || '안 하기') + '</span></button>';
       AV.ITEMS.forEach(function (it) {
         if (it.slot !== meTab) return;
-        if (own[it.id] || AV.free(it.id)) grid += '<button type="button" class="pg-av-b" data-wear="' + meTab + ':' + it.id + '" aria-pressed="' + (a.wear[meTab] === it.id) + '">' + AV.itemHtml(it.id, a.base) + '<span>' + esc(it.name) + '</span></button>';
+        if (own[it.id] || AV.free(it.id)) grid += '<button type="button" class="pg-av-b" data-wear="' + meTab + ':' + it.id + '" aria-pressed="' + ((hair ? look.hair : a.wear[meTab]) === it.id) + '">' + AV.itemHtml(it.id, p.avatar) + '<span>' + esc(it.name) + '</span></button>';
         else grid += '<div class="pg-av-b lock" title="선물 상자에서 나와요"><span class="pg-none">?</span><span>???</span></div>';
       });
       grid += '</div>';

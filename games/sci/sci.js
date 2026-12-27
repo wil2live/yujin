@@ -76,6 +76,8 @@ window.SciRoom = (function () {
     function stageAt(n) { return allStages()[n - 1]; }
     function opened(r) { var n = 1; while (r.best[n]) n++; return n; }
 
+    /* 연구소(lab.js)에서 들어오면 ctx.back 이 있음 → [연구소] 단추 */
+    var BACK = ctx.back ? '<button class="sx-x" type="button" data-act="lab">연구소</button>' : '';
     host.innerHTML = '<div class="sx lab"><div class="sx-body" id="sxBody"></div><div class="sx-toast" id="sxToast" hidden></div></div>';
     var body = host.querySelector('#sxBody'), toastEl = host.querySelector('#sxToast'), toastT = null;
     function toast(m) { toastEl.textContent = m; toastEl.hidden = false; if (toastT) clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 1600); }
@@ -100,7 +102,7 @@ window.SciRoom = (function () {
         h += '<button class="sx-gb' + (b === book ? ' on' : '') + '" type="button" data-book="' + b.g + '-' + b.t + '" title="' + esc(b.name) + '">' + esc(b.short) +
           '<i>' + (built ? done + '/' + built : '준비 중') + '</i></button>';
       }
-      h += (lastG != null ? '</span>' : '') + '</div><button class="sx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div><div class="sx-map" id="sxMap">';
+      h += (lastG != null ? '</span>' : '') + '</div>' + BACK + '<button class="sx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div><div class="sx-map" id="sxMap">';
       for (var u = 0; u < U.length; u++) {
         var unit = U[u];
         h += '<section class="sx-unit u' + (u % 6) + '"><div class="sx-unit-h"><b>' + esc(unit.name) + '</b><span>' + n + '~' + (n + unit.stages.length - 1) + '단계</span></div><div class="sx-stones">';
@@ -134,7 +136,7 @@ window.SciRoom = (function () {
       concept();
     }
     function stageHead(right) {
-      return '<div class="sx-top"><div class="sx-where"><b>' + S.n + '단계</b><span>' + esc(book.name) + ' · ' + esc(S.unit.name) + ' · ' + esc(S.st.title) + '</span></div>' + (right || '') +
+      return '<div class="sx-top"><div class="sx-where"><b>' + S.n + '단계</b><span>' + esc(book.name) + ' · ' + esc(S.unit.name) + ' · ' + esc(S.st.title) + '</span></div>' + (right || '') + BACK +
         '<button class="sx-x" type="button" data-act="map">지도</button></div>';
     }
     function guideHTML(mood, text, small) { return '<div class="sx-guide' + (small ? ' small' : '') + '">' + A.owl(mood) + '<div class="sx-bubble sx-in" id="sxSay">' + text + '</div></div>'; }
@@ -443,6 +445,7 @@ window.SciRoom = (function () {
         if (E.sp.type === 'sort') { if (E.sel == null) return say('먼저 아래에서 넣을 것을 눌러 골라요', 'think'); return drop(E.sel, d.drop); }
         return;
       }
+      if (d.act === 'lab') return ctx.back();
       if (d.act === 'sound') { ctx.fxSet(!ctx.fxOn()); return map(); }
       if (d.act === 'map') { var back = S ? S.n : null; return map(back); }
       if (d.act === 'next') { S.si++; return concept(); }
@@ -459,7 +462,8 @@ window.SciRoom = (function () {
     });
     on(host, 'input', function (e) { if (e.target.id === 'sxRange' && E) setV(+e.target.value); });
 
-    map();
+    /* 사건 끝의 '더 알아보기': 그 단계로 바로(잠금 없이) */
+    if (ctx.open) { setBook(ctx.open.g, ctx.open.t); startStage(ctx.open.n); } else map();
     return function () {
       clearTimers(); if (toastT) clearTimeout(toastT);
       if (drag && drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);

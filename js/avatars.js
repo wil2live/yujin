@@ -1,7 +1,8 @@
-/* 캐릭터 그림 (2026-12-12 새로 — 움직이는 전신): 캐릭터 12종 + 머리 · 모자 · 얼굴 소품 · 손 소품 · 옷 · 바지/치마 · 신발 · 배경 95개.
+/* 캐릭터 그림 (2026-12-12 새로 — 움직이는 전신): 캐릭터 12종(얼굴) + 헤어스타일(모양 17 · 색 10) · 피부색 4 · 모자 · 얼굴 소품 · 손 소품 · 옷 · 바지/치마 · 신발 · 배경 99개.
    움직임은 css/avatar.css, AI 배경 그림은 img/av/. 시안 · 본보기는 시험/캐릭터시안, 예전 동그라미판은 docs/지운 코드/앱_전신캐릭터전_20261212.
    캐릭터 값은 글자 하나 'g1+hair_bob+hat_crown+bot_jean+…' — 예전 값('g2+hat_crown+bg_sky' · dad · mom …)도 그대로 읽음. 놀이들은 이 값을 그대로 html() 에 넘김.
-   ⚠ 서버(setup.sql pg__av)는 값이 100자를 넘으면 기본 캐릭터로 되돌림. 지금 가장 긴 값 96자 — 칸을 늘리거나 긴 id 를 쓰려면 서버의 100 을 먼저 늘릴 것.
+   ⚠ 서버(setup.sql pg__av)는 값이 100자를 넘으면 기본 캐릭터로 되돌림. 지금 가장 긴 값 98자(머리색 h0 · 피부색 s1 포함) — 칸을 늘리거나 긴 id 를 쓰려면 서버의 100 을 먼저 늘릴 것.
+   2026-12-27: 캐릭터(k1 …)는 얼굴, 머리 모양(hair_…) · 머리색(h0~h9) · 피부색(s1~s4)은 따로. 안 적혀 있으면 그 캐릭터의 처음 것. 캐릭터를 바꿀 때는 swap() — 얼굴만 바뀌게 지금 머리 · 색 · 피부 · 처음 옷 주인(ok1 …)을 값에 적어 둠.
    html(값, 모양): 없음 = 움직이는 전신 · 'still' 멈춘 전신 · 'small' 작은 전신(굵은 선, 단색 배경) · 'face' 얼굴 네모 · 'mini' 글 사이 작은 그림(전신, 휴대폰에서는 얼굴)
    관절은 <g transform=translate(관절)><g class=…> 로 0,0 을 중심으로 돌림. 오른쪽은 왼쪽을 뒤집어 그림(각도 + = 바깥쪽). 생각 동작은 팔을 따로 그려 바꿔 끼움. */
 window.PG_AVATARS = (function () {
@@ -35,33 +36,39 @@ window.PG_AVATARS = (function () {
 
   /* ---------- 캐릭터 12종: 살색 · 머리색 + 본디 머리 모양 · 옷 · 아래옷 · 신발 · 배경 ---------- */
   var SKIN = { a: ['#fde2cf', '#f5b898'], b: ['#fbdcc0', '#efb08a'], c: ['#f3c9a2', '#dd9c72'], d: ['#e9b58d', '#c98a60'] };
-  var HAIR = { dark: ['#3b2823', '#6a4d44'], black: ['#2b2322', '#5a4c4a'], brown: ['#6b4128', '#9a6846'], soft: ['#4d3326', '#7d5a48'], gray: ['#bfb9ae', '#e9e5dc'] };
+  var HAIR = { dark: ['#3b2823', '#6a4d44'], black: ['#2b2322', '#5a4c4a'], brown: ['#6b4128', '#9a6846'], soft: ['#4d3326', '#7d5a48'], gray: ['#bfb9ae', '#e9e5dc'],
+    blond: ['#e5b347', '#fbe2a0'], red: ['#b5432c', '#e58a68'], pink: ['#ee8db4', '#ffd3e3'], purple: ['#8560c4', '#c3a8ee'], sky: ['#69aee0', '#c4e4fa'], silver: ['#c2c7d3', '#f3f5fa'] };
+  /* 고르는 머리색 10 · 피부색 4 (값에는 두 글자) — hz 는 예전 할아버지 · 할머니 색 */
+  var HCS = { h0: ['black', '검정'], h1: ['dark', '진한 갈색'], h2: ['soft', '갈색'], h3: ['brown', '밝은 갈색'], h4: ['blond', '금발'], h5: ['red', '빨강'], h6: ['pink', '분홍'], h7: ['purple', '보라'], h8: ['sky', '하늘'], h9: ['silver', '은색'], hz: ['gray', '회색'] };
+  var SKS = { s1: ['a', '뽀얀 색'], s2: ['b', '살구색'], s3: ['c', '꿀색'], s4: ['d', '구릿빛'] };
   function who(skin, hair, style, shirt, bot, botc, shoec, bg, o) {
     o = o || {};
-    return { skin: SKIN[skin][0], shade: SKIN[skin][1], hair: HAIR[hair][0], hi: HAIR[hair][1], style: style, shirt: shirt, bot: bot, botc: botc, shoec: shoec, bg: bg, girl: o.girl, adult: o.adult, acc: o.acc };
+    return { sk: skin, hc: hair, style: style, shirt: shirt, bot: bot, botc: botc, shoec: shoec, bg: bg, girl: o.girl, adult: o.adult, acc: o.acc, face: o.face || {} };
   }
+  /* 얼굴(face): eye 눈 · brow 눈썹 · mouth 입 · jaw 얼굴형 · mark 볼. 안 적으면 처음 얼굴(k1 · g1 은 예전 그대로) */
+  function fc(eye, brow, mouth, jaw, mark, girl) { return { girl: girl, face: { eye: eye, brow: brow, mouth: mouth, jaw: jaw, mark: mark } }; }
   var G = { girl: 1 }, PEOPLE = {
     k1: who('b', 'dark', 'hair_spiky', '#2f8a5f', 'bot_shorts', '#3d6db0', '#e8663a', '#d9eed5'),
-    k2: who('c', 'brown', 'hair_round', '#ee7a3c', 'bot_shorts', '#4c5a78', '#3a78d0', '#fde6cf'),
-    k3: who('a', 'black', 'hair_part', '#4a86d8', 'bot_jean', '#46618f', '#f2f2f2', '#dbe9f8'),
-    k4: who('d', 'dark', 'hair_curly', '#9a5cc8', 'bot_shorts', '#d9a520', '#3fae7c', '#ebe1f7'),
-    k5: who('b', 'soft', 'hair_short', '#e14b4b', 'bot_track', '#39465f', '#f5c22e', '#fbdfdc'),
+    k2: who('c', 'brown', 'hair_round', '#ee7a3c', 'bot_shorts', '#4c5a78', '#3a78d0', '#fde6cf', fc('round', 'up', 'grin', '', 'freckle')),
+    k3: who('a', 'black', 'hair_part', '#4a86d8', 'bot_jean', '#46618f', '#f2f2f2', '#dbe9f8', fc('calm', 'flat', 'small', 'slim', '')),
+    k4: who('d', 'dark', 'hair_curly', '#9a5cc8', 'bot_shorts', '#d9a520', '#3fae7c', '#ebe1f7', fc('arc', 'soft', 'open', 'wide', 'big')),
+    k5: who('b', 'soft', 'hair_short', '#e14b4b', 'bot_track', '#39465f', '#f5c22e', '#fbdfdc', fc('dot', 'thick', 'side', 'wide', 'band')),
     g1: who('a', 'dark', 'hair_twin', '#e5b41c', 'bot_skirt', '#8043ad', '#f0609f', '#f9e6bd', G),
-    g2: who('a', 'black', 'hair_long', '#f2789b', 'bot_pleat', '#4a5f9c', '#b05ad0', '#fbdfe8', G),
-    g3: who('b', 'brown', 'hair_bob', '#33ab9b', 'bot_shorts', '#f09a3e', '#f5c22e', '#d5f0eb', G),
-    g4: who('d', 'dark', 'hair_pony', '#5b8ae6', 'bot_skirt', '#f2f2f2', '#e14b4b', '#dfe8fb', G),
-    g5: who('a', 'soft', 'hair_bun', '#8ccb55', 'bot_pleat', '#f2789b', '#5b8ae6', '#e5f4d6', G),
-    m1: who('b', 'black', 'hair_part', '#3a5f9a', 'bot_jean', '#5b5f6b', '#8a5a35', '#d3e5f3', { adult: 1, acc: 'acc_glass' }),
-    f1: who('a', 'brown', 'hair_wave', '#c9433d', 'bot_skirt', '#4a4a5c', '#c9433d', '#f7dbe0', { adult: 1, girl: 1 }),
+    g2: who('a', 'black', 'hair_long', '#f2789b', 'bot_pleat', '#4a5f9c', '#b05ad0', '#fbdfe8', fc('droop', 'gentle', 'cat', 'wide', 'big', 1)),
+    g3: who('b', 'brown', 'hair_bob', '#33ab9b', 'bot_shorts', '#f09a3e', '#f5c22e', '#d5f0eb', fc('star', 'up', 'open', '', '', 1)),
+    g4: who('d', 'dark', 'hair_pony', '#5b8ae6', 'bot_skirt', '#f2f2f2', '#e14b4b', '#dfe8fb', fc('cat', 'sharp', 'side', 'slim', 'mole', 1)),
+    g5: who('a', 'soft', 'hair_bun', '#8ccb55', 'bot_pleat', '#f2789b', '#5b8ae6', '#e5f4d6', fc('dot', 'soft', 'tiny', 'wide', 'shy', 1)),
+    m1: who('b', 'black', 'hair_part', '#3a5f9a', 'bot_jean', '#5b5f6b', '#8a5a35', '#d3e5f3', { adult: 1, acc: 'acc_glass', face: { eye: 'man', brow: 'thick', jaw: 'slim' } }),
+    f1: who('a', 'brown', 'hair_wave', '#c9433d', 'bot_skirt', '#4a4a5c', '#c9433d', '#f7dbe0', { adult: 1, girl: 1, face: { eye: 'lady', brow: 'soft', mouth: 'lip', jaw: 'slim' } }),
     /* 예전 식구(고르기 목록에는 없음) */
     grandpa: who('b', 'gray', 'hair_short', '#7a6a50', 'bot_jean', '#5b5f6b', '#8a5a35', '#e6e0d3', { adult: 1, acc: 'acc_glass' }),
     grandma: who('a', 'gray', 'hair_bun', '#7d5ca3', 'bot_skirt', '#4a4a5c', '#8a5a35', '#e7dcef', { adult: 1, girl: 1 })
   };
-  var OLD = { dad: 'm1', mom: 'f1', boy: 'k1', girl: 'g1' };
-  var LIST = [['k1', 'boy', '삐죽머리'], ['k2', 'boy', '바가지 머리'], ['k3', 'boy', '가르마'], ['k4', 'boy', '곱슬머리'], ['k5', 'boy', '짧은 머리'], ['g1', 'girl', '양갈래'], ['g2', 'girl', '긴 머리'], ['g3', 'girl', '단발'], ['g4', 'girl', '포니테일'], ['g5', 'girl', '똥머리'], ['m1', 'adult', '어른 남자'], ['f1', 'adult', '어른 여자']]
+  var OLD = { dad: 'm1', mom: 'f1', boy: 'k1', girl: 'g1', gp: 'grandpa', gm: 'grandma' };       /* gp · gm = 값이 100자를 넘을 때만 쓰는 짧은 이름 */
+  var LIST = [['k1', 'boy', '씩씩이'], ['k2', 'boy', '장난이'], ['k3', 'boy', '차분이'], ['k4', 'boy', '방글이'], ['k5', 'boy', '튼튼이'], ['g1', 'girl', '발랄이'], ['g2', 'girl', '상냥이'], ['g3', 'girl', '반짝이'], ['g4', 'girl', '새침이'], ['g5', 'girl', '수줍이'], ['m1', 'adult', '어른 남자'], ['f1', 'adult', '어른 여자']]
     .map(function (a) { return { id: a[0], group: a[1], label: a[2] }; });
 
-  /* ---------- 머리 모양 13: front 얼굴 위 · flat 모자 썼을 때 · back 몸 뒤 · over 얼굴 · 어깨 위 · ties 장식 ---------- */
+  /* ---------- 머리 모양 17: front 얼굴 위 · flat 모자 썼을 때 · back 몸 뒤 · over 얼굴 · 어깨 위 · ties 장식 ---------- */
   var FRINGE = 'L64.4 38C61 35 58.8 31 57.4 27.5L58.7 33.8Q56.5 34.9 54.8 34.3L53.7 28.5L53.1 34.7Q49.5 35.2 46.6 34.7L46.2 28.5L45 34.4Q42.8 35 41.2 34.3Q42.8 31 43 27C41 31.5 39 35 35.6 38z';
   var SPIKY = 'L64.4 37.5L62.8 31.5L59.5 35.3L56 30L52 35.5L48 30L44 35.3L41 30.5L37.5 35.8L35.6 38z';
   var DOME = 'M31.8 41.5C29.8 26 38 16.6 49.8 17.1C62 16.6 70.2 26 68.2 41.5', BANGS = DOME + FRINGE;
@@ -102,10 +109,53 @@ window.PG_AVATARS = (function () {
     hair_curly: { name: '곱슬머리', draw: function (h, hat) { return hat ? O(SHORT, h.hair) + curl(h, CURLS.filter(function (c) { return c[1] > 30; })) : P(SHORT, h.hair) + curl(h, CURLS); } },
     hair_short: { name: '짧은 머리', front: SHORT },
     hair_quiff: { name: '올림머리', flat: SHORT,
-      front: 'M33 40C31.5 32 32.5 27 34.5 24C35 16 45 11 56 12.5C64.5 13.5 70.5 19.5 68.8 27C69.2 31 68.5 36 67.2 40L64.6 35.5C63.5 30.5 60 27 54.5 26.5C47.5 26 40.5 28 35.4 35.5z' }
+      front: 'M33 40C31.5 32 32.5 27 34.5 24C35 16 45 11 56 12.5C64.5 13.5 70.5 19.5 68.8 27C69.2 31 68.5 36 67.2 40L64.6 35.5C63.5 30.5 60 27 54.5 26.5C47.5 26 40.5 28 35.4 35.5z' },
+    hair_updo: { name: '공주 올림머리', front: PART, hide: 1,
+      back: function (h) { return O('M50 21C36 22 33.5 12 40 8C42 1.5 58 1.5 60 8C66.5 12 64 22 50 21z', h.hair) + L('M42 14Q43 6.5 51 6M47.5 16.5Q48 10.5 55.5 9.5M54 17.5Q59.5 16 59.5 11.5', h.hi, .9); },
+      over: function (h) { return both(sway(34, 38, O('M33.6 36C30.4 40 30.2 45 32.4 48.5C33.6 50.5 32.6 52.5 31 53.2Q35 54.2 35.6 50.2C36 47 33.8 44.5 35.6 38z', h.hair, .9))); },
+      ties: L('M40 18.8Q50 15 60 18.8', INK, 3) + L('M40 18.8Q50 15 60 18.8', '#f4c944', 1.7) + C(50, 16.9, 1.5, '#fff', ' stroke="' + INK + '" stroke-width=".6"') },
+    hair_half: { name: '반묶음', front: BANGS, tieHide: 1,
+      back: function (h, hat) { return HAIRS.hair_long.back(h) + (hat ? '' : CO(50, 14, 5.2, h.hair) + L('M47 13Q48.5 10.5 51.5 11', h.hi, .9)); },
+      ties: both(O('M50 19.5C44 13.5 39.5 15 40 19.5C40.3 24 45.5 23.5 50 20.5z', '#7fc4ee', .8)) + C(50, 20, 1.7, '#fff', ' stroke="' + INK + '" stroke-width=".7"') },
+    hair_buns: { name: '양쪽 똥머리', front: BANGS, hide: 1,
+      back: function (h) { return both(CO(33.5, 18.5, 7, h.hair) + L('M29.5 18Q30.5 14 34.5 14M33 20.5Q36 20 36.5 17.5', h.hi, .9)); },
+      ties: both(LO('M35.3 24.8Q37 21 40.8 19.6', '#f0609f', 1.5)) },
+    hair_royal: { name: '왕자 웨이브', flat: SHORT,
+      back: function (h) { return O('M31.5 32C28.5 38 30.5 42 28.8 45.5Q27.5 48 25.3 48.3Q28.5 51.2 32.5 49.5Q35 53.5 39 51.5H61Q65 53.5 67.5 49.5Q71.5 51.2 74.7 48.3Q72.5 48 71.2 45.5C69.5 42 71.5 38 68.5 32z', h.hair); },
+      front: 'M32 42C28.5 33 30 23 37 19.5C38 13 49 10 55.5 13.5C66 13 72.5 25 68.2 42L65.4 43C66 38 64.5 34.5 61 32.3C56.5 30 50.5 30.5 45.5 27.6C46 30.5 43 34 38.5 35.5C40 33.5 40.6 32 40.4 30.5C38 32.5 35.5 37 34.6 43z' }
   };
 
   /* ---------- 얼굴 ---------- */
+  /* 캐릭터마다 다른 눈: [흰자 가로, 세로, 눈동자(뒤집지 않음 — 생각할 때 같은 쪽을 봄), 눈꺼풀(왼눈 좌표, 오른눈은 뒤집음)] */
+  function pupil(rx, ry, c) { return E(0, .1, rx, ry, '#17110f') + E(0, ry * .58, rx * .52, ry * .27, c) + C(.8, -1.3, 1.05, '#fff') + C(-1.2, -.6, .42, '#fff'); }
+  var EYE = {
+    round: function () { return [3.9, 4, E(0, .1, 3.3, 3.6, '#17110f') + E(0, 2.1, 1.7, 1, '#7a5238') + C(.9, -1.4, 1.25, '#fff') + C(-1.3, 1.1, .6, '#fff'), L('M3.5 -2.5Q0 -5.7 -3.8 -1.6', INK, .9)]; },
+    calm: function () { return [0, 0, P('M-2.7 -1H2.7C2.7 2.4 1.5 3.2 0 3.2S-2.7 2.4-2.7-1z', '#17110f') + C(.9, 0, .8, '#fff'), L('M3.5 -1Q-.4 -2 -4.2 -.7', INK, 1.3) + L('M2.6 -3.1Q0 -3.9 -2.7 -2.9', INK, .45)]; },
+    arc: function () { return [0, 0, '', L('M-3.5 1.2Q0 -4 3.5 1.2', INK, 1.5)]; },
+    dot: function (g) { return [0, 0, E(0, .2, 2.1, 2.9, '#17110f') + C(.6, -1, .85, '#fff'), g ? L('M-1.9 -1.5l-1.5 -.9M-2.2 -.2l-1.5 -.2', INK, .7) : '']; },
+    droop: function (g) { return [3.7, 3.5, pupil(3.2, 3.4, '#a8683c'), L('M3.2 -3.5Q-1.8 -4.9 -4.5 1.5', INK, 1.2) + (g ? L('M-4.3 .6l-1.5 .7M-3.7 -1l-1.5 .2', INK, .7) : '')]; },
+    star: function () { return [4, 4.1, E(0, .1, 3.45, 3.75, '#251f4d') + E(0, 2, 2.2, 1.5, '#6f86e0') + star(.8, -1.2, 1.3, '#fff') + C(-1.5, 1.3, .6, '#fff'), L('M3.7 -2.3Q-.4 -5.9 -4.2 -1.3', INK, 1.1) + L('M-3.9 -1.7l-1.5 -.7M-3.1 -3l-1.1 -1.2', INK, .7)]; },
+    cat: function () { return [3.7, 2.9, pupil(2.7, 2.9, '#4f8a62'), L('M3.4 -.7Q.3 -4.3 -5.2 -2.9', INK, 1.3)]; },
+    man: function () { return [3.3, 2.7, pupil(2.5, 2.7, '#5b4a45'), L('M3 -1.7Q-.4 -3.9 -3.5 -.9', INK, 1)]; },
+    lady: function () { return [3.6, 3.2, pupil(2.9, 3.1, '#7a5238'), L('M3.3 -1.9Q-.5 -4.9 -4 -1.1', INK, 1.1) + L('M-3.8 -1.3l-1.5 -.9M-3 -2.5l-1.1 -1.2', INK, .7)]; }
+  };
+  var BROW = { up: ['M38.2 35.9Q40.6 32.8 44.2 34.5', 1.2], flat: ['M38.3 36.9L44.2 36.3', 1.2], thick: ['M38 36.3Q41 34.2 44.4 35.9', 2], gentle: ['M37.8 37.9Q40 35.3 43.8 34.3', 1], soft: ['M38.2 37Q40.6 34.9 44 34.9', .9], sharp: ['M38 35Q41 34.9 44.5 36.7', 1] };
+  var JAW = { slim: 'M35.3 36L35.7 43C36.3 49.8 43.8 56.7 50 56.7C56.2 56.7 63.7 49.8 64.3 43L64.7 36C64 25 36 25 35.3 36z', wide: 'M35.3 36L35 45C35 52.6 42 55.9 50 55.9C58 55.9 65 52.6 65 45L64.7 36C64 25 36 25 35.3 36z' };
+  function mouth(k, small) {
+    var w = small ? 1.4 : .95;
+    return k === 'grin' ? O('M45.3 47.8Q50 49.3 54.9 47.3Q54 52.5 49.9 52.3Q46.3 52 45.3 47.8z', '#fff', .9) + L('M46.2 50Q50 51.2 54.2 49.6', INK, .4)
+      : k === 'open' ? O('M46.3 47.9Q50 48.7 53.7 47.9Q53.3 52.3 50 52.3T46.3 47.9z', '#9c2f35', .9) + P('M47.8 51.2Q50 49.9 52.2 51.2Q51.3 52 50 52T47.8 51.2z', '#f58d93')
+      : k === 'cat' ? L('M46.4 48.9Q48.2 51.5 50 49.2Q51.8 51.5 53.6 48.9', INK, w) : k === 'small' ? L('M47.8 49.3Q50 51.2 52.2 49.3', INK, w) : k === 'tiny' ? L('M48.8 49.5Q50 50.7 51.2 49.5', INK, w)
+      : k === 'side' ? L('M46.8 49.8Q50.8 51.7 53.8 48.2M53.2 47.7l1.1 .7', INK, w) : k === 'lip' ? L('M46.7 48.7Q50 52.2 53.3 48.7', '#c43a44', small ? 1.8 : 1.6)
+      : L('M46.6 48.7Q50 52 53.4 48.7', INK, w);
+  }
+  function mark(k, h, small) {
+    if (k === 'freckle') return both(rep([[38, 45], [40.2, 44.6], [39.3, 46.7]], function (p) { return C(p[0], p[1], small ? .6 : .5, '#b5714a'); }));
+    if (k === 'band') return '<g transform="rotate(-18 60 47.5)">' + O('M56.8 46.2h6.4v2.8h-6.4z', '#ffe2b0', .7) + (small ? '' : C(59.2, 47.6, .3, '#b5714a') + C(60.8, 47.6, .3, '#b5714a')) + '</g>';
+    if (k === 'mole') return C(56.3, 50.6, small ? .8 : .6, INK);
+    if (k === 'shy') return both(L('M38.2 47l1-1.6M40 47.2l1-1.6M41.8 47.2l1-1.6', '#e0616e', .6));
+    return '';
+  }
   function eyes(girl) {
     function one(m) {
       return '<g transform="translate(' + (m ? 57.8 : 42.2) + ' 41.3)"><g class="pgf-eye">' + E(m ? .3 : -.3, 0, 3.7, 3.4, '#fff') +
@@ -115,24 +165,32 @@ window.PG_AVATARS = (function () {
     }
     return one(0) + one(1);
   }
+  function eyes2(k, girl) {
+    var e = EYE[k](girl);
+    function one(m) {
+      return '<g transform="translate(' + (m ? 57.8 : 42.2) + ' 41.3)"><g class="pgf-eye">' + (e[0] ? E(0, 0, e[0], e[1], '#fff') : '') + '<g class="pgf-look">' + e[2] + '</g>' + (m ? '<g transform="scale(-1 1)">' + e[3] + '</g>' : e[3]) + '</g></g>';
+    }
+    return one(0) + one(1);
+  }
   function faceSvg(h, small) {
+    var f = h.face, big = f.mark === 'big' || f.mark === 'shy', bw = BROW[f.brow];
     return both(O('M36 41.2C33.6 39.6 31.2 41.5 31.5 44.5C31.8 47.6 34 49 36.2 47.8z', h.skin) + (small ? '' : L('M35 43.2Q33 42.6 33.2 45M34.8 45.4q-1 .6-.5 1.6', INK, .5))) +
-      O('M35.3 36L35.6 44C36 51 42 55.8 50 55.8C58 55.8 64 51 64.4 44L64.7 36C64 25 36 25 35.3 36z', h.skin) +
-      both(E(39.6, 46.2, 2.7, 1.8, '#f78f93', ' opacity=".6"') + (small ? '' : C(40.6, 45.3, .4, '#fff'))) +
-      both(L(h.girl ? 'M38.5 36.4Q40.8 34.4 44 35.6' : 'M38.3 36.3Q41 34.6 44.3 35.8', INK, h.girl ? .9 : 1.3)) +
+      O(JAW[f.jaw] || 'M35.3 36L35.6 44C36 51 42 55.8 50 55.8C58 55.8 64 51 64.4 44L64.7 36C64 25 36 25 35.3 36z', h.skin) +
+      both(E(39.6, 46.2, big ? 3.3 : 2.7, big ? 2.3 : 1.8, '#f78f93', ' opacity="' + (big ? .75 : .6) + '"') + (small ? '' : C(40.6, 45.3, .4, '#fff'))) +
+      both(bw ? L(bw[0], INK, bw[1]) : L(h.girl ? 'M38.5 36.4Q40.8 34.4 44 35.6' : 'M38.3 36.3Q41 34.6 44.3 35.8', INK, h.girl ? .9 : 1.3)) +
       (small ? '' : L('M49.2 45.6q.7-.7 1.5-.1', h.shade, .7)) +
-      '<g class="pgf-open"' + (small ? ' transform="translate(50 41.3) scale(1.12) translate(-50 -41.3)"' : '') + '>' + eyes(h.girl) + '</g>' +
+      '<g class="pgf-open"' + (small ? ' transform="translate(50 41.3) scale(1.12) translate(-50 -41.3)"' : '') + '>' + (f.eye ? eyes2(f.eye, h.girl) : eyes(h.girl)) + '</g>' +
       '<g class="pgf-joy">' + both(L('M38.7 42.7Q42.2 37.8 45.7 42.7', INK, 1.3)) + '</g>' +
       '<g class="pgf-laugh">' + O('M45 47.2Q50 48.2 55 47.2Q54.8 53.3 50 53.3T45 47.2z', '#9c2f35', .9) + P('M46 47.7Q50 48.5 54 47.7L53.7 49Q50 49.7 46.3 49z', '#fff') + P('M47.3 51.6Q50 49.8 52.7 51.6Q51.7 52.9 50 52.9T47.3 51.6z', '#f58d93') + '</g>' +
-      '<g class="pgf-smile">' + L('M46.6 48.7Q50 52 53.4 48.7', INK, small ? 1.4 : .95) + '</g>' +
-      '<g class="pgf-hm">' + O('M48.7 49.2Q50 47.8 51.3 49.2Q51.2 50.8 50 50.8T48.7 49.2z', '#9c2f35', .8) + '</g>';
+      '<g class="pgf-smile">' + mouth(f.mouth, small) + '</g>' +
+      '<g class="pgf-hm">' + O('M48.7 49.2Q50 47.8 51.3 49.2Q51.2 50.8 50 50.8T48.7 49.2z', '#9c2f35', .8) + '</g>' + mark(f.mark, h, small);
   }
-  var EARS_OK = { hat_bunny: 1, hat_cat: 1, hat_flower: 1, hat_bow: 1 };     /* 머리를 누르지 않는 모자 */
+  var EARS_OK = { hat_bunny: 1, hat_cat: 1, hat_flower: 1, hat_bow: 1, hat_tiara: 1 };     /* 머리를 누르지 않는 모자 */
   function hairFront(h, st, hat, small) {
     var press = hat && !EARS_OK[hat], s;
     s = st.draw ? st.draw(h, press) : O(press && st.flat ? st.flat : st.front, h.hair);
     if (!small) s += L('M35.5 27.5Q37.5 22.5 42 20.3', h.hi, 1) + (st.front === PART ? '' : E(45, 26.5, .9, 1.4, h.hi) + E(49.5, 26.5, 1.3, 1.2, h.hi) + E(54.5, 26.5, .8, 1.4, h.hi));
-    return s + (press && st.hide ? '' : st.ties || '') + (st.over ? st.over(h) : '');
+    return s + (press && (st.hide || st.tieHide) ? '' : st.ties || '') + (st.over ? st.over(h) : '');
   }
 
   /* ---------- 옷(위) 15. shirt 몸통색 · sleeve 소매색 · long 긴소매 · over 몸통 그림 · slv 소매 그림(소매 좌표) · back 몸 뒤 · bot/shoe 같이 바뀌는 바지 · 신발(따로 고르면 그것) ---------- */
@@ -168,7 +226,7 @@ window.PG_AVATARS = (function () {
       over: O('M54.6 57.2L61.2 59.2L41.8 86.8L35.2 84.3z', '#d8344a', .8) + rep([68, 73.5, 79], function (y) { return C(54.6, y + 1.5, 1.35, '#ffd84a', ' stroke="' + INK + '" stroke-width=".6"') + (y > 70 ? '' : C(45.4, y - .5, 1.35, '#ffd84a', ' stroke="' + INK + '" stroke-width=".6"')); }) +
         O('M42.6 57.2Q50 64.4 57.4 57.2L58 60.6Q50 67.8 42 60.6z', '#f4c944', .8) + O('M35.4 82Q50 87.6 64.6 82L65.4 86.2Q50 91.8 34.6 86.2z', '#f4c944', .8) + O('M47 84.6h6v5.4h-6z', '#fff3bd', .8),
       slv: LO('M-4 12.6Q0 14.2 3.6 12.6', '#f4c944', 1.1) + O('M-6.4 1.2C-6.6 -5.6 5.4 -6.2 5.6 .4Q0 3.4 -6.4 1.2z', '#f4c944', .9) + L('M-5 2.2v2.4M-2.6 2.8v2.4M0 2.8v2.4M2.6 2.4v2.4', INK, 1.9) + L('M-5 2v2.4M-2.6 2.6v2.4M0 2.6v2.4M2.6 2.2v2.4', '#ffe59a', 1.1),
-      back: function () { return T(50, 59, '<g class="pgf-cape">' + O('M-9 0H9L23 46q-11.500 5.500-23 2.500q-11.500 3-23-2.500z', '#b8344a') + L('M-21.6 43.600q11 4.800 21.600 2.200q10.600 2.600 21.600-2.200', '#f4c944', 1.6) + '</g>'); } }
+      back: function () { return T(50, 59, '<g class="pgf-cape">' + O('M-9 0H9L23 46q-11.5 5.5-23 2.5q-11.5 3-23-2.5z', '#b8344a') + L('M-21.6 43.6q11 4.8 21.6 2.2q10.6 2.6 21.6-2.2', '#f4c944', 1.6) + '</g>'); } }
   };
 
   /* ---------- 아래옷 12(+ 원피스 치마): f(옷색, 여자아이인가) ---------- */
@@ -191,11 +249,11 @@ window.PG_AVATARS = (function () {
     bot_soccer: { name: '축구 바지', c: '#ffffff', f: function (c) { return shorts(c, L('M35.8 89L34.5 101M64.2 89L65.5 101', '#e23d44', 1.5)); } },
     bot_dress: { hidden: 1, c: '#b58af0', f: function (c) { return O('M38 73Q50 77 62 73L71.5 107Q50 118 28.5 107z', c) + L('M43 79L38.5 110M50 80V112.5M57 79L61.5 110', INK, .5) + L('M29.8 103.5Q50 113.8 70.2 103.5', '#fff', 1.3); } },
     bot_gown: { name: '공주 치마', c: '#8cc2ec', f: function (c) {
-      return O('M38 73Q50 77 62 73C66 84 85 94 86.500 122Q78 129.500 69 126.500Q60 131.500 50 128.500Q40 131.500 31 126.500Q22 129.500 13.500 122C15 94 34 84 38 73z', c) + L('M27 103Q22 112 21.500 124M73 103Q78 112 78.500 124M41 112L40 127.500M59 112L60 127.500', '#5f9bd0', .9) +
-        O('M38 73Q50 77 62 73C66 83 78 91 81 108Q74 114 66.500 110Q59 116 50 112Q41 116 33.500 110Q26 114 19 108C22 91 34 83 38 73z', '#b9def7', .9) +
-        O('M38 73Q50 77 62 73C65 81 72.500 86 75.500 95Q69.500 100 63 96.500Q57 101.500 50 98Q43 101.500 37 96.500Q30.500 100 24.500 95C27.500 86 35 81 38 73z', '#e6f5ff', .9) +
-        LO('M38 74.500Q50 78.500 62 74.500', '#c9d2e2', 1.6) + star(27, 104, 2.2, '#fff') + star(72, 103, 2.2, '#fff') + star(50, 121, 2.6, '#fff') + star(31, 119, 1.7, '#fff') + star(69, 119, 1.7, '#fff') + star(50, 90, 2, '#8fc3ea'); } },
-    bot_prince: { name: '왕자 바지', c: '#26407a', f: function (c) { return O('M35 83Q50 89 65 83L66.500 104L64.500 117.500Q58.500 120 52.200 117.800L50 99L47.800 117.800Q41.500 120 35.500 117.500L33.500 104z', c) + BELT + L('M36 90L34.900 104L36.700 116.500M64 90L65.100 104L63.300 116.500', '#f4c944', 1.5) + L('M50 90V98', INK, .5); } }
+      return O('M38 73Q50 77 62 73C66 84 85 94 86.5 122Q78 129.5 69 126.5Q60 131.5 50 128.5Q40 131.5 31 126.5Q22 129.5 13.5 122C15 94 34 84 38 73z', c) + L('M27 103Q22 112 21.5 124M73 103Q78 112 78.5 124M41 112L40 127.5M59 112L60 127.5', '#5f9bd0', .9) +
+        O('M38 73Q50 77 62 73C66 83 78 91 81 108Q74 114 66.5 110Q59 116 50 112Q41 116 33.5 110Q26 114 19 108C22 91 34 83 38 73z', '#b9def7', .9) +
+        O('M38 73Q50 77 62 73C65 81 72.5 86 75.5 95Q69.5 100 63 96.5Q57 101.5 50 98Q43 101.5 37 96.5Q30.5 100 24.5 95C27.5 86 35 81 38 73z', '#e6f5ff', .9) +
+        LO('M38 74.5Q50 78.5 62 74.5', '#c9d2e2', 1.6) + star(27, 104, 2.2, '#fff') + star(72, 103, 2.2, '#fff') + star(50, 121, 2.6, '#fff') + star(31, 119, 1.7, '#fff') + star(69, 119, 1.7, '#fff') + star(50, 90, 2, '#8fc3ea'); } },
+    bot_prince: { name: '왕자 바지', c: '#26407a', f: function (c) { return O('M35 83Q50 89 65 83L66.5 104L64.5 117.5Q58.5 120 52.2 117.8L50 99L47.8 117.8Q41.5 120 35.5 117.5L33.5 104z', c) + BELT + L('M36 90L34.9 104L36.7 116.5M64 90L65.1 104L63.3 116.5', '#f4c944', 1.5) + L('M50 90V98', INK, .5); } }
   };
 
   /* ---------- 신발 10(왼발만 그려 뒤집음) ---------- */
@@ -213,7 +271,7 @@ window.PG_AVATARS = (function () {
     sh_fur: { name: '털 부츠', c: '#b57a48', f: function (c) { return sole('#6e4527') + O('M37.5 120L46.9 120L46.7 131.5C47.2 133.5 47.3 135 47.3 136.2C44 139 39 139.7 34.2 137.2C34 135.2 35 134 37 133C37.8 129 37.6 125 37.5 120z', c) + O('M37 121q-2.3-2 .3-3.6q1.2-2.4 3.2-1q2-1.6 3.6 0q2.6-.8 3.2 1.4q2 2-.3 3.3q-2 1.6-3.7.4q-1.8 1.3-3.4 0q-1.7.9-2.9-.5z', '#fff6e6', .9); } },
     sh_bunny: { name: '토끼 실내화', c: '#ffc9da', f: function (c) { return sock('#fff') + both2(O('M37 133C35 128 35.5 124.5 37.3 124.5S40 128 39.5 132z', c, .9)) + O('M36 132.5C40 130.5 45 130.8 46.8 133.5C48 137 47 139.5 44.5 140.3C41 141.2 37 141 35 139.5C33 137.5 33.5 134 36 132.5z', c) + C(38.5, 135.3, .7, INK) + C(43.5, 135.3, .7, INK) + E(41, 137, .9, .6, '#ee5d86'); } },
     sh_glass: { name: '유리 구두', c: '#c8e9fa', f: function (c, h) { return O('M38 124L46.8 124L46.4 132.5L38.5 132.5z', h.skin) + P('M38.6 121.5H46.4V126H38.6z', h.skin) + sole('#8bb9d7') + O(FOOT, c) + P('M39.4 130.3Q42 133.2 45 130.4L45.3 131.8Q42 134.4 39 131.8z', h.skin) + L('M36.4 136.3Q38 134.6 40 134.6', '#fff', 1.3) + star(43.4, 135.4, 1.7, '#fff'); } },
-    sh_boots: { name: '왕자 부츠', c: '#33313c', f: function (c) { return sole('#17161c') + O('M36.2 113Q42 115 48.200 113L46.900 131.500C47.200 133.500 47.300 135 47.300 136.200C44 139 39 139.700 34.200 137.200C34 135.200 35 134 37 133C37.600 129 37 121 36.200 113z', c) + L('M39.300 123L39.900 131', '#6d6a7a', 1.3) + LO('M37 119.800Q42 121.600 47.300 119.800', '#f4c944', 1.6); } }
+    sh_boots: { name: '왕자 부츠', c: '#33313c', f: function (c) { return sole('#17161c') + O('M36.2 113Q42 115 48.2 113L46.9 131.5C47.2 133.5 47.3 135 47.3 136.2C44 139 39 139.7 34.2 137.2C34 135.2 35 134 37 133C37.6 129 37 121 36.2 113z', c) + L('M39.3 123L39.9 131', '#6d6a7a', 1.3) + LO('M37 119.8Q42 121.6 47.3 119.8', '#f4c944', 1.6); } }
   };
   function legs(h, bot, botc, shoe, shoec) {
     var one = O('M37.3 103L37.2 114C37 119 37.6 122 38.2 126L46.6 126C47.5 121 47.6 116 47.2 103z', h.skin) +
@@ -327,7 +385,7 @@ window.PG_AVATARS = (function () {
         P('M36 28.5l2 4 2-3.6 2 3.4 2-3.5 2 3.4 2-3.4 2 3.4 2-3.4 2 3.4 2-3.4 2 3.5 2-3.4 2 3.6 2-4z', '#fff', ' stroke="' + INK + '" stroke-width=".5"') +
         O('M29.5 39C25.5 21 37 12 50 12C63 12 74.5 21 70.5 39C67 29 59 28.5 50 28.5C41 28.5 33 29 29.5 39z', '#5fbf6a') + both(CO(41, 20, 3, '#fff') + C(41.3, 20.3, 1.5, INK)); } },
     hat_space: { name: '우주 헬멧', f: function () { return C(50, 37, 28, '#cfeaff', ' opacity=".12"') + C(50, 37, 28, 'none', ' stroke="' + INK + '" stroke-width="4.2"') + C(50, 37, 28, 'none', ' stroke="#f4f6fb" stroke-width="2.4"') + L('M29 26Q34 16.5 43 13.5', '#fff', 2.2) + LO('M74 18L79 10', '#f4f6fb', 1.3) + CO(79.5, 9, 2.2, '#e0413a'); } },
-    hat_tiara: { name: '은빛 티아라', f: function () { return O('M34.500 24.500Q36 20 38.500 17L42.500 19.500L45.500 11.500L50 6L54.500 11.500L57.500 19.500L61.500 17Q64 20 65.500 24.500Q50 18.500 34.500 24.500z', '#e3e8f2') + L('M37.500 21.800Q50 16.800 62.500 21.800', '#fff', 1.1) + O('M50 10.500L52.700 14.200L50 18L47.300 14.200z', '#4a9be6', .8) + CO(38.500, 16.500, 1.5, '#cfe9fb') + CO(61.500, 16.500, 1.5, '#cfe9fb') + CO(50, 5.800, 1.6, '#fff'); } }
+    hat_tiara: { name: '은빛 티아라', f: function () { return O('M34.5 24.5Q36 20 38.5 17L42.5 19.5L45.5 11.5L50 6L54.5 11.5L57.5 19.5L61.5 17Q64 20 65.5 24.5Q50 18.5 34.5 24.5z', '#e3e8f2') + L('M37.5 21.8Q50 16.8 62.5 21.8', '#fff', 1.1) + O('M50 10.5L52.7 14.2L50 18L47.3 14.2z', '#4a9be6', .8) + CO(38.5, 16.5, 1.5, '#cfe9fb') + CO(61.5, 16.5, 1.5, '#cfe9fb') + CO(50, 5.8, 1.6, '#fff'); } }
   };
   function acc(id) {
     if (id === 'acc_phone') return LO('M31.5 41C29 13 71 13 68.5 41', '#4a4a55', 2.8) + both(O('M33.5 38.5C29 37.5 27.8 41 28 44.5C28.2 48 30 50.5 33.8 49.5z', '#ff7a3a'));
@@ -337,22 +395,49 @@ window.PG_AVATARS = (function () {
   function hat(id) { return HATS[id] ? HATS[id].f() : '<g transform="translate(13.5 ' + (id === 'hat_bunny' || id === 'hat_party' ? 4 : 1.6) + ') scale(1.14)">' + outlined(artOf(id), 1.14) + '</g>'; }
 
   /* ---------- 목록 · 값 ---------- */
-  var SLOTS = [['hair', '머리'], ['hat', '모자'], ['acc', '얼굴 소품'], ['hand', '손 소품'], ['top', '옷'], ['bot', '바지 · 치마'], ['shoe', '신발'], ['bg', '배경']], ITEMS = [], IT = {};
+  var SLOTS = [['hair', '헤어스타일'], ['hat', '모자'], ['acc', '얼굴 소품'], ['hand', '손 소품'], ['top', '옷'], ['bot', '바지 · 치마'], ['shoe', '신발'], ['bg', '배경']], ITEMS = [], IT = {};
   function add(slot, map) { for (var k in map) if (!map[k].hidden) ITEMS.push({ id: k, slot: slot, name: map[k].name }); }
   function addOld(slot) { ART.forEach(function (i) { if (i.slot === slot) ITEMS.push({ id: i.id, slot: slot, name: i.name }); }); }
   add('hair', HAIRS); addOld('hat'); add('hat', HATS); addOld('acc'); add('hand', HANDS); add('top', TOPS); add('bot', BOTS); add('shoe', SHOES); add('bg', BGS);
   ITEMS.forEach(function (i) { IT[i.id] = i; });
+  /* 고르기 칸이 따로 없는 값: 머리색 hc · 피부색 skin · 처음 옷 주인 fit */
+  (function (k) { for (k in HCS) IT[k] = { id: k, slot: 'hc', name: HCS[k][1] }; for (k in SKS) IT[k] = { id: k, slot: 'skin', name: SKS[k][1] }; for (k in PEOPLE) IT['o' + k] = { id: 'o' + k, slot: 'fit', name: '' }; })();
+  function codeOf(map, key) { for (var k in map) if (map[k][0] === key) return k; }
   function parse(v) {
     var p = String(v || 'k1').split('+'), o = { base: OLD[p[0]] || (PEOPLE[p[0]] ? p[0] : 'k1'), wear: {} };
     p.slice(1).forEach(function (id) { if (IT[id]) o.wear[IT[id].slot] = id; });
     return o;
   }
-  function compose(base, wear) { return [base].concat(SLOTS.map(function (s) { return wear[s[0]]; }).filter(Boolean)).join('+'); }
+  function compose(base, wear) {
+    var x = [wear.hc, wear.skin, wear.top && wear.bot && wear.shoe ? '' : wear.fit];
+    var v = [base].concat(SLOTS.map(function (s) { return wear[s[0]]; }), x).filter(Boolean).join('+');
+    return v.length > 100 ? v.replace(/^grandpa/, 'gp').replace(/^grandma/, 'gm') : v;
+  }
+  /* 지금 보이는 머리 모양 · 머리색 · 피부색(따로 안 골랐으면 그 캐릭터의 처음 것) */
+  function look(v) {
+    var a = parse(v), p = PEOPLE[a.base], w = a.wear;
+    return { hair: w.hair || p.style, hc: w.hc || codeOf(HCS, p.hc), skin: w.skin || codeOf(SKS, p.sk) };
+  }
+  /* 캐릭터 바꾸기: 얼굴만 바꾸고 머리 · 색 · 피부 · 옷은 지금 보이는 그대로 */
+  function swap(v, base) {
+    var a = parse(v), w = a.wear, l = look(v), d;
+    if (!PEOPLE[base] || base === a.base) return compose(a.base, w);
+    d = look(base); w.fit = w.fit || 'o' + a.base;
+    ['hair', 'hc', 'skin'].forEach(function (k) { if (l[k] === d[k]) delete w[k]; else w[k] = l[k]; });
+    if (w.fit === 'o' + base) delete w.fit;
+    return compose(base, w);
+  }
+  /* 그릴 사람: 얼굴은 캐릭터, 머리색 · 피부색은 고른 것, 처음 옷은 fit */
+  function person(a) {
+    var p = PEOPLE[a.base], w = a.wear, f = w.fit ? PEOPLE[w.fit.slice(1)] : p, sk = SKIN[w.skin ? SKS[w.skin][0] : p.sk], hc = HAIR[w.hc ? HCS[w.hc][0] : p.hc], jean = f !== p && !p.girl && /skirt|pleat/.test(f.bot);
+    return { skin: sk[0], shade: sk[1], hair: hc[0], hi: hc[1], style: p.style, face: p.face, girl: p.girl, adult: p.adult, acc: p.acc, bg: p.bg,
+      shirt: f.shirt, bot: jean ? 'bot_jean' : f.bot, botc: jean ? BOTS.bot_jean.c : f.botc, shoec: f.shoec };
+  }
 
   function headWrap(s, adult) { return T(50, 56, '<g class="pgf-head"><g transform="scale(' + (adult ? .88 : 1) + ')">' + T(-50, -56, s) + '</g></g>'); }
   function lean(s) { return '<g class="pgf-up">' + joint(50, 88, 'pgf-lean', s) + '</g>'; }
   function draw(v, o) {
-    var size = o.size || 'full', full = size === 'full', small = size === 'small' || size === 'face', a = parse(v), h = PEOPLE[a.base], w = a.wear, t = w.top && TOPS[w.top], st = HAIRS[w.hair || h.style];
+    var size = o.size || 'full', full = size === 'full', small = size === 'small' || size === 'face', a = parse(v), h = person(a), w = a.wear, t = w.top && TOPS[w.top], st = HAIRS[w.hair || h.style];
     /* 옷을 고르면 어울리는 바지 · 신발이 함께 바뀌고, 바지 · 신발을 따로 고르면 그것이 먼저 */
     var bot = w.bot || (t && t.bot) || h.bot, shoe = w.shoe || (t && t.shoe) || 'sh_sneaker';
     if (!w.bot && !h.girl && /tutu|pleat/.test(bot)) bot = 'bot_jean';       /* 남자아이의 세트는 치마 대신 청바지 */
@@ -364,7 +449,7 @@ window.PG_AVATARS = (function () {
     th = full ? thinkArms(sleeve, h, t) : null;
     s = '<svg class="pg-av ' + (o.cls || '') + ' pgf-' + size + ' do-' + (full ? (o.act || 'idle') : 'still') + '" viewBox="' + (o.box || (size === 'face' ? '16 4 68 68' : '0 0 100 150')) + '" aria-hidden="true">' + (/\bclear\b/.test(o.cls || '') ? '' : bgSvg(w.bg, h.bg, small || size === 'thumb'));
     if (size !== 'face') s += '<ellipse class="pgf-shade" cx="50" cy="140.5" rx="22" ry="3.2" fill="#000" opacity=".16"/>';
-    s += '<g class="pgf-fig">' + (h.adult && size !== 'face' ? '<g transform="translate(50 140) scale(1.08) translate(-50 -140)">' : '<g>') + lean(((t && t.back && t.back()) || '') + headWrap(st.back && !(press && st.hide) ? st.back(h) : '', h.adult)) + (size === 'face' ? '' : legs(h, bot, botc, shoe, shoec)) +
+    s += '<g class="pgf-fig">' + (h.adult && size !== 'face' ? '<g transform="translate(50 140) scale(1.08) translate(-50 -140)">' : '<g>') + lean(((t && t.back && t.back()) || '') + headWrap(st.back && !(press && st.hide) ? st.back(h, press) : '', h.adult)) + (size === 'face' ? '' : legs(h, bot, botc, shoe, shoec)) +
       lean(O('M46 53V59Q50 63.5 54 59V53z', h.skin, .8) + P('M46.4 55h7.2v2.5q-3.6 1.5-7.2 0z', h.shade) +
         O(cut ? TORSO_SHORT : TORSO, shirt) + (cut ? '' : P('M61.6 70C62.2 76 63.3 81 64.7 85L60.5 86.5Q61.8 79 61.6 70z', '#000', ' opacity=".1"')) + ((t && t.over) || TEE) +
         (th ? '<g class="pgf-tk">' + th.a + '</g>' : '') + '<g class="pgf-nm">' + arm('L', sleeve, h, t, w.hand) + '</g>' +
@@ -378,13 +463,17 @@ window.PG_AVATARS = (function () {
   }
   /* 고르기 칸의 작은 그림: 그 물건이 잘 보이는 곳만 크게 */
   var BOX = { hair: '16 4 68 68', hat: '16 2 68 68', acc: '28 22 44 44', hand: '4 56 52 52', top: '24 50 52 52', bot: '22 78 56 56', shoe: '29 105 42 42' };
-  function itemHtml(id, base) {
-    var i = IT[id], w = {};
+  /* v = 지금 캐릭터 값(또는 캐릭터 id): 얼굴 · 머리 · 색 · 피부는 지금 것 그대로 두고 그 물건만 입혀 보여 줌 */
+  function itemHtml(id, v) {
+    var i = IT[id], a = parse(v), w = { hair: a.wear.hair, hc: a.wear.hc, skin: a.wear.skin, fit: a.wear.fit };
     if (!i) return '';
     if (i.slot === 'bg') return '<svg class="pg-av sq pgf-thumb" viewBox="0 25 100 100" aria-hidden="true">' + bgSvg(id) + '</svg>';
     w[i.slot] = id;
-    return draw(compose(base || 'k1', w), { size: 'thumb', cls: 'sq', box: id === 'hd_balloon' ? '-6 36 64 64' : BOX[i.slot] });
+    return draw(compose(a.base, w), { size: 'thumb', cls: 'sq', box: id === 'hd_balloon' ? '-6 36 64 64' : BOX[i.slot] });
   }
+  /* 캐릭터 고르기 칸: 지금 모습에서 얼굴만 바꾼 그림(모자 · 얼굴 소품은 얼굴을 가려서 뺌) */
+  function faceHtml(v, base) { var a = parse(swap(v, base)); delete a.wear.hat; delete a.wear.acc; return html(compose(a.base, a.wear), 'face'); }
+  function swatches(map, slot, hide) { var o = [], k; for (k in map) if (k !== hide) o.push({ id: k, slot: slot, name: map[k][1], color: (slot === 'hc' ? HAIR : SKIN)[map[k][0]][0], hi: (slot === 'hc' ? HAIR : SKIN)[map[k][0]][1] }); return o; }
   function phone() { return window.matchMedia && matchMedia('(max-width:600px) and (orientation:portrait),(max-height:500px) and (orientation:landscape)').matches; }
   /* cls 에 'clear' 를 더하면 배경 없이 캐릭터만(놀이 · 공부 화면과 위 막대, 2026-12-12). 고른 배경은 값에 그대로 남음 */
   function html(v, cls) {
@@ -404,8 +493,9 @@ window.PG_AVATARS = (function () {
   return {
     list: LIST, GROUPS: [['boy', '남자아이'], ['girl', '여자아이'], ['adult', '어른']], SLOTS: SLOTS, ITEMS: ITEMS,
     GIFTS: ITEMS.filter(function (i) { return i.slot !== 'hair'; }),      /* 선물 상자에서 나오는 것 — 머리 모양은 처음부터 모두 고를 수 있음 */
-    free: function (id) { return !!IT[id] && IT[id].slot === 'hair'; },
+    free: function (id) { return !!IT[id] && /^(hair|hc|skin)$/.test(IT[id].slot); },
     item: function (id) { return IT[id] || null; },
+    COLORS: swatches(HCS, 'hc', 'hz'), SKINS: swatches(SKS, 'skin'), look: look, swap: swap, faceHtml: faceHtml,
     parse: parse, compose: compose, html: html, itemHtml: itemHtml, act: act, phone: phone
   };
 })();
