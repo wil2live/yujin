@@ -424,6 +424,26 @@ window.PG_STORE = (function () {
         put: function (room, ver, state, seats, status) { return call('pg_room_put', { p_room: room, p_ver: ver, p_state: state, p_seats: seats || null, p_status: status || null }); }
       };
     })(),
+    /* 자판 연습 역대 결과(2026-12-30) → {scope:'all'(계정 모두) | 'device'(이 기기 사람만), err, rows:[{id, name, avatar, me, docs:[{best, rec, game}]}]}
+       이 기기 기록은 아직 안 보낸 것이 있을 수 있어 DB 기록과 함께 docs 에 넣음(큰 값을 씀) */
+    typingRank: function () {
+      var c = cur(), by = {}, rows = [];
+      function add(id, name, avatar, doc) {
+        if (!by[id]) { by[id] = { id: id, name: name, avatar: avatar, me: !!c && c.id === id, docs: [] }; rows.push(by[id]); }
+        by[id].docs.push(doc);
+      }
+      function out(scope, err) {
+        mem.profiles.forEach(function (p) { var d = p.data || {}; add(p.id, p.name, p.avatar, { best: (d.typing_best || {}).best, rec: d.typing_rec, game: d.typing_game }); });
+        return { scope: scope, err: err || '', rows: rows };
+      }
+      if (!ACCT) return Promise.resolve(out('device'));
+      if (!c || !c.token || c.needPw) return Promise.resolve(out('device', 'auth'));
+      return rpc('pg_typing_rank', { p_token: c.token }).then(function (r) {
+        if (!r || !r.ok) return out('device', (r && r.err) || 'net');
+        (r.rows || []).forEach(function (u) { add('u' + u.id, String(u.name || ''), u.avatar || 'k1', { best: u.best, rec: u.rec, game: u.game }); });
+        return out('all');
+      }, function () { return out('device', 'net'); });
+    },
     /* 접속 알림 → {online:[…], invites:[나에게 온 초대], answers:[내가 보낸 초대의 답]} 또는 null */
     ping: function (place) {
       var p = cur();

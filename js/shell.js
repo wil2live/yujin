@@ -173,7 +173,7 @@
       },
       /* 활동 기록: 놀이가 끝났을 때 무엇을 했는지(text)와 받은 별(stars) */
       log: function (text, stars, kind) { lastLog = Date.now(); D.log({ room: found.item.name, text: text, stars: stars || 0, kind: kind || '' }); },
-      load: D.load, save: D.save,
+      load: D.load, save: D.save, typingRank: D.typingRank,
       /* 공부 친구에게 알림: 'right' 맞힘 · 'wrong' 틀림 (별은 addStars 가 알아서) */
       buddy: function (kind) { if (bud) bud.on(kind); },
       /* 놀이 친구: 차례가 바뀌면 turn(자리). 결과 창에는 cheer(이긴 자리들, 모든 자리) — 사람이 이기면 이긴 사람이 기뻐하고, 컴퓨터가 이기면 함께한 사람이 인사.

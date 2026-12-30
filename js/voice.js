@@ -103,7 +103,7 @@
     (function walk(n) {
       for (var c = n.firstChild; c; c = c.nextSibling) {
         if (c.nodeType === 3) { out += c.nodeValue; continue; }
-        if (c.nodeType !== 1 || c.hidden) continue;
+        if (c.nodeType !== 1 || c.hidden || c.hasAttribute('data-mute')) continue;
         var tag = c.nodeName.toUpperCase();
         if (tag === 'SVG' || tag === 'BUTTON' || tag === 'IMG' || (c.classList && c.classList.contains('mx-col'))) continue;      /* 그림 · 단추 · 세로셈 */
         var bl = BLOCK.test(tag) || (tag === 'SPAN' && n === el && el.className === 'hs-trans');
@@ -150,8 +150,9 @@
     if (n && REC[n] && window.fetch) fetch(recUrl(n)).then(function (r) { return r.blob(); }).catch(function () {});
   }
   function say(s, my) {
-    if (!speakable()) { next(); return; }
-    var en = !/[가-힣ㄱ-ㅣ]/.test(s) && /[a-zA-Z]/.test(s), u = new SpeechSynthesisUtterance(s), v = en ? voices.en : voices.ko, wd = 0, over = false;
+    var en = !/[가-힣ㄱ-ㅣ]/.test(s) && /[a-zA-Z]/.test(s);
+    if (!(en ? tts && (!known || !!voices.en) : speakable())) { next(); return; }
+    var u = new SpeechSynthesisUtterance(s), v = en ? voices.en : voices.ko, wd = 0, over = false;
     hold = u;                                  /* 크롬이 말하는 중에 지우지 않게 붙잡아 둠 */
     u.lang = en ? 'en-US' : 'ko-KR'; if (v) u.voice = v;
     u.rate = en ? .85 : .95; u.pitch = 1.05;
@@ -171,6 +172,14 @@
     busy = true;
     var my = tok; setTimeout(function () { if (my === tok) next(); }, cut ? 60 : 0);      /* 멈춘 바로 뒤에 말하면 빠뜨리는 브라우저가 있음 */
   }
+  /* 과목이 바로 들려주기(영어 낱말 · [다시 듣기]). force = 읽어 주기를 꺼 두었어도 아이가 직접 눌렀으니 들려줌 */
+  function sayNow(list, force) {
+    if (!can || (!force && !on())) return;
+    stop();
+    list.forEach(function (t) { line = line.concat(cutUp(t)); });
+    batchAt = Date.now(); busy = true;
+    var my = tok; setTimeout(function () { if (my === tok) next(); }, 60);
+  }
   /* iPhone 은 손가락으로 누른 순간에 한 번 말해야 그 뒤로 저절로 읽을 수 있음 */
   var woke = false, input = 0;
   document.addEventListener('click', function () {
@@ -187,11 +196,12 @@
   window.addEventListener('pagehide', stop);
 
   /* =================== 화면 지켜보기 =================== */
-  function each3(s) { return ['mx', 'sx', 'hx'].map(function (p) { return s.replace(/@/g, p); }).join(','); }
+  function each3(s) { return ['mx', 'sx', 'hx', 'ex'].map(function (p) { return s.replace(/@/g, p); }).join(','); }
   /* 읽을 곳(화면에 놓인 차례대로): 말풍선 · 문제 · 보기 · 도움말 · 답과 풀이 · 실험 정리 · 결과 · 이야기 표지 · 이야기 속 질문 · 자판 줄 · 놀이 방법 · 놀이 결과 창 */
   var OVER = '.cs-over,.du-over,.hyg-over,.pz-over,.fx-over,.ix-over,.fbk-over,.mzg-over,.pty-over,.tp-over';
   var RULES = '.cs-rules,.du-rules,.hyg-rules,.ix-rules,.fbk-rules,.mzg-rules,.pty-rules,.pz-rules,.fx-lead';      /* 놀이 시작 화면의 놀이 방법 */
   var READ = each3('.@-bubble,.@-qt,.@-ch,.@-hint,.@-show,.@-end,.@-score,.@-gain,.@-meet') +
+    ',[data-say],.ex-hint,.ex-gain' +      /* data-say = 글자 대신 들려줄 영어(영어공부 · 수준 진단) */
     ',.hs-cp-txt h2,.hs-cp-txt p:not(.hs-cp-st):not(.hs-cp-how),.hs-ask-q,.hs-trans,#tpLine,.tp-result h2,.tp-result .tp-nums,.tp-star,' + RULES + ',' +
     OVER.split(',').map(function (o) { return o + ' h2,' + o + ' p'; }).join(',');
   var TOP = each3('.@-top'), DOT = each3('.@-dots .on'), QUIZ = each3('.@-stagebox.quiz'), RESULT = each3('.@-stagebox.result') + ',.tp-result';
@@ -207,7 +217,7 @@
     els.forEach(function (el, i) {
       if (el.hidden || (ov && !ov.contains(el))) return;                                   /* 창이 떠 있으면 창만 */
       for (var j = 0; j < i; j++) if (els[j].contains(el)) return;
-      var ch = /(^|\s)(mx|sx|hx)-ch(\s|$)/.test(el.className), t = textOf(el);
+      var ch = /(^|\s)(mx|sx|hx|ex)-ch(\s|$)/.test(el.className), t = el.getAttribute('data-say') || textOf(el);
       if (!t) return;
       if (ch && (!/[가-힣a-zA-Z]/.test(t) || /^(맞아요|아니에요)\.$/.test(t))) return;       /* 숫자 · ⭕❌ 보기는 읽지 않음 */
       if (el.id === 'tpLine' && !/[가-힣]|[a-zA-Z]{3}/.test(t)) return;                     /* 낱자 연습 줄 */
@@ -271,7 +281,7 @@
   }
 
   window.PG_VOICE = {
-    can: can, on: on, attach: attach, detach: detach, stop: stop, words: words,
+    can: can, on: on, attach: attach, detach: detach, stop: stop, say: sayNow, words: words,
     lines: function (el) { return cutUp(textOf(el)); }, recId: recId,
     /* 켜고 끄기. 켜면 지금 화면부터 읽음. fail(까닭): 목소리가 없는 기기일 때 */
     toggle: function (fail) {

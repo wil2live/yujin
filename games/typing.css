@@ -14,7 +14,7 @@
 .tp-body.at-home{overflow:auto}
 .tp-home{max-width:52em;margin:0 auto;display:flex;flex-direction:column;gap:.8em;padding:.3em 0 1em}
 .tp-top{display:flex;align-items:center;gap:.8em;flex-wrap:wrap}
-.tp-top h1{margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.2em;line-height:1.1;color:var(--tp-blue);flex:1}
+.tp-top h1{white-space:nowrap;margin:0;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:2.2em;line-height:1.1;color:var(--tp-blue);flex:1}
 .tp-tabs{display:flex;gap:.3em}
 .tp-tab{border:2px solid #b9c6da;background:#fff;border-radius:999px;padding:.35em 1.1em;font-size:1.1em}
 .tp-tab.on{border-color:var(--tp-blue);background:var(--tp-blue);color:#fff!important}
@@ -131,6 +131,45 @@
 .tp-big-n{margin:0;text-align:center;font-family:"Jua","Malgun Gothic",sans-serif;font-size:2.4em}
 .tp-why{margin:0;text-align:center;color:#6b7891}
 
+/* 차림표 · 시작 위치 · 큰 글씨 (2026-12-30) */
+.tp.big{font-size:1.28em}
+.tp-btn.gold{background:#fff3c4;border-color:#c99400}
+.tp-courses{display:flex;flex-wrap:wrap;gap:.4em}
+.tp-co{flex:1 1 5.2em;border:2px solid #b9c6da;background:#fff;border-radius:12px;padding:.5em .4em;font-size:1.1em;line-height:1.25}
+.tp-co small{display:block;font-size:.75em;color:#5d6a82}
+.tp-co.on{border-color:var(--tp-blue);background:var(--tp-blue);color:#fff!important}
+.tp-co.on small{color:#e6effc}
+.tp-start{background:#fff;border:3px solid var(--tp-blue);border-radius:14px;padding:.7em .9em;display:flex;flex-direction:column;gap:.5em}
+.tp-start > b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.25em}
+.tp-start > div{display:flex;flex-wrap:wrap;gap:.5em}
+.tp-start .tp-btn{flex:1 1 9em;font-size:1.15em}
+.tp-start small{display:block;font-size:.75em;opacity:.8}
+.tp-paper.long .tp-nextline{white-space:normal;line-height:1.5}
+.tp-rt{text-align:center;color:#5d6a82}
+.tp-nums .tp-sc{flex:1.5;background:#fff3c4}
+.tp-nums .tp-sc b{font-size:2.5em;line-height:1.1;color:#a85a00}
+.tp-cmp{list-style:none;margin:0;padding:0}
+.tp-cmp li{display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.35em .2em;border-bottom:1px solid #e3eaf5}
+.tp-cmp span{color:#4b5a73}
+.tp-cmp b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.1em;text-align:right}
+.tp-mk{font-style:normal;display:inline-block;min-width:1.2em;padding:0 .3em;text-align:center;border:2px solid #e5a29b;background:#fff0ee;border-radius:6px}
+
+/* 역대 결과 */
+.tp-subs{display:flex;flex-wrap:wrap;gap:.3em}
+.tp-sub{border:1.5px solid #b9c6da;background:#fff;border-radius:999px;padding:.35em .8em;font-size:.95em}
+.tp-sub.on{border-color:#c99400;background:#fff3c4}
+.tp-rank{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+.tp-rank th{font-weight:400;color:#4b5a73;background:#e4ebf6;padding:.45em .4em;font-size:.9em;white-space:nowrap}
+.tp-rank td{padding:.4em;text-align:center;border-top:1px solid #e3eaf5;white-space:nowrap}
+.tp-rank .nm{text-align:left}
+.tp-rank td.nm > *{vertical-align:middle}
+.tp-rank td b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.25em}
+.tp-rank tr.me td{background:#fff8dc}
+.tp-rank td.nm small{background:var(--tp-blue);color:#fff;border-radius:999px;padding:.05em .5em}
+.tp-rank .up{color:#22703a}.tp-rank .dn{color:#b13c31}
+.tp-empty{margin:0;padding:2em 1em;text-align:center;background:#fff;border-radius:12px}
+.tp-warn{background:#fff3c4;border-radius:10px;padding:.5em .8em}
+
 /* 세운 화면 · 좁은 화면 */
 @media (max-aspect-ratio:1/1){
   .tp{padding:10px}
@@ -139,6 +178,9 @@
   .tp-kb{max-height:30vh}
 }
 @media (max-width:520px){
+  .tp.big{font-size:1.12em}
+  .tp-rank .dt{display:none}
+  .tp-rank td.nm{white-space:normal}
   .tp-line,.tp-typed{font-size:1.35em}
   .tp-drop{font-size:1.2em}
 }

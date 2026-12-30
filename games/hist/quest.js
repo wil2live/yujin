@@ -3,6 +3,10 @@
    games[이야기 id] = { type:'detect'(역사 탐정) | 'route'(작전 지도), name, basic:{…}, deep:{…} }  — 없는 이야기는 예전처럼 문제 풀기.
      detect: { room · town 배경 그림 이름, clues:[{id,k 그림,name,say,x,y(%)}], rumors:[{who 그림, say, v:'yes'|'no'|'unk', ok:[맞는 단서 id], hint, exp}] }
      route : { box:[북,서,동], steps:[{at:[위도,경도], name, say, q, c:[[보기, 왜 아닌지, [위도,경도]?]…](첫째가 정답), to:[[위도,경도,이름?]…], exp}] }
+     dig   : { mode:'soil'|'dark', name, intro, next, finds:[{k 그림, name, say, q, c:[[보기, 왜 아닌지]…](첫째가 정답), exp}] } — 덮개를 걷어 찾기
+     craft : { name, goal 그림, goalName, steps:[{k, name, say, q, c:[[보기, 왜 아닌지, 그림?]…], exp}] } — 차례대로 만들기
+     deliver: { name, intro, next, boxes:[{id, k, name, sub}], items:[{k, say, to, hint, exp}] } — 편지 배달(분류)
+     detect 의 intro · roomArt · townArt(그림 파일이 없을 때), route 단계의 me(탈것) · nc(이름표 'l'|'r') 는 2026-12-30 더함. 셋째 묶음 내용은 quest2.js.
    links = [{ kr, world, type:'same'|'flow'|'like', … }] — 두 이야기를 다 배우면 '다리 놓기' 가 열림.
    연결 세 가지: 같은 때(시기만 비슷) · 이어짐(한 일이 다른 일에 영향을 주거나, 같은 큰 까닭에서 나옴) · 닮은꼴(비슷한 일을 서로 다르게).
    사실 확인(2026-12-25): 마르코의 길 = 아크레 → 호르무즈(배가 위험해 보여 땅길로) → 파미르 → 카슈가르 → 호탄 → 롭 → 둔황 → 상도(1275 무렵, 3년 반),
@@ -106,9 +110,9 @@
     /* ---------- 역사 탐정 ---------- */
     function detect(D) {
       G = { t: 'detect', D: D, first: 0, total: 0, tries: 0, seen: {}, i: 0 };
-      body.innerHTML = env.top(phase('② 역사 탐정 · 단서 찾기')) + '<div class="hx-stagebox qz"><div class="qz-room"><div class="qz-bg pic">' + env.pic(D.room, A.sc('room', [])) + '</div>' +
+      body.innerHTML = env.top(phase('② 역사 탐정 · 단서 찾기')) + '<div class="hx-stagebox qz"><div class="qz-room"><div class="qz-bg pic">' + env.pic(D.room, D.roomArt || A.sc('room', [])) + '</div>' +
         D.clues.map(function (c) { return '<button class="qz-item" type="button" data-q="clue:' + c.id + '" style="left:' + c.x + '%;top:' + c.y + '%" aria-label="그림자 살펴보기">' + A.icon(c.k, 1.6) + '<span>' + c.name + '</span></button>'; }).join('') + '</div>' +
-        '<div class="qz-side">' + env.guide('think', '역사 탐정님, 마을에 <b>소문</b>이 돌고 있어요! 진짜인지 밝히려면 단서가 필요해요. 방 안의 <b>그림자</b>를 모두 눌러 봐요.') +
+        '<div class="qz-side">' + env.guide('think', D.intro || '역사 탐정님, 마을에 <b>소문</b>이 돌고 있어요! 진짜인지 밝히려면 단서가 필요해요. 방 안의 <b>그림자</b>를 모두 눌러 봐요.') +
         '<div class="qz-count">🔍 찾은 단서 <b id="qzN">0</b> / ' + D.clues.length + '</div><div class="hx-hint" id="qzHint" hidden></div><div id="qzAfter"></div></div></div>';
     }
     function clue(id) {
@@ -125,7 +129,7 @@
     function rumor() {
       var r = G.D.rumors[G.i]; G.tries = 0; G.step = 'v';
       var unk = G.D.rumors.some(function (x) { return x.v === 'unk'; });
-      body.innerHTML = env.top(phase('② 역사 탐정 · 소문 ' + (G.i + 1) + ' / ' + G.D.rumors.length)) + '<div class="hx-stagebox qz judge"><div class="qz-case"><div class="qz-who hs-frame">' + env.pic(G.D.town, A.sc('town', [[r.who, 100, 60, 1.4]])) + '</div><div class="qz-rumor hx-qt" id="qzRumor">“' + r.say + '”</div>' +
+      body.innerHTML = env.top(phase('② 역사 탐정 · 소문 ' + (G.i + 1) + ' / ' + G.D.rumors.length)) + '<div class="hx-stagebox qz judge"><div class="qz-case"><div class="qz-who hs-frame">' + env.pic(G.D.town, G.D.townArt || A.sc('town', [[r.who, 100, 60, 1.4]])) + '</div><div class="qz-rumor hx-qt" id="qzRumor">“' + r.say + '”</div>' +
         '<div class="qz-stamps" id="qzStamps"><button type="button" class="qz-stamp yes" data-q="v:yes">진짜</button><button type="button" class="qz-stamp no" data-q="v:no">헛소문</button>' + (unk ? '<button type="button" class="qz-stamp unk" data-q="v:unk">아직<br>몰라요</button>' : '') + '</div></div>' +
         '<div class="qz-side">' + env.guide('', '이 소문은 진짜일까요? 알맞은 <b>도장</b>을 찍어요!') + '<div id="qzNote">' + notebook(false) + '</div>' + TAIL + '</div></div>';
     }
@@ -149,12 +153,12 @@
     function route(D) { G = { t: 'route', D: D, first: 0, total: 0, tries: 0, i: 0, path: [], names: [] }; body.innerHTML = env.top('<span id="qzPh"></span>') + '<div class="hx-stagebox qz route"><div class="qz-map"><div class="qz-bg">' + KIT.zoomMap(D.box, [], [], []) + '</div><svg class="qz-path" viewBox="0 0 260 147" aria-hidden="true"><path id="qzPath" d=""/></svg><div id="qzNames"></div><div id="qzSpots"></div><div class="qz-me" id="qzMe">' + A.icon('camel', 1) + '</div></div><div class="qz-side" id="qzSide"></div></div>'; step(); }
     function draw() {
       $('#qzPath').setAttribute('d', G.path.map(function (seg) { return seg.map(function (p, i) { var q = xy(p); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(''); }).join(''));
-      $('#qzNames').innerHTML = G.names.map(function (n) { return '<span class="qz-nm' + (n[1] > 110 ? ' l' : n[2] === '호탄' ? ' r' : '') + '" style="' + pct(n) + '">' + n[2] + '</span>'; }).join('');
+      $('#qzNames').innerHTML = G.names.map(function (n) { return '<span class="qz-nm' + (n[3] ? ' ' + n[3] : n[1] > 110 && G.D.box[2] - n[1] < 20 ? ' l' : n[2] === '호탄' ? ' r' : '') + '" style="' + pct(n) + '">' + n[2] + '</span>'; }).join('');
     }
-    function name(p, t) { if (!G.names.some(function (n) { return n[2] === t; })) G.names.push([p[0], p[1], t]); }
+    function name(p, t, c) { if (!G.names.some(function (n) { return n[2] === t; })) G.names.push([p[0], p[1], t, c || p[3]]); }
     function step() {
       var s = G.D.steps[G.i], sea = s.at === QUANZHOU || s.at === SUMATRA; G.tries = 0; G.busy = false;
-      G.path.push([s.at]); name(s.at, s.name); draw(); $('#qzMe').style.cssText = pct(s.at); $('#qzMe').innerHTML = A.icon(G.i === 0 || sea ? 'boat' : 'camel', 1);
+      G.path.push([s.at]); name(s.at, s.name, s.nc); draw(); $('#qzMe').style.cssText = pct(s.at); $('#qzMe').innerHTML = A.icon(s.me || (G.i === 0 || sea ? 'boat' : 'camel'), 1);
       $('#qzPh').innerHTML = phase('② 작전 지도 ' + (G.i + 1) + ' / ' + G.D.steps.length);
       var ord = shuffle(s.c.map(function (_, i) { return i; })), NO = ['①', '②', '③'];
       $('#qzSpots').innerHTML = ord.map(function (k, i) { return s.c[k][2] ? '<button class="qz-spot" type="button" data-q="go:' + k + '" style="' + pct(s.c[k][2]) + '" aria-label="' + s.c[k][0] + '">' + (i + 1) + '</button>' : ''; }).join('');
@@ -170,6 +174,51 @@
         if (j >= s.to.length) return show(s.exp, 'nexts', G.i === G.D.steps.length - 1 ? '탐험 성공! ▶' : '계속 가기 ▶');
         var p = s.to[j++]; G.path[G.path.length - 1].push(p); if (p[2]) name(p, p[2]); $('#qzMe').style.cssText = pct(p); env.later(function () { draw(); env.beep('tick'); hop(); }, 620);
       })();
+    }
+
+    /* ---------- 고르기(발굴 · 공방이 같이 씀): 첫 보기가 정답, 두 번 틀리면 답을 보여 줌 ---------- */
+    function choices(c, act) { return '<div class="hx-choices qz-ch">' + shuffle(c.map(function (_, i) { return i; })).map(function (k) { return '<button class="hx-ch' + (c[k][2] ? ' ic' : '') + '" type="button" data-q="' + act + ':' + k + '">' + (c[k][2] ? A.icon(c[k][2], 0.9) : '') + '<span>' + c[k][0] + '</span></button>'; }).join('') + '</div>'; }
+    function choose(c, act, k, el) {
+      if (G.busy) return false; if (k !== 0) { if (!wrong(el, c[k][1])) return false; giveUp(); } else right();
+      G.busy = true; $('[data-q="' + act + ':0"]').classList.add('right'); if (k === 0) $('#qzHint').hidden = true;
+      env.say(k === 0 ? pickOne(['맞았어요!', '훌륭해요!', '바로 그거예요!', '멋진 생각이에요!']) : '괜찮아요. 답은 이거였어요!', 'happy'); return true;
+    }
+    function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+    /* ---------- 발굴: 덮개 여섯 조각을 걷어 찾아내고, 무엇을 알 수 있는지 생각하기. mode 'soil'(이끼 · 흙) | 'dark'(어둠 속 등잔) ---------- */
+    function dig(D) { G = { t: 'dig', D: D, first: 0, total: 0, tries: 0, i: 0 }; find(); }
+    function find() {
+      var x = G.D.finds[G.i], h = ''; G.tries = 0; G.open = 0; G.busy = false;
+      for (var i = 0; i < 6; i++) h += '<button class="qz-tile" type="button" data-q="tile:' + i + '" aria-label="' + (G.D.mode === 'dark' ? '등잔 비추기' : '살살 털기') + '">' + (G.D.mode === 'dark' ? '🔦' : '🖌️') + '</button>';
+      body.innerHTML = env.top(phase('② ' + G.D.name + ' ' + (G.i + 1) + ' / ' + G.D.finds.length)) + '<div class="hx-stagebox qz"><div class="qz-dig ' + G.D.mode + '"><div class="qz-found">' + A.icon(x.k, 4) + '</div><div class="qz-tiles">' + h + '</div><b id="qzFn" hidden>' + x.name + '</b></div>' +
+        '<div class="qz-side" id="qzSide">' + env.guide('think', G.i ? G.D.next : G.D.intro) + '</div></div>';
+    }
+    function tile(i, el) {
+      if (el.classList.contains('off')) return; el.classList.add('off'); el.disabled = true; env.beep('tick'); if (++G.open < 4) return;
+      var x = G.D.finds[G.i], l = body.querySelectorAll('.qz-tile'); for (var j = 0; j < l.length; j++) { l[j].classList.add('off'); l[j].disabled = true; }
+      if (G.open > 4) return; env.beep('put'); $('#qzFn').hidden = false;
+      $('#qzSide').innerHTML = env.guide('happy', '<b>' + x.name + '</b>! ' + x.say) + '<div class="hx-qt qz-q">' + x.q + '</div>' + choices(x.c, 'pick') + TAIL;
+    }
+
+    /* ---------- 발명 공방: 차례차례 알맞은 재료 · 방법을 골라 완성하기 ---------- */
+    function craft(D) { G = { t: 'craft', D: D, first: 0, total: 0, tries: 0, i: 0 }; body.innerHTML = env.top('<span id="qzPh"></span>') + '<div class="hx-stagebox qz"><div class="qz-shop" id="qzShop"></div><div class="qz-side" id="qzSide"></div></div>'; work(); }
+    function bench(done) {
+      $('#qzShop').innerHTML = '<div class="qz-goal">' + A.icon(G.D.goal, 3) + '<b>' + G.D.goalName + '</b></div><div class="qz-slots">' + G.D.steps.map(function (s, i) { var ok = i < G.i + (done ? 1 : 0); return '<div class="qz-slot' + (ok ? ' on' : i === G.i ? ' now' : '') + (ok && i === G.i ? ' hot' : '') + '">' + (ok ? A.icon(s.k, 1.1) : '<i>' + (i + 1) + '</i>') + '<span>' + (ok ? s.name : '?') + '</span></div>'; }).join('') + '</div>';
+    }
+    function work() { var s = G.D.steps[G.i]; G.tries = 0; G.busy = false; bench(); $('#qzPh').innerHTML = phase('② ' + G.D.name + ' ' + (G.i + 1) + ' / ' + G.D.steps.length); $('#qzSide').innerHTML = env.guide('', s.say) + '<div class="hx-qt qz-q">' + s.q + '</div>' + choices(s.c, 'do') + TAIL; }
+
+    /* ---------- 시간 배달부: 편지를 알맞은 우체통에 ---------- */
+    function deliver(D) { G = { t: 'deliver', D: D, first: 0, total: 0, tries: 0, i: 0, got: {}, ord: shuffle(D.items) }; body.innerHTML = env.top('<span id="qzPh"></span>') + '<div class="hx-stagebox qz"><div class="qz-post"><div id="qzMail"></div><div class="qz-boxes" id="qzBoxes"></div></div><div class="qz-side" id="qzSide"></div></div>'; letter(); }
+    function letter() {
+      var m = G.ord[G.i]; G.tries = 0; G.busy = false; $('#qzPh').innerHTML = phase('② ' + G.D.name + ' ' + (G.i + 1) + ' / ' + G.ord.length);
+      $('#qzMail').innerHTML = '<div class="qz-mail">' + A.icon(m.k, 1.4) + '<div class="hx-qt">' + m.say + '</div></div>'; boxes();
+      $('#qzSide').innerHTML = env.guide('think', G.i ? G.D.next : G.D.intro) + TAIL;
+    }
+    function boxes() { $('#qzBoxes').innerHTML = G.D.boxes.map(function (b) { return '<button class="qz-box" type="button" data-q="box:' + b.id + '">' + A.icon(b.k, 1) + '<b>' + b.name + '</b><span>' + b.sub + '</span><em>' + (G.got[b.id] ? '✉️ ' + G.got[b.id] : '') + '</em></button>'; }).join(''); }
+    function drop(id, el) {
+      var m = G.ord[G.i]; if (G.busy) return; if (id !== m.to) { if (!wrong(el, m.hint)) return; giveUp(); } else { right(); $('#qzHint').hidden = true; }
+      G.busy = true; G.got[m.to] = (G.got[m.to] || 0) + 1; $('.qz-mail').classList.add('sent'); boxes(); $('[data-q="box:' + m.to + '"]').classList.add('right');
+      env.say(id === m.to ? '배달 완료!' : '괜찮아요. 여기로 가는 편지였어요!', 'happy'); show(m.exp, 'nextd', G.i === G.ord.length - 1 ? '배달 끝! ▶' : '다음 편지 ▶');
     }
 
     /* ---------- 다리 놓기 ---------- */
@@ -219,7 +268,7 @@
     }
 
     function click(q, el) {
-      if (!G) return; var a = q.split(':'), v = a[1];
+      if (!G) return; var a = q.split(':'), v = a[1], x;
       switch (a[0]) {
         case 'clue': return clue(v);
         case 'rumor': return rumor();
@@ -228,6 +277,13 @@
         case 'nextr': G.i++; return G.i < G.D.rumors.length ? rumor() : over();
         case 'go': return go(+v);
         case 'nexts': G.i++; return G.i < G.D.steps.length ? step() : over();
+        case 'tile': return tile(+v, el);
+        case 'pick': x = G.D.finds[G.i]; return choose(x.c, 'pick', +v, el) && show(x.exp, 'nextf', G.i === G.D.finds.length - 1 ? '모두 찾았어요! ▶' : '더 찾아보기 ▶');
+        case 'nextf': G.i++; return G.i < G.D.finds.length ? find() : over();
+        case 'do': x = G.D.steps[G.i]; if (choose(x.c, 'do', +v, el)) { bench(true); show(x.exp, 'nextm', G.i === G.D.steps.length - 1 ? '완성! ▶' : '다음 단계 ▶'); } return;
+        case 'nextm': G.i++; return G.i < G.D.steps.length ? work() : over();
+        case 'box': return drop(v, el);
+        case 'nextd': G.i++; return G.i < G.ord.length ? letter() : over();
         case 'type': return type(v, el);
         case 'planks': return planks();
         case 'plank': return plank(+v, el);
@@ -237,7 +293,7 @@
       }
     }
     function over() { var g = G; G = null; env.done(g.first, g.total); }
-    return { play: function (id, level) { var g = games[id]; (g.type === 'detect' ? detect : route)(g[level]); }, bridge: bridge, click: click, stop: function () { G = null; } };
+    return { play: function (id, level) { var g = games[id]; ({ detect: detect, route: route, dig: dig, craft: craft, deliver: deliver })[g.type](g[level]); }, bridge: bridge, click: click, stop: function () { G = null; } };
   }
   window.HistQuest = { games: games, links: links, relics: relics, flow: flow, types: TYPES, make: make };
 })();

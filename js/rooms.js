@@ -49,12 +49,12 @@
     {
       id: 'study', name: '공부방', hint: '문제를 풀면 공부 별을 받아요',
       items: [
-        { id: 'korean', name: '국어공부', mark: MARK.korean },
-        { id: 'english', name: '영어공부', mark: MARK.english },
+        { id: 'korean', name: '국어공부', sub: '수준 진단 · 하루 임무', mark: MARK.korean, mount: function (host, ctx) { return window.KorRoom.mount(host, ctx); } },
+        { id: 'english', name: '영어공부', sub: '수준 진단 · 하루 임무', mark: MARK.english, mount: function (host, ctx) { return window.EngRoom.mount(host, ctx); } },
         { id: 'math', name: '수학공부', sub: '2학년 · 학기별', mark: MARK.math, mount: function (host, ctx) { return window.MathRoom.mount(host, ctx); } },
         { id: 'science', name: '과학공부', sub: '수상한 연구소 · 사건 해결', mark: MARK.science, mount: function (host, ctx) { return window.SciLab.mount(host, ctx); } },
         { id: 'history', name: '역사공부', sub: '시간 탐험대 · 유물 모으기', mark: MARK.history, mount: function (host, ctx) { return window.HistHub.mount(host, ctx); } },
-        { id: 'logic', name: '논리공부', mark: MARK.logic },
+        { id: 'logic', name: '논리공부', sub: '하루 한 생각 · 퍼즐', mark: MARK.logic, mount: function (host, ctx) { return window.LogicRoom.mount(host, ctx); } },
         { id: 'typing', name: '자판 연습', sub: '한글 · 영어 자판', mark: MARK.typing, mount: function (host, ctx) { return window.TypingRoom.mount(host, ctx); } }
       ]
     },
