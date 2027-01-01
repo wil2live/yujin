@@ -386,6 +386,7 @@ window.FitGame = (function () {
       if (mode === 'solo') {
         var clears = ctx.load('fit_clears', 0) + 1, star = clears % STAR_EVERY === 0;
         ctx.save('fit_clears', clears);
+        if (ctx.log) ctx.log(level + '단계를 맞췄어요', star ? 1 : 0, 'play');
         if (star) ctx.addStars('play', 1);
         if (level >= best) { best = level + 1; ctx.save('fit_best', best); }
         overlay('<h2>다 맞췄어요!</h2>' + (ctx.cheer ? ctx.cheer(null, null, 'happy') : '') + '<p class="fx-big">' + secText(ms) + '</p>' +

@@ -87,7 +87,12 @@ window.SciArt = (function () {
     fruitP: '<path d="M4 32h32v6H4z" fill="#8a5a32"/><path d="M20 33V8" stroke="#5aa04a" stroke-width="2.5"/><g fill="#6ab04c"><ellipse cx="12" cy="25" rx="7" ry="3.5" transform="rotate(-25 12 25)"/><ellipse cx="28" cy="21" rx="7" ry="3.5" transform="rotate(25 28 21)"/></g><path d="M20 12c-5 3-9 12-6 16 3-2 5-9 6-16zM20 10c5 3 9 12 6 16-3-2-5-9-6-16z" fill="#7cbf5a"/>'
   };
   var NAME = { bean: '강낭콩', sunseed: '해바라기 씨', rice: '통통한 볍씨', chaff: '속이 빈 볍씨', appleseed: '사과 씨', pumpkinseed: '호박씨', beanpod: '강낭콩 꼬투리', sunflower: '해바라기', apple: '사과', pumpkin: '호박' };
-  function icon(k, s, cls) { return svg(40, 40, cls ? '<g class="' + cls + '">' + I[k] + '</g>' : I[k], 'ic', s || 1.6); }
+  /* 그림 파일(2027-01-01): games\sci\img\sci-<이름>.jpg 가 있으면(img\list.js 의 SciImg) 그 그림. 물그릇 · 화분처럼 그림 위에 겹치는 곳(at)은 코드 그림 그대로 */
+  function icon(k, s, cls) {
+    var v = (window.SciImg || {})['sci-' + k];
+    return v ? svg(40, 40, '<image href="games/sci/img/sci-' + k + '.jpg?v=' + v + '" width="40" height="40"/>', 'ic ph', s || 1.6).replace('<svg ', '<svg style="border-radius:14%" ') : codeIcon(k, s, cls);
+  }
+  function codeIcon(k, s, cls) { return svg(40, 40, cls ? '<g class="' + cls + '">' + I[k] + '</g>' : I[k], 'ic', s || 1.6); }
   function row(keys, s, gap) {
     var o = '', w = 40 + (gap || 8);
     keys.forEach(function (k, i) { o += at(i * w, 0, 1, I[k], 'pop', i); });

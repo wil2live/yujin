@@ -58,6 +58,10 @@ window.EngRoom = (function () {
     function guide(mood, h) { return '<div class="ex-guide">' + E.parrot(mood) + '<div class="ex-bubble">' + h + '</div></div>'; }
     function hearBtn(t) { return '<button class="ex-hear" type="button" data-say="' + t + '">🔊 다시 듣기</button>'; }
 
+    function seeLevel() {
+      clear(); if (off) off();
+      off = LV.view(host, ctx, E.level, function (a, n) { if (a === 'again') return level(); lv = n; room(); });
+    }
     function level() {
       clear(); if (off) off();
       off = LV.run(host, ctx, E.level, function (n) { if (n) lv = n; room(); });
@@ -76,7 +80,7 @@ window.EngRoom = (function () {
       clear(); M = G = Q = null;
       var best = prog().best, r = LV.get(ctx, 'english'), list = E.MISSIONS.filter(function (m) { return m.lv === lv; }), next = list.filter(function (m) { return !best[m.id]; })[0] || list.slice().sort(function (a, b) { return best[a.id] - best[b.id]; })[0];
       var did = ctx.load('eng_day', '') === today();
-      show('<div class="ex-top en-head">' + E.parrot('happy') + '<h1>코코와 영어 탐험</h1><button class="ex-btn en-x" type="button" data-en="level">' + (r ? '수준 다시 알아보기' : '수준 진단하기') + '</button></div>' +
+      show('<div class="ex-top en-head">' + E.parrot('happy') + '<h1>코코와 영어 탐험</h1>' + LV.buttons(r, 'data-en') + '</div>' +
         '<div class="en-tabs">' + E.LEVELS.map(function (l, k) {
           return '<button type="button" class="' + (k + 1 === lv ? 'on' : '') + '" data-tab="' + (k + 1) + '"' + (l.open ? '' : ' disabled') + '><b>' + (k + 1) + '단계 ' + l.name + '</b><small>' + (l.open ? l.desc : '만드는 중') + '</small>' + (r && r.rec === k + 1 ? '<em>추천</em>' : '') + '</button>';
         }).join('') + '</div>' +
@@ -235,6 +239,7 @@ window.EngRoom = (function () {
       if (d.c != null) return reply(b, +d.c);
       if (d.en === 'home') return home();
       if (d.en === 'level') return level();
+      if (d.en === 'see') return seeLevel();
       if (d.en === 'prev') { i--; return card(); }
       if (d.en === 'next') { i++; return i < M.items.length ? card() : play(); }
       if (d.en === 'nextq') { Q.n++; return Q.n < Q.list.length ? ask() : result(); }

@@ -37,7 +37,7 @@
     { id: 'toy', name: '장난감 나라', e: '🎈', col: '#c8447a', items: [['풍선', '🎈'], ['자동차', '🚗'], ['공', '⚽'], ['선물', '🎁']], lost: '태엽 열쇠', stone: ['구슬', '🔴'], trio: [['태엽 뱀', '🐍'], ['태엽 개구리', '🐸'], ['태엽 무당벌레', '🐞']], boat: '장난감 기차', line: '기차를 타려고' }
   ];
 
-  /* ---------- 생각법 7가지 ---------- */
+  /* ---------- 생각법 12가지 ---------- */
   var METHODS = [
     { id: 'rule', name: '규칙 찾기', e: '🔁', col: '#e08a1e', tool: '되풀이와 차이 보기', how: '옆에 있는 것끼리 <b>무엇이 되풀이되는지, 얼마나 달라지는지</b> 봐요.' },
     { id: 'clue', name: '단서로 추리', e: '🔎', col: '#3a80d6', tool: '표에 ○와 ✕ 하기', how: '아닌 것을 <b>✕로 지우면</b> 남는 것이 답이에요.' },
@@ -45,7 +45,13 @@
     { id: 'plan', name: '차례와 계획', e: '🧭', col: '#3f8a4a', tool: '몇 수 앞을 보기', how: '손을 대기 전에 <b>그다음에는 어떻게 될까?</b>를 먼저 생각해요.' },
     { id: 'space', name: '모양과 공간', e: '🧊', col: '#1f86a8', tool: '머릿속에서 돌려 보기', how: '한 군데를 <b>콕 찍어 두고</b> 그곳이 어디로 가는지 따라가요.' },
     { id: 'strat', name: '전략', e: '♟', col: '#8a4fb0', tool: '끝에서부터 거꾸로', how: '이기는 <b>마지막 장면을 먼저</b> 떠올리고 거꾸로 생각해요.' },
-    { id: 'check', name: '따져 보기', e: '⚖', col: '#a8322d', tool: '정말 그럴까? 묻기', how: '<b>"안 그런 것이 하나라도 있을까?"</b> 하고 물어봐요.' }
+    { id: 'check', name: '따져 보기', e: '⚖', col: '#a8322d', tool: '정말 그럴까? 묻기', how: '<b>"안 그런 것이 하나라도 있을까?"</b> 하고 물어봐요.' },
+    /* 새 생각법 5가지(2027-01-01 ②). 문제는 gen3.js. 차례를 바꾸지 말 것(옛 기록 이어받기 · 진단 묶음이 앞의 일곱을 씀) */
+    { id: 'split', name: '나누고 묶기', e: '📂', col: '#5b8c2a', tool: '기준 하나 정하기' },
+    { id: 'count', name: '빠짐없이 세기', e: '🔢', col: '#b0562a', tool: '하나를 잡아 두고 차례로' },
+    { id: 'bal', name: '저울과 같음', e: '🤝', col: '#2a7f86', tool: '양쪽에 똑같이' },
+    { id: 'cond', name: '만약 ~라면', e: '🔀', col: '#6a5acd', tool: '만약과 아니면' },
+    { id: 'path', name: '길과 명령', e: '🤖', col: '#9a7b00', tool: '한 걸음씩 명령하기' }
   ];
 
   /* =================== 1. 규칙 찾기 =================== */
@@ -121,6 +127,7 @@
     if (c.t === 'or') return I[c.p] === c.i || I[c.r] === c.i;
     if (c.t === 'hat') return H[c.p] === c.h; if (c.t === 'nohat') return H[c.p] !== c.h;
     if (c.t === 'link') return H[I.indexOf(c.i)] === c.h;
+    if (c.t === 'if') return I[c.p] !== c.i || H[c.r] === c.h;
     return H[I.indexOf(c.i)] !== c.h;                                  /* nolink */
   }
   function allGrid(two) { var P = perms(3), out = []; P.forEach(function (a) { if (!two) out.push([a, null]); else P.forEach(function (b) { out.push([a, b]); }); }); return out; }
@@ -131,6 +138,7 @@
     if (c.t === 'or') return eul(i) + ' 고른 친구는 ' + ina(p) + ' ' + ida(W[c.r][0]);
     if (c.t === 'hat') return eun(p) + ' ' + h + ' 모자를 썼어요.'; if (c.t === 'nohat') return eun(p) + ' ' + h + ' 모자를 쓰지 않았어요.';
     if (c.t === 'link') return eul(i) + ' 고른 친구는 ' + h + ' 모자를 썼어요.';
+    if (c.t === 'if') return '만약 ' + iga(p) + ' ' + eul(i) + ' 골랐다면, ' + eun(W[c.r][0]) + ' ' + h + ' 모자를 썼어요.';
     return eul(i) + ' 고른 친구는 ' + h + ' 모자를 쓰지 않았어요.';
   }
   /* 섞은 단서에서 답이 하나가 될 때까지 모으고, 없어도 되는 것은 뺌 */
@@ -167,29 +175,30 @@
 
   /* =================== 3. 참말 거짓말 =================== */
   function truths(st, cul) {
-    var v = st.map(function (s, i) { return s.t === 'did' ? s.x === cul : s.t === 'not' ? s.x !== cul : null; });
+    var v = st.map(function (s, i) { return s.t === 'did' ? s.x === cul : s.t === 'not' ? s.x !== cul : s.t === 'or' ? s.x === cul || s.y === cul : null; });
     return st.map(function (s, i) { return s.t === 'lie' ? !v[s.x] : v[i]; });
   }
   function nTrue(st, c) { return truths(st, c).filter(Boolean).length; }
   function culprits(st, k) { return range(st.length).filter(function (c) { return nTrue(st, c) === k; }); }
   function gTruth(lv, T, R) {
-    var n = lv === 3 ? 4 : 3, W = shuf(R, WHO).slice(0, n), k = lv === 1 ? 1 : lv === 2 ? 2 : pick(R, [1, 3]), st, key;
+    var n = lv > 2 ? 4 : 3, W = shuf(R, WHO).slice(0, n), k = lv === 1 ? 1 : lv === 3 ? pick(R, [1, 3]) : 2, st, key;
     for (;;) {
-      st = range(n).map(function (i) { var o = range(n).filter(function (x) { return x !== i; }), r = R(); return r < .35 ? { t: 'did', x: pick(R, o) } : r < .55 ? { t: 'not', x: i } : r < (lv === 3 ? .75 : 1) ? { t: 'not', x: pick(R, o) } : { t: 'lie', x: pick(R, o) }; });
+      st = range(n).map(function (i) { var o = range(n).filter(function (x) { return x !== i; }), r = R(); if (lv === 4 && r < .4) { o = shuf(R, o); return { t: 'or', x: Math.min(o[0], o[1]), y: Math.max(o[0], o[1]) }; } return r < .35 ? { t: 'did', x: pick(R, o) } : r < .55 ? { t: 'not', x: i } : r < (lv > 2 ? .75 : 1) ? { t: 'not', x: pick(R, o) } : { t: 'lie', x: pick(R, o) }; });
       var lies = st.filter(function (s) { return s.t === 'lie'; });
-      if (lv === 3 ? lies.length !== 1 || st[lies[0].x].t === 'lie' : lies.length) continue;
-      key = {}; if (st.some(function (s) { var q = s.t + s.x; if (key[q]) return true; key[q] = 1; return false; })) continue;
+      if (lv === 3 ? lies.length !== 1 : lv === 4 ? lies.length > 1 || !st.some(function (s) { return s.t === 'or'; }) : lies.length) continue;      /* 넷 중 둘만 참말(4단계)은 '둘 중 하나' 말이 있어야 답이 하나일 수 있음 */
+      if (lies.length && st[lies[0].x].t === 'lie') continue;
+      key = {}; if (st.some(function (s) { var q = s.t + s.x + (s.y || ''); if (key[q]) return true; key[q] = 1; return false; })) continue;
       if (culprits(st, k).length === 1) break;
     }
-    var c = culprits(st, k)[0], oth = shuf(R, range(n).filter(function (x) { return x !== c; })), one = k === 1;
-    var say = st.map(function (s, i) { var x = W[s.x][0]; return s.t === 'did' ? iga(x) + ' 그랬어!' : s.t === 'lie' ? eun(x) + ' 거짓말을 하고 있어.' : s.x === i ? '나는 안 그랬어.' : eun(x) + ' 안 그랬어.'; });
+    var c = culprits(st, k)[0], oth = shuf(R, range(n).filter(function (x) { return x !== c; })), one = k === 1, rule = lv === 4 ? '두 명만 참말' : one ? '한 명만 참말' : '한 명만 거짓말';
+    var say = st.map(function (s, i) { var x = W[s.x][0]; return s.t === 'did' ? iga(x) + ' 그랬어!' : s.t === 'or' ? ina(x) + ' ' + iga(W[s.y][0]) + ' 그랬어.' : s.t === 'lie' ? eun(x) + ' 거짓말을 하고 있어.' : s.x === i ? '나는 안 그랬어.' : eun(x) + ' 안 그랬어.'; });
     var word = function (x) { return iga(W[x][0]) + ' 그랬다면 참말을 한 친구가 ' + (nTrue(st, x) ? nTrue(st, x) + '명' : '아무도 없게') + (nTrue(st, x) ? '이' : '') + ' 돼요.'; };
     var tr = truths(st, c), names = function (b) { return W.filter(function (_, i) { return tr[i] === b; }).map(function (w) { return w[0]; }).join(', '); };
-    return { kind: 'choice', sub: 'truth', raw: st, k: k, q: eul(T.lost) + ' 숨긴 친구는 누구일까요?<br><b>' + (one ? '한 명만 참말' : '한 명만 거짓말') + '</b>을 했어요.', say: say, who: W,
+    return { kind: 'choice', sub: 'truth', raw: st, k: k, q: eul(T.lost) + ' 숨긴 친구는 누구일까요?<br><b>' + rule + '</b>을 했어요.', say: say, who: W,
       vis: '<div class="lg-say">' + W.map(function (w, i) { return '<div><i>' + w[1] + '</i><b>' + w[0] + '</b><p>' + say[i] + '</p></div>'; }).join('') + '</div>',
       c: W.map(function (w) { return '<i class="lg-em">' + w[1] + '</i>' + w[0]; }), a: c, wide: 1,
       hints: ['한 명을 골라 "만약 이 친구가 그랬다면?" 하고, 말마다 참말인지 거짓말인지 세어 봐요.', word(oth[0]) + ' 그러니까 ' + eun(W[oth[0]][0]) + ' 아니에요.', word(oth[1]) + ' 그러니까 ' + W[oth[1]][0] + '도 아니에요.' + (n === 3 ? ' 이제 누가 남았죠?' : ' 두 명만 남았어요!')],
-      exp: '<b>' + iga(W[c][0]) + ' 그랬다면</b> 참말은 ' + names(true) + ', 거짓말은 ' + names(false) + '. 딱 ' + (one ? '한 명만 참말' : '한 명만 거짓말') + '이 돼요!' };
+      exp: '<b>' + iga(W[c][0]) + ' 그랬다면</b> 참말은 ' + names(true) + ', 거짓말은 ' + names(false) + '. 딱 ' + rule + '이 돼요!' };
   }
 
   /* =================== 4. 차례와 계획 =================== */
@@ -235,7 +244,7 @@
   /* =================== 5. 모양과 공간 =================== */
   /* 쌓기나무: H[y][x], 앞(x · y 가 큰 쪽)으로 올수록 낮거나 같아서 모든 줄의 꼭대기가 보임 */
   function cubes(H) {
-    var s = 24, out = '', n = H.length, x, y, z, mx = H[0][0];
+    var s = 24, out = '', n = H.length, x, y, z, mx = Math.max.apply(null, H.map(function (r) { return Math.max.apply(null, r); }));
     var P = function (a, b, c) { return ((a - b) * s * .87).toFixed(1) + ',' + ((a + b) * s * .5 - c * s).toFixed(1); };
     for (y = 0; y < n; y++) for (x = 0; x < H[y].length; x++) for (z = 0; z < H[y][x]; z++)
       out += '<polygon points="' + [P(x, y, z + 1), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)].join(' ') + '" fill="#ffe3a8"/><polygon points="' + [P(x, y + 1, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z), P(x, y + 1, z)].join(' ') + '" fill="#eab765"/><polygon points="' + [P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z), P(x + 1, y, z)].join(' ') + '" fill="#c98f42"/>';
@@ -286,12 +295,13 @@
 
   /* =================== 6. 전략: 가져가기 =================== */
   /* 지금 둘 사람이 이길 수 있는지. 한 더미: 1~max 개, last = 마지막에 가져간 사람이 'win' | 'lose'. 두 더미: 한쪽에서 몇 개든, 마지막이 이김 */
+  function nimCan(p, k) { return p.two || (p.take ? p.take.indexOf(k) >= 0 : k <= p.max); }      /* 한 번에 k 개를 가져가도 되는지 */
   function nimWin(p, piles) {
-    if (p.two) return piles[0] !== piles[1];
-    var W = [p.last === 'lose']; for (var n = 1; n <= piles[0]; n++) { W[n] = false; for (var k = 1; k <= p.max && k <= n; k++) if (!W[n - k]) W[n] = true; }
+    if (p.two) return piles.reduce(function (a, b) { return a ^ b; }, 0) !== 0;
+    var W = [p.last === 'lose']; for (var n = 1; n <= piles[0]; n++) { W[n] = false; for (var k = 1; k <= n; k++) if (nimCan(p, k) && !W[n - k]) W[n] = true; }
     return W[piles[0]];
   }
-  function nimMoves(p, piles) { var out = [], i, k; for (i = 0; i < piles.length; i++) for (k = 1; k <= piles[i] && (p.two || k <= p.max); k++) { var q = piles.slice(); q[i] -= k; out.push({ i: i, k: k, left: q }); } return out; }
+  function nimMoves(p, piles) { var out = [], i, k; for (i = 0; i < piles.length; i++) for (k = 1; k <= piles[i]; k++) if (nimCan(p, k)) { var q = piles.slice(); q[i] -= k; out.push({ i: i, k: k, left: q }); } return out; }
   function nimBest(p, piles, R) { var m = nimMoves(p, piles), g = m.filter(function (x) { return !nimWin(p, x.left); }); return g.length ? pick(R, g) : pick(R, m.filter(function (x) { return x.k === 1; })); }
   function gNim(lv, T, R) {
     var s = T.stone, a, b, p;
@@ -352,18 +362,18 @@
       hints: lv === 1 ? ['"모두", "언제나"라는 말은 안 그런 것이 하나만 있어도 틀려요.', b[4], '보기를 하나씩 넣어 보고 "이것도 그 말대로인가?" 하고 물어봐요.'] : ['급하게 믿지 말고 "정말 그럴까?" 하고 물어봐요.', b[4], '보기마다 "이것이 정말 까닭이 될까?" 하고 따져 봐요.'], exp: b[3] };
   }
 
+  /* 4단계부터는 gen2.js, 새 생각법 5가지는 gen3.js */
   function make(m, lv, T, R, seen) {
-    var p = m === 'rule' ? gRule(lv, T, R) : m === 'clue' ? gClue(lv, T, R) : m === 'truth' ? gTruth(lv, T, R) : m === 'plan' ? gPlan(lv, T, R) :
+    var p = root.LogicGen.NEW && root.LogicGen.NEW[m] ? root.LogicGen.make3(m, lv, T, R) : lv > 3 ? root.LogicGen.high(m, lv, T, R, seen || {}) : m === 'rule' ? gRule(lv, T, R) : m === 'clue' ? gClue(lv, T, R) : m === 'truth' ? gTruth(lv, T, R) : m === 'plan' ? gPlan(lv, T, R) :
       m === 'space' ? (lv === 1 ? gCubes(R) : lv === 2 ? gTurn(R, T) : gFold(R)) : m === 'strat' ? gNim(lv, T, R) : gCheck(lv, T, R, seen || {});
     p.m = m; p.lv = lv; return p;
   }
 
   /* =================== 수준 진단(2026-12-30) ===================
-     재는 생각법 다섯. 하나에 두 문제: 2단계 문제 → 맞히면 3단계 문제, 틀리면 1단계 문제. 모두 골라서 답하는 문제.
-     '차례와 계획' · '전략' 은 직접 해 보는 놀이라 재지 않고 다섯의 평균으로 1~2단계에서 시작 */
-  var PROBE = ['rule', 'clue', 'truth', 'space', 'check'];
+     생각법을 모두 잼. 여기서는 그 단계 문제를 '고르는 문제' 로 바꾸기만 함. 몇 단계를 낼지는 gen2.js 의 dNext */
   function probe(m, lv, T, R, seen) {
     var p = make(m, lv, T, R, seen); if (p.kind === 'choice') return p;
+    if (p.kind !== 'grid') return root.LogicGen.apply(m, lv, T, R, seen || {});   /* 직접 해 보는 놀이는 같은 단계의 응용 문제로 */
     var W = p.who, I = p.items, A = p.ans, o, r;                   /* 단서로 추리: 표 대신 고르기 */
     if (p.two) {
       r = ri(R, 0, 2); o = [[A[0][r], A[1][r]]];
@@ -372,19 +382,13 @@
       var w = W[o0(p.ans, o[0])];
       return mk(p, { kind: 'choice', sub: 'clue2', c: r.c, a: r.a, wide: 1, q: '단서를 읽어요. <b>' + eun(w[0]) + ' 무엇을 골랐고, 모자는 무슨 색일까요?</b>', ask: W.indexOf(w), raw2: o });
     }
-    o = [A[0]].concat(shuf(R, perms(3).filter(function (x) { return String(x) !== String(A[0]); })).slice(0, 3));
+    o = [A[0]].concat(shuf(R, perms(W.length).filter(function (x) { return String(x) !== String(A[0]); })).slice(0, 3));
     r = choice(R, o.map(function (x) { return W.map(function (w, i) { return '<span class="lg-pair">' + w[0] + ' ' + I[x[i]][1] + '</span>'; }).join(' '); }));
     return mk(p, { kind: 'choice', sub: 'clue1', c: r.c, a: r.a, wide: 1, q: '단서를 읽어요. <b>누가 무엇을 골랐는지</b> 바르게 짝지은 것은?', raw2: o });
   }
   function o0(A, x) { for (var i = 0; i < 3; i++) if (A[0][i] === x[0] && A[1][i] === x[1]) return i; }
-  /* got {생각법: [2단계 맞힘, 다음 문제 맞힘]} → {lv:{생각법: 단계}, hard:{생각법: true}} */
-  function place(got) {
-    var lv = {}, hard = {}, sum = 0;
-    PROBE.forEach(function (id) { var g = got[id] || [0, 0]; lv[id] = !g[0] ? 1 : g[1] ? 3 : 2; hard[id] = !g[0] && !g[1]; sum += lv[id]; });
-    lv.plan = lv.strat = sum >= PROBE.length * 2 ? 2 : 1; hard.plan = hard.strat = false;
-    return { lv: lv, hard: hard };
-  }
 
-  root.LogicGen = { PROBE: PROBE, probe: probe, place: place,  make: make, rng: rng, pick: pick, THEMES: THEMES, METHODS: METHODS, WHO: WHO, HATS: HATS, MAX: 3, josa: { iga: iga, eun: eun, eul: eul, gwa: gwa },
-    nimWin: nimWin, nimBest: nimBest, _t: { solveGrid: solveGrid, culprits: culprits, solveLine: solveLine, inv: inv, turn: turn, flip: flip, unfold: unfold, hkey: hkey, clueOK: clueOK, B1: B1, B3: B3 } };
+  root.LogicGen = { probe: probe, make: make, rng: rng, pick: pick, THEMES: THEMES, METHODS: METHODS, WHO: WHO, HATS: HATS, MAX: 10, nimCan: nimCan, josa: { iga: iga, eun: eun, eul: eul, gwa: gwa },
+    nimWin: nimWin, nimBest: nimBest, _h: { shp: shp, COL: COL, ri: ri, shuf: shuf, perms: perms, range: range, bat: bat, ida: ida, choice: choice, mk: mk, seqVis: seqVis, numChoices: numChoices, cubes: cubes, least: least, clueOK: clueOK, clueText: clueText, solveGrid: solveGrid, allGrid: allGrid, gTruth: gTruth, culprits: culprits, nb: nb, eulN: eulN, idaN: idaN, MADE: MADE, NAME: NAME, DO: DO },
+    _t: { solveGrid: solveGrid, culprits: culprits, solveLine: solveLine, inv: inv, turn: turn, flip: flip, unfold: unfold, hkey: hkey, clueOK: clueOK, B1: B1, B3: B3 } };
 })(typeof window !== 'undefined' ? window : module.exports);

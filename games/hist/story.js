@@ -158,9 +158,11 @@
         (ok ? m.html : bigCard(s, '오늘의 한 장 · ' + SIDE[s.side], '<button class="hx-btn go hs-bigbtn" type="button" data-story="' + s.id + '">떠나기 ▶</button>')) +
         '<div class="qz-sums"><button type="button" data-act="museum">🏺 모은 유물 <b>' + ALL.filter(function (x) { return learned(x.id); }).length + '</b> / ' + ALL.length + '</button><button type="button" data-act="museum">🌉 놓은 다리 <b>' + QU.links.filter(function (L) { return q[linkKey(L)]; }).length + '</b> / ' + QU.links.length + '</button><span>📅 탐험한 날 <b>' + days + '</b>일</span></div></div>';
     }
+    /* 유물 그림: img\relic-<이야기 id>.jpg 가 있으면 그 그림, 없거나 아직 못 찾은 유물이면 코드 그림(2027-01-01) */
+    function relicPic(id, k, sc, on) { return on && hasImg('relic-' + id) ? '<img class="qz-ph" src="' + IMGDIR + 'relic-' + id + '.jpg?v=' + window.HistImg['relic-' + id] + '" alt="" draggable="false">' : A.icon(k, sc); }
     function relic(id, on) {
       var s = byId(id), r = QU.relics[id] || [s.k, s.short || s.title]; if (on == null) on = learned(id);
-      return '<button class="qz-relic ' + s.side + (on ? ' on' : '') + (fresh === id ? ' fresh' : '') + '" type="button" data-story="' + id + '" aria-label="' + esc(s.title) + (on ? '' : ' — 아직 못 찾은 유물') + '"><i>' + A.icon(r[0], 1.2) + '</i><b>' + (on ? esc(r[1]) : '?') + '</b><span>' + esc(s.short || s.title) + '</span></button>';
+      return '<button class="qz-relic ' + s.side + (on ? ' on' : '') + (fresh === id ? ' fresh' : '') + '" type="button" data-story="' + id + '" aria-label="' + esc(s.title) + (on ? '' : ' — 아직 못 찾은 유물') + '"><i>' + relicPic(id, r[0], 1.2, on) + '</i><b>' + (on ? esc(r[1]) : '?') + '</b><span>' + esc(s.short || s.title) + '</span></button>';
     }
     function museum() {
       leave(); view = 'museum'; var q = qrec().best;
@@ -185,7 +187,7 @@
       var s = S.s, isNew = S.isNew, m = moreHTML(s), r = QU.relics[s.id] || [s.k, s.title];
       clearTimers(); view = 'after'; fresh = s.id; P = null; Q = null;
       body.className = 'hx-body hs-at-stage';
-      body.innerHTML = top('') + '<div class="hx-stagebox qz after"><div class="qz-get"><div class="qz-shine">' + A.icon(r[0], 2.4) + '</div><b>' + esc(r[1]) + '</b><span>' + (isNew ? '새 유물을 찾았어요!' : '유물이 다시 반짝여요!') + '</span></div>' + guideHTML('happy', m.say, true) + m.html + (isNew ? '' : bgBtn(s)) + '</div>';
+      body.innerHTML = top('') + '<div class="hx-stagebox qz after"><div class="qz-get"><div class="qz-shine">' + relicPic(s.id, r[0], 2.4, true) + '</div><b>' + esc(r[1]) + '</b><span>' + (isNew ? '새 유물을 찾았어요!' : '유물이 다시 반짝여요!') + '</span></div>' + guideHTML('happy', m.say, true) + m.html + (isNew ? '' : bgBtn(s)) + '</div>';
       beep('fan'); var g = $('.hx-btn.go'); if (g) g.focus();
     }
     /* 놀이 끝 → 예전 결과 화면(별)으로 */

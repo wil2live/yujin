@@ -315,3 +315,31 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-stp.on{border:3px double var(--pg-red);color:var(--pg-red);background:#fff;transform:rotate(-8deg)}
 .pg-stp.hot{animation:pgStamp .5s cubic-bezier(.3,1.5,.6,1)}
 @keyframes pgStamp{from{transform:scale(2.6) rotate(20deg);opacity:0}}
+/* ---------- 나의 활동량(내 계정 창의 둘째 쪽) ---------- */
+.pg-metop{padding-bottom:.6em;border-bottom:2px solid #e6dcc6}
+.pg-act-k{display:flex;flex-wrap:wrap;gap:.5em}
+.pg-act-k div{flex:1 1 8em;background:#fff;border-radius:12px;padding:.5em .4em;display:flex;flex-direction:column}
+.pg-act-k b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.6em;line-height:1.2}
+.pg-act-k span{font-size:.82em;color:var(--pg-muted);word-break:keep-all}
+.pg-act-box{background:#fff;border-radius:12px;padding:.7em .8em;text-align:left}
+.pg-act-box h4{margin:0 0 .4em;font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:1.05em;color:var(--pg-red)}
+.pg-act-c{display:flex;align-items:flex-end;min-height:130px}
+.pg-act-c div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.pg-act-c b{font-family:"Jua","Malgun Gothic",sans-serif;font-weight:400;font-size:.95em;line-height:1.2;text-align:center;word-break:keep-all}
+.pg-act-c i{display:block;width:24px;border-radius:4px 4px 0 0;background:#2f6b4f}
+.pg-act-c.play i{background:var(--pg-red)}
+.pg-act-c span{width:100%;border-top:1px solid #d8c8a4;padding-top:.25em;text-align:center;font-size:.9em;line-height:1.2}
+.pg-act-c small{display:block;font-size:.8em;color:var(--pg-muted)}
+.pg-act-t{width:100%;border-collapse:collapse;font-size:.92em}
+.pg-act-t th,.pg-act-t td{padding:.35em .3em;text-align:right;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pg-act-t th:first-child{text-align:left;white-space:normal;word-break:keep-all}
+.pg-act-t thead th{font-size:.85em;color:var(--pg-muted)}
+.pg-act-t tbody tr{border-top:1px dashed #e6dcc6}
+.pg-act-t tbody th{font-family:"Jua","Malgun Gothic",sans-serif}
+.pg-act-t small{color:var(--pg-muted)}
+.pg-act-t td small{display:block;font-size:.82em;line-height:1.2}
+.pg-act-h{display:flex;align-items:center;gap:.35em;margin-bottom:.4em}
+.pg-act-h h4{flex:1;margin:0}
+#pg .pg-act-h .pg-tab{font-size:.9em;padding:.2em .8em}
+.pg-sheet .pg-act-no{margin-top:.5em;font-size:.85em;color:var(--pg-muted);word-break:keep-all}
+@media (max-width:560px){.pg-act-k div{flex-basis:40%}.pg-act-t{font-size:.82em}.pg-act-t th,.pg-act-t td{padding-left:.15em;padding-right:.15em}}

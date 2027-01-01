@@ -274,7 +274,7 @@
           var h = R.ri(1, 9), o = R.ri(0, 9), target = h * 100 + R.ri(2, 8) * 10 + R.ri(0, 9), best = -1;
           for (var dd = 0; dd <= 9; dd++) if (h * 100 + dd * 10 + o < target) best = dd;
           if (best < 0 || best === 9) return null;
-          return N(b(h + '□' + o + ' &lt; ' + target) + '<br>□ 안에 들어갈 수 있는 숫자 중에서 ' + b('가장 큰 숫자') + '는?', best, { hint: '□에 숫자를 하나씩 넣어 보며 비교해요.', exp: h + '' + best + o + ' &lt; ' + target + ', ' + h + (best + 1) + o + ' &gt; ' + target });
+          return N(b(h + '□' + o + ' &lt; ' + target) + '<br>□ 안에 들어갈 수 있는 숫자 중에서 ' + b('가장 큰 숫자') + '는?', best, { hint: '□에 숫자를 하나씩 넣어 보며 비교해요.', exp: h + '' + best + o + ' &lt; ' + target + ', ' + h + (best + 1) + o + (+(h + '' + (best + 1) + o) === +target ? ' = ' : ' &gt; ') + target });
         },
         function (R) {
           var ns = []; while (ns.length < 3) { var x = three(R); if (ns.indexOf(x) < 0) ns.push(x); }

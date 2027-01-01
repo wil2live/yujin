@@ -62,7 +62,7 @@ window.SciLab = (function () {
     water: '<path d="M4 16h32q-2 18-16 18T4 16z" fill="#eaf4fb" stroke="#7fb5d5" stroke-width="2"/><path d="M7 21q13 4 26 0-3 11-13 11T7 21z" fill="#7ec4e8"/>',
     home: '<path d="M4 20L20 6l16 14" fill="none" stroke="#d2493f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19v16h22V19L20 10z" fill="#fff4d6" stroke="#b8901e" stroke-width="1.5"/><path d="M17 25h6v10h-6z" fill="#c99658"/>'
   };
-  function pic(k, px) { return '<svg width="' + px + '" height="' + px + '" viewBox="0 0 40 40" aria-hidden="true">' + PIC[k] + '</svg>'; }
+  function pic(k, px) { return '<svg width="' + px + '" height="' + px + '" viewBox="0 0 40 40" aria-hidden="true">' + (PIC[k] || PIC.badge) + '</svg>'; }
 
   /* =================== 사건 1. 동물 친구들을 태울 배 =================== */
   var RIDERS = [
@@ -366,7 +366,9 @@ window.SciLab = (function () {
   function caseOf(id) { return CASES.filter(function (c) { return c.id === id; })[0]; }
 
   /* =================== 화면 =================== */
-  function lab(host, ctx, openOld) {
+  /* opt(새 연구소 shub.js): start 바로 시작할 사건 · back 연구소로 · show(c) 목록에 보일 사건 · more(c) 더 알아보기 · done(c) 사건을 풀었을 때 */
+  function lab(host, ctx, openOld, opt) {
+    opt = opt || {};
     var offs = [], timers = [], C = null, step = '', si = 0, pred = null, api = null, Q = null, res = null, fresh = [];
     function on(el, ev, fn) { el.addEventListener(ev, fn); offs.push(function () { el.removeEventListener(ev, fn); }); }
     function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
@@ -391,9 +393,10 @@ window.SciLab = (function () {
       var n = 0, h = list.map(function (x) { var ok = own(x.key); if (ok) n++; return '<button type="button" class="lb-it ' + kind + (ok ? ' got' : '') + '" data-it="' + x.key + '"' + (ok ? '' : ' aria-label="아직 못 찾음"') + '>' + (ok ? pic(x.pic, 46) + '<span>' + x.name + '</span>' : '<i>?</i><span>' + x.from + '</span>') + '</button>'; }).join('');
       return '<section class="lb-shelf ' + kind + '"><h2>' + title + ' <small>' + n + ' / ' + list.length + '</small></h2><div class="lb-its">' + h + '</div></section>';
     }
+    function seen() { return opt.show ? CASES.filter(opt.show) : CASES; }
     function things(kind) {
       var out = [];
-      CASES.forEach(function (c) {
+      seen().forEach(function (c) {
         if (kind === 'home') return out.push({ key: c.id + ':home', pic: 'home', name: c.home.t, from: c.name });
         for (var k in c[kind]) out.push({ key: c.id + ':' + k, pic: k, name: c[kind][k][0], note: c[kind][k][1], from: c.name });
       });
@@ -402,8 +405,8 @@ window.SciLab = (function () {
     function home() {
       clear(); C = null; api = null; Q = null; step = 'home';
       var b = best('sci_lab').best;
-      screen('at-lab', '<div class="sx-head">' + A.owl('happy') + '<h1>부엉 박사의 <em>수상한 연구소</em></h1><span class="lb-sp"></span><button class="sx-snd" type="button" data-act="old">교과서 단계</button><button class="sx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div>' +
-        '<div class="lb-home"><div class="lb-cases">' + CASES.map(function (c) {
+      screen('at-lab', '<div class="sx-head">' + A.owl('happy') + '<h1>' + (opt.back ? '<em>사건 파일</em>' : '부엉 박사의 <em>수상한 연구소</em>') + '</h1><span class="lb-sp"></span>' + (opt.back ? '<button class="sx-snd" type="button" data-act="hub">◀ 연구소</button>' : '<button class="sx-snd" type="button" data-act="old">교과서 단계</button>') + '<button class="sx-snd" type="button" data-act="sound">' + (ctx.fxOn() ? '🔔 효과음 켬' : '🔕 효과음 끔') + '</button></div>' +
+        '<div class="lb-home"><div class="lb-cases">' + seen().map(function (c) {
           var s = b[c.id] || 0;
           return '<button type="button" class="lb-case" data-case="' + c.id + '" style="border-color:' + c.col + '"><span class="lb-cv">' + c.cover() + '</span><span class="lb-tag" style="background:' + c.col + '">' + c.tag + '</span><b>' + c.name + '</b><span class="lb-st">' + (s ? '★★★'.slice(0, s) + '<i>' + '★★★'.slice(s) + '</i>' : '사건 맡기 ▶') + '</span></button>';
         }).join('') + '</div>' + shelf('발명품과 배지', things('make'), 'make') + shelf('웃긴 실패 도감', things('fails'), 'fails') + shelf('집에서 해 보기', things('home'), 'home') + '</div>');
@@ -444,7 +447,7 @@ window.SciLab = (function () {
         var go = $('#lbGo'); if (go && res.solved && !go.innerHTML) { go.innerHTML = '<button class="sx-btn go" type="button" data-act="solve">사건 정리하기 ▶</button>'; try { go.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
       }
       api = {
-        el: $('#lbPlay'), say: say, later: later, beep: ctx.fx, click: null, part: null,
+        el: $('#lbPlay'), fxOn: ctx.fxOn, say: say, later: later, beep: ctx.fx, click: null, part: null,
         fail: function (k) { found(k, 'fail'); }, item: function (k) { found(k); },
         solve: function (k) { res.solved = true; if (k) found(k); if (ctx.buddy) ctx.buddy('right'); ctx.fx('ok'); mark(); },
         dare: function (k) { res.dare = true; found(k); mark(); }
@@ -484,6 +487,7 @@ window.SciLab = (function () {
       if (gain) { r.best[C.id] = stars; ctx.save('sci_lab', r); }
       if (ctx.log) ctx.log('연구소 사건 · ' + C.name + ' 해결' + (res.dare ? ' + 도전 성공' : ''), stars, 'study');
       if (gain) ctx.addStars('study', gain);
+      if (opt.done) opt.done(C);
       Q = null;
       screen('at-stage', head(['c', '사건 해결!']) + '<div class="sx-stagebox result lb-result">' + guide('happy', C.after) +
         '<div class="sx-bigstars">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= stars ? 'on' : '') + '" style="animation-delay:' + i * .25 + 's"></i>'; }).join('') + '</div>' +
@@ -509,9 +513,10 @@ window.SciLab = (function () {
       if (d.it) return itemTap(d.it);
       if (d.pred != null) { pred = +d.pred; ctx.fx('put'); return play(); }
       if (d.ch != null) return answer(+d.ch);
-      if (d.act === 'home') return home();
+      if (d.act === 'hub') return opt.back();
+      if (d.act === 'home') return opt.back && opt.start ? opt.back() : home();
       if (d.act === 'old') return openOld(null);
-      if (d.act === 'more') return openOld(C.more);
+      if (d.act === 'more') return C.more ? openOld(C.more) : opt.more(C);
       if (d.act === 'sound') { ctx.fxSet(!ctx.fxOn()); return home(); }
       if (d.act === 'next') { si++; return si < C.intro.length ? intro() : predict(); }
       if (d.act === 'solve') return startQuiz();
@@ -520,7 +525,7 @@ window.SciLab = (function () {
       if (d.act === 'homecard') return homeCard();
       if (d.act === 'didhome') { if (keep(C.id + ':home')) { ctx.fx('fan'); if (ctx.log) ctx.log('집에서 해 보기 · ' + C.home.t, 0, 'study'); } return homeCard(); }
     });
-    home();
+    if (opt.start) start(opt.start); else home();
     return function () { clear(); clearTimeout(toastT); offs.forEach(function (f) { f(); }); host.innerHTML = ''; };
   }
 
@@ -536,5 +541,7 @@ window.SciLab = (function () {
     toLab();
     return function () { if (off) off(); off = null; };
   }
-  return { mount: mount, _t: { CASES: CASES, capOf: capOf, launchOf: launchOf, boardOf: boardOf, slimeOf: slimeOf, RIDERS: RIDERS, MATS: MATS, SHAPES: SHAPES, PIC: PIC, SUS: SUS } };
+  /* 사건 더하기(scase.js): make · fails 의 셋째 칸이 그림(이모지나 SVG 조각) */
+  function add(list) { list.forEach(function (c) { ['make', 'fails'].forEach(function (k) { for (var id in c[k]) PIC[id] = c[k][id][2]; }); CASES.push(c); }); }
+  return { mount: mount, lab: lab, add: add, caseOf: caseOf, _t: { CASES: CASES, capOf: capOf, launchOf: launchOf, boardOf: boardOf, slimeOf: slimeOf, RIDERS: RIDERS, MATS: MATS, SHAPES: SHAPES, PIC: PIC, SUS: SUS } };
 })();

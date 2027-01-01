@@ -143,6 +143,7 @@
     bud = window.PG_BUDDY.start(host, { avatar: function () { return D.current().avatar; }, off: function () { D.save('buddy', false); budStop(); toast('쉬러 갔어요. 내 캐릭터 창에서 다시 부를 수 있어요'); } });
   }
   function closeGame() {
+    tmTick(); tmSave(); tmItem = null;
     budStop(); VO.detach();
     if (unmount) { try { unmount(); } catch (e) {} unmount = null; }
   }
@@ -150,7 +151,7 @@
   function playGame(id) {
     var found = itemOf(id);
     if (!found || !found.item.mount || !D.current()) { location.hash = '#home'; return; }
-    closeGame(); palSeat = null; palCpu = false;
+    closeGame(); palSeat = null; palCpu = false; tmLast = tmInput = Date.now(); tmItem = id;
     var turnKey = null;
     root.className = 'at-game';
     root.innerHTML = '<div id="pgBar">' + barHTML(found.item.name, found.room.name) + '</div><div class="pg-host" id="pgHost"></div>';
@@ -211,8 +212,37 @@
     if (b) b.innerHTML = barHTML(found.item.name, found.room.name);
   }
 
+  /* ---------- 공부 · 놀이한 시간(2027-01-01) ----------
+     5초마다 봄: 놀이 화면이 보이고, 창이 안 떠 있고, 3분 안에 무언가 눌렀을 때만 더함. 1분마다 · 나갈 때 · 창이 뜰 때 · 화면을 숨길 때 저장.
+     기록 act_time = { best:{'날짜|과목 id|기기': 초} } — 기기마다 따로 적어 두 기기 기록을 합쳐도(큰 값) 시간이 모두 더해짐. 최근 92일만 둠.
+     사람을 바꾸는 길은 모두 창을 거치므로(showOverlay 에서 저장) 앞사람 시간이 뒷사람에게 가지 않음 */
+  var TM_IDLE = 180000, TM_KEEP = 92, tmLast = Date.now(), tmInput = Date.now(), tmWait = {}, tmSum = 0, tmItem = null;      /* tmItem: 지금 연 과목 · 놀이 */
+  var tmDev = (function () { var v = ''; try { v = localStorage.getItem('pg_dev') || ''; } catch (e) {} if (!v) { v = Math.random().toString(36).slice(2, 7); try { localStorage.setItem('pg_dev', v); } catch (e) {} } return v; })();
+  function dayStr(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function tmTick() {
+    var now = Date.now(), ms = Math.max(0, Math.min(10000, now - tmLast)); tmLast = now;
+    if (!tmItem || overlay || document.visibilityState === 'hidden' || now - tmInput > TM_IDLE || !D.current()) return;
+    var k = dayStr(new Date()) + '|' + tmItem + '|' + tmDev;
+    tmWait[k] = (tmWait[k] || 0) + ms; tmSum += ms;
+    if (tmSum >= 60000) tmSave();
+  }
+  function tmSave() {
+    if (tmSum < 1000 || !D.current()) return;
+    var old = (D.load('act_time', null) || {}).best || {}, b = {}, d = new Date(), k;
+    var cut = dayStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - TM_KEEP));
+    for (k in old) if (k.slice(0, 10) >= cut) b[k] = old[k];
+    for (k in tmWait) b[k] = (b[k] || 0) + Math.round(tmWait[k] / 1000);
+    tmWait = {}; tmSum = 0;
+    D.save('act_time', { best: b });
+  }
+  ['pointerdown', 'pointermove', 'touchstart', 'keydown', 'wheel'].forEach(function (n) { window.addEventListener(n, function () { tmInput = Date.now(); }, true); });
+  window.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') tmSave(); else tmLast = tmInput = Date.now(); }, true);
+  window.addEventListener('pagehide', tmSave, true);
+  setInterval(tmTick, 5000);
+
   /* ---------- 덧그림 ---------- */
   function showOverlay(html, cls) {
+    if (!overlay) { tmTick(); tmSave(); }
     closeOverlay();
     overlay = document.createElement('div');
     overlay.className = 'pg-ov';
@@ -221,7 +251,7 @@
     var first = overlay.querySelector('input,button');
     if (first) first.focus();
   }
-  function closeOverlay() { if (overlay) { overlay.parentNode.removeChild(overlay); overlay = null; } }
+  function closeOverlay() { if (overlay) { overlay.parentNode.removeChild(overlay); overlay = null; tmLast = Date.now(); } }
 
   function showSoon(it) {
     showOverlay('<div class="pg-mark big">' + it.mark + '</div><h3>' + esc(it.name) + '</h3>' +
@@ -583,7 +613,7 @@
       });
       grid += '</div>';
     }
-    showOverlay('<h3>' + esc(p.name) + '의 캐릭터</h3>' +
+    showOverlay(meTop('me') +
       '<div class="pg-me-cols"><div class="pg-me"><button class="pg-me-av" data-do="meact" type="button" aria-label="캐릭터 움직이기">' + AV.html(p.avatar) + '</button>' + giftBox() + '</div>' +
       '<div class="pg-me-r">' + th + '</div><div class="pg-me-grid">' + grid + '</div></div></div>' +
       (ACCT ? '<p class="pg-who-sub">아이디 ' + esc(p.login || '') + '</p>' : '') +
@@ -593,6 +623,61 @@
       '<button class="pg-btn" data-do="fx" type="button" aria-pressed="' + SND.on() + '">효과음: <b>' + (SND.on() ? '켬' : '끔') + '</b></button>' +
       '<button class="pg-btn" data-do="who" type="button">다른 사람으로 바꾸기</button><button class="pg-btn go" data-do="close" type="button">다 했어요</button></div>', 'wide me');
     overlay.setAttribute('data-kind', 'me');
+  }
+  /* 내 계정 창의 두 쪽: 내 캐릭터 · 나의 활동량 */
+  function meTop(at) {
+    return '<h3>' + esc(D.current().name) + (at === 'me' ? '의 캐릭터' : '의 활동량') + '</h3><div class="pg-tabs pg-metop" role="tablist">' + [['me', '🧒 내 캐릭터'], ['act', '📊 나의 활동량']].map(function (t) {
+      return '<button class="pg-tab' + (t[0] === at ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (t[0] === at) + '" data-do="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  /* ---------- 나의 활동량(2027-01-01) ----------
+     횟수는 활동 기록(D.log, 사람마다 최근 300개)을 방 · 놀이별로 셈, 시간은 act_time(위 tmTick). 출석 · 스티커 · 선물은 방의 놀이가 아니라 빠짐 */
+  var actRoom = 'study', actBy = '', WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function mins(s) { var m = Math.round(s / 60); return !s ? '0분' : m < 1 ? '1분 미만' : m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : ''); }
+  function actData(R) {
+    var by = {}, byId = {}, since = '', rows = [], days = [], now = new Date(), all = D.recent(D.current().id, 300), i;
+    function back(n) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() - n); }
+    var from7 = back(6).getTime(), from30 = back(29).getTime(), idx = {};
+    for (i = 6; i >= 0; i--) { var d = back(i); idx[d.toDateString()] = days.length; days.push({ d: d, n: 0, t: 0 }); }
+    R.items.forEach(function (it) { var r = { it: it, n7: 0, n30: 0, t7: 0, t30: 0, st: 0, last: 0 }; rows.push(r); byId[it.id] = r; by[it.name] = r; if (it.orig) by[it.orig] = r; });
+    all.forEach(function (e) {
+      var r = by[e.room]; if (!r) return;
+      r.last = Math.max(r.last, e.at);
+      if (e.at >= from30) { r.n30++; r.st += e.stars || 0; }
+      if (e.at >= from7) { r.n7++; var k = idx[new Date(e.at).toDateString()]; if (k != null) days[k].n++; }
+    });
+    var tm = (D.load('act_time', null) || {}).best || {}, k30 = dayStr(back(29)), dk = {}, k;
+    days.forEach(function (x, n) { dk[dayStr(x.d)] = n; });
+    for (k in tm) {
+      var a = k.split('|'), r = byId[a[1]]; if (!since || a[0] < since) since = a[0];
+      if (!r || a[0] < k30) continue;
+      r.t30 += tm[k]; if (dk[a[0]] != null) { r.t7 += tm[k]; days[dk[a[0]]].t += tm[k]; }
+    }
+    return { since: since > k30 ? since : '', rows: rows, days: days, cut: all.length >= 300 && all[all.length - 1].at > from30 };
+  }
+  function showAct(room, sel) {
+    if (!D.current()) return showWho();
+    if (room) actRoom = room;
+    var R = ROOMS.filter(function (r) { return r.id === actRoom; })[0], A = actData(R), study = R.id === 'study', max = 1, n7 = 0, t7 = 0, on = 0, h = '';
+    A.days.forEach(function (d) { n7 += d.n; t7 += d.t; if (d.n || d.t >= 60) on++; });
+    var by = actBy || (t7 ? 't' : 'n'), timed = by === 't';      /* 고르기 전에는 시간이 있으면 시간, 없으면 횟수 */
+    A.days.forEach(function (d) { max = Math.max(max, d[by]); });
+    h += '<div class="pg-tabs" role="tablist">' + ROOMS.map(function (r) { return '<button class="pg-tab' + (r === R ? ' on' : '') + '" type="button" role="tab" aria-selected="' + (r === R) + '" data-actroom="' + r.id + '"><i class="pg-star ' + r.id + '"></i>' + r.name + '</button>'; }).join('') + '</div>';
+    h += '<div class="pg-act-k">' + [['오늘 · ' + A.days[6].n + '번 끝냄', mins(A.days[6].t)], ['최근 7일 · ' + n7 + '번 끝냄', mins(t7)], ['7일 가운데 한 날', on + '일'], ['지금까지 모은 ' + (study ? '공부' : '놀이') + ' 별', D.stars(R.id) + '개']].map(function (k) { return '<div><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('') + '</div>';
+    h += '<section class="pg-act-box"><div class="pg-act-h"><h4>날마다 ' + (study ? '공부' : '놀이') + (timed ? '를 얼마나 했나요?' : '를 몇 번 끝냈나요?') + '</h4>' + [['t', '시간'], ['n', '횟수']].map(function (x) { return '<button class="pg-tab' + (x[0] === by ? ' on' : '') + '" type="button" aria-pressed="' + (x[0] === by) + '" data-actby="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="pg-act-c ' + R.id + '">' + A.days.map(function (d, i) {
+      var t = (d.d.getMonth() + 1) + '/' + d.d.getDate();
+      return '<div title="' + t + ' ' + WD[d.d.getDay()] + '요일 ' + mins(d.t) + ' · ' + d.n + '번"><b>' + (!d[by] ? '' : timed ? mins(d.t).replace('1분 미만', '<1분'.replace('<', '&lt;')) : d.n) + '</b><i style="height:' + (d[by] ? Math.max(6, Math.round(d[by] / max * 100)) : 0) + 'px"></i><span>' + (i === 6 ? '오늘' : WD[d.d.getDay()]) + '<small>' + t + '</small></span></div>';
+    }).join('') + '</div></section>';
+    var did = A.rows.filter(function (r) { return r.n30 || r.t30; }).sort(function (a, b) { return b.t30 - a.t30 || b.n30 - a.n30 || b.last - a.last; }), not = A.rows.filter(function (r) { return !r.n30 && !r.t30 && r.it.mount; });
+    h += '<section class="pg-act-box"><h4>' + (study ? '과목' : '놀이') + '마다</h4>' + (did.length ? '<table class="pg-act-t"><thead><tr><th>' + (study ? '과목' : '놀이') + '</th><th>7일</th><th>30일</th><th>받은 별</th><th>마지막 끝냄</th></tr></thead><tbody>' + did.map(function (r) {
+      var lv = study && D.load('lv_' + r.it.id, null);
+      return '<tr><th>' + esc(r.it.name) + (lv && lv.pick ? ' <small>' + (lv.name || lv.pick + '단계') + '</small>' : '') + '</th><td>' + mins(r.t7) + '<small>' + r.n7 + '번</small></td><td>' + mins(r.t30) + '<small>' + r.n30 + '번</small></td><td>' + (r.st ? '★ ' + r.st : '-') + '</td><td>' + (r.last ? when(r.last) : '-') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="pg-log-empty">최근 30일 기록이 없어요. ' + (study ? '공부를' : '놀이를') + ' 끝내면 여기에 나와요.</p>') +
+      (did.length && not.length ? '<p class="pg-act-no">최근 30일에 안 한 것: ' + not.map(function (r) { return esc(r.it.name); }).join(' · ') + '</p>' : '') + '</section>';
+    h += '<p class="pg-draw-hint">횟수는 끝까지 한 것만 세고, 시간은 화면을 켜고 하는 동안만 재요(3분 동안 안 누르면 멈춰요). 받은 별은 최근 30일 것이에요.' + (A.since ? ' 시간은 ' + (+A.since.slice(5, 7)) + '월 ' + (+A.since.slice(8)) + '일부터 재기 시작했어요.' : '') + (A.cut ? ' 활동 기록은 최근 300개까지만 남아서, 30일 숫자는 실제보다 적을 수 있어요.' : '') + '</p>';
+    showOverlay(meTop('act') + h + '<button class="pg-btn go" data-do="close" type="button">다 봤어요</button>', 'wide act');
+    overlay.setAttribute('data-kind', 'act');
+    var f = overlay.querySelector(sel || '[data-actroom].on'); if (f) f.focus();
   }
   function meMove(name, ms) { AV.act(overlay && overlay.querySelector('.pg-me-av .pg-av'), name, ms); }
   function openGift() {
@@ -730,7 +815,7 @@
 
   /* ---------- 눌렀을 때 ---------- */
   root.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-wear],[data-rsid],[data-buy],[data-invite],[data-invgame],[data-ans],.pg-av-b');
+    var b = e.target.closest('[data-item],[data-do],[data-go],[data-pick],[data-edit],[data-unlink],[data-unlink-ok],[data-rtab],[data-metab],[data-actroom],[data-actby],[data-wear],[data-rsid],[data-buy],[data-invite],[data-invgame],[data-ans],.pg-av-b');
     if (!b || b.disabled) return;
     var d = b.dataset;
     if (d.ans) { b.disabled = true; return answer(d.inv, d.ans); }
@@ -746,6 +831,8 @@
     }
     if (d.do === 'inbox') return showInbox();
     if (d.rtab) { rwLast = null; return showReward(d.rtab); }
+    if (d.actroom) return showAct(d.actroom);
+    if (d.actby) { actBy = d.actby; return showAct(null, '[data-actby].on'); }
     if (d.metab) { meGot = null; return showMe(d.metab); }
     if (d.wear !== undefined) {
       var w = d.wear.split(':');
@@ -786,6 +873,7 @@
     if (d.do === 'fs') return fsSet(!fsOn());
     if (d.do === 'reward') { rwLast = null; return showReward('draw'); }
     if (d.do === 'me') { meGot = null; return showMe('base'); }
+    if (d.do === 'act') { meGot = null; return showAct(); }
     if (d.do === 'meact') return meMove(['wave', 'happy', 'think'][meAct++ % 3], 2400);
     if (d.do === 'voice') { VO.toggle(function () { toast('이 기기에는 한국어 목소리가 없어서 읽어 줄 수 없어요'); }); refreshBarAny(); var vb = root.querySelector('[data-do=voice]'); if (vb) vb.focus(); return; }
     if (d.do === 'fx') { SND.set(!SND.on()); SND.fx('ok'); showMe(); var fb = overlay.querySelector('[data-do=fx]'); if (fb) fb.focus(); return; }

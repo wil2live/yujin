@@ -1,0 +1,112 @@
+/* 수학공부 임무 — css/level.css 의 ex- · eng.css 의 en- · kor.css 의 ko- 위에 더함. 스탠바이미 엔진에 맞춰 inset · aspect-ratio · :has 안 씀. */
+.mm-board{display:inline-block;max-width:100%;background:#24392f;border:4px solid #8a5a32;border-radius:12px;padding:10px 16px}
+.mm-board .ma,.mm-svg{display:block;max-width:100%;margin:0 auto}
+.ex-word .mm-board{margin:4px 0}
+.mm-ex{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 26px}
+.mm-ex p{width:100%;font-family:"Jua",sans-serif;font-size:32px;color:#1f3f78;margin:4px 0}
+.mm-fr{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;text-align:center;font-family:"Jua",sans-serif;font-size:.82em}
+.mm-fr i{font-style:normal;padding:1px 6px}
+.mm-fr i+i{border-top:3px solid currentColor}
+.mm .ko-mark.mm-calc{background:#2f76c4}.mm .ko-mark.mm-num{background:#2f8a4f}.mm .ko-mark.mm-meas{background:#c8621a}.mm .ko-mark.mm-think{background:#8a4fc4}
+.mm .ko-mark.long{font-size:25px}
+.mm .en-card{flex:0 1 180px}
+/* 놀이 */
+.mm-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;width:100%;max-width:760px}
+.mm-grid.four{grid-template-columns:repeat(4,1fr);max-width:640px}
+.mm-grid button{min-height:78px;font-size:32px;border:3px solid #ffcf4a;border-radius:16px;background:#fff6d2;color:#2b3450;box-shadow:0 4px 0 #e2b02c}
+.mm .sel{border-color:#2f76c4;background:#dcecfb}
+.mm-goal{font-family:"Jua",sans-serif;font-size:52px;line-height:1.1;color:#1f3f78;background:#fff;border:3px solid #ffcf4a;border-radius:18px;padding:6px 34px}
+#mmPad,#mmShare{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mm-still .ma *{animation:none!important}
+.mm-still .ma{max-height:120px}
+.mm-empty{color:#d6e4da;font-size:18px}
+.mm-units{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.mm-units div{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #bcd6ee;border-radius:16px;padding:6px 8px}
+.mm-units button{min-width:92px;min-height:56px;font-size:24px;border:0;border-radius:12px;background:#ffd23f;color:#2a241c}
+.mm-units .less{min-width:46px;background:#dfe8f3}
+.mm-units button:disabled{opacity:.4}
+.mm-units span{font-size:18px;min-width:34px;text-align:center}
+.mm-now{font-size:21px}.mm-now b{font-size:30px}
+.mm-clock{display:flex;align-items:center;gap:26px}
+.mm-turn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mm-turn button{min-height:58px;font-size:21px;border:3px solid #bcd6ee;border-radius:14px;background:#fff;color:#2b3450;padding:0 16px}
+.mm-turn .go{grid-column:1/3;background:#ffd23f;border-color:#ffd23f}
+.mm-pool{display:flex;flex-direction:column;align-items:center;min-height:86px}
+.mm-pool small,.mm-plates small{font-size:17px}
+.mm-pool .ma,.mm-plates .ma{max-height:80px}
+.mm-plates{display:flex;gap:14px;justify-content:center;width:100%}
+.mm-plates button{flex:0 1 190px;min-width:0;min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;border:4px solid #bcd6ee;border-radius:50%/36%;background:#fff;color:#2b3450;padding:8px 14px 10px}
+.mm-plates .mm-board,.mm-pool .mm-board{background:transparent;border:0;padding:2px}
+.mm-bar{display:flex;width:100%;max-width:640px;border:3px solid #2b3450;border-radius:10px;overflow:hidden}
+.mm-bar button{flex:1 1 0;height:96px;border:0;border-left:3px solid #2b3450;background:#fff}
+.mm-bar button:first-child{border-left:0}
+.mm-bar .fill{background:#ffc94a}
+.mm-order{display:flex;flex-direction:column;gap:9px}
+.mm-order button{position:relative;border:4px solid #bcd6ee;border-radius:18px;background:#fff;padding:4px 40px 4px 8px}
+.mm-order .ma{height:auto;max-height:92px}
+.mm-order i{position:absolute;right:10px;top:50%;margin-top:-18px;font-style:normal;font-size:28px;color:#2f8a4f}
+/* 짧은 확인: 왼쪽 문제, 오른쪽 숫자판 */
+.mm-quiz{flex-direction:row;gap:30px}
+.mm-l{flex:1 1 0;min-width:0;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.mm-r{flex:0 0 300px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mm-l .ex-word{max-width:100%;padding:10px 24px}
+.mm-l .ex-word.small{line-height:1.6}
+.mm-ans{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-family:"Jua",sans-serif}
+.mm-ans b{min-width:150px;height:60px;line-height:54px;text-align:center;font-size:36px;color:#1f3f78;background:#fff;border:3px solid #2f76c4;border-radius:14px;padding:0 12px}
+.mm-ans .empty{color:#b5c6da;border-style:dashed}
+.mm-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%}
+.mm-pad button{height:62px;font-size:29px;border:2px solid #bcd6ee;border-radius:14px;background:#fff;color:#2b3450;box-shadow:0 3px 0 rgba(36,86,154,.22);padding:0}
+.mm-pad button:active{transform:translateY(2px)}
+.mm-pad .del{font-size:19px;background:#eef2f7}.mm-pad .ok{font-size:21px;background:#ffd23f;border-color:#ffd23f}
+.mm-ops{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+.mm-ops .ex-op{flex:0 0 auto;min-width:0;width:100%;font-size:26px}
+.mm-done{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;background:#fff;border:3px solid #ffcf4a;border-radius:18px;padding:16px}
+.mm-done.ok{border-color:#5fbf5a}
+.mm-done p{margin:0;font-size:19px;text-align:center;word-break:keep-all}
+.mm-right{font-family:"Jua",sans-serif;font-size:36px;color:#2f8a4f;text-align:center}
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  .mm .en-card{flex:0 0 calc(50% - 7px)}
+  .mm .ko-mark.long{font-size:19px}
+  .mm .en-head{flex-wrap:wrap}.mm .en-head h1{flex:1 1 60%}
+  .mm-board{padding:7px 9px}
+  .mm-ex p{font-size:24px}
+  .mm-grid{grid-template-columns:repeat(4,1fr);gap:9px}.mm-grid button{min-height:62px;font-size:25px}
+  .mm-goal{font-size:38px;padding:4px 24px}
+  .mm-units{display:grid;grid-template-columns:1fr;gap:7px}.mm-units button{min-height:46px;font-size:21px;min-width:110px}
+  .mm-clock{flex-direction:column;gap:12px}
+  .mm-plates{flex-wrap:wrap;gap:9px}.mm-plates button{flex:0 0 calc(33.3% - 6px);padding:6px 4px 8px;min-height:104px}
+  .mm-bar button{height:78px}
+  .mm-quiz{flex-direction:column;gap:12px;justify-content:center}
+  .mm-l{flex:0 0 auto;width:100%;max-width:640px;gap:9px}
+  .mm-r{flex:0 0 auto;width:100%;max-width:340px}
+  .mm-l .ex-word{font-size:36px;padding:6px 16px}.mm-l .ex-word.small{font-size:22px}
+  .mm-pad button{height:50px;font-size:25px}.mm-ans b{height:50px;line-height:44px;font-size:30px}
+  .mm-ops{flex-direction:row;flex-wrap:wrap}.mm-ops .ex-op{flex:0 0 calc(50% - 6px);width:auto;font-size:21px;padding:8px}
+}
+@media (max-height:760px) and (min-aspect-ratio:1/1){
+  .mm-pad button{height:54px}
+  .mm-order .ma{max-height:80px}
+}
+/* 휴대폰 가로 */
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  .mm-board{padding:3px 10px;border-width:3px}.mm-board .ma,.mm-svg{max-height:96px}
+  .mm .en-card{flex:1 0 112px}.mm .ko-mark.long{font-size:14px}
+  .mm-learn .ex-guide .pr{width:40px;height:40px}
+  .mm-ex p{font-size:20px;margin:1px 0}
+  .mm-grid{gap:7px}.mm-grid button{min-height:44px;font-size:21px}
+  .mm-goal{font-size:25px;padding:1px 20px}
+  .mm-game{gap:5px}.mm-game .ex-hint{font-size:14px}
+  #mmPad{gap:4px}.mm-still .ma{max-height:62px}
+  .mm-units{gap:6px}.mm-units div{padding:2px 4px;gap:4px}.mm-units button{min-height:36px;font-size:17px;min-width:70px}.mm-units .less{min-width:36px}
+  .mm-now{font-size:15px}.mm-now b{font-size:19px}
+  .mm-clock .mm-svg{max-height:none;width:140px!important;height:140px!important}.mm-turn{gap:6px}.mm-turn button{min-height:36px;font-size:16px;padding:2px 14px}
+  #mmShare{gap:4px}.mm-pool{min-height:44px}.mm-pool small,.mm-plates small{font-size:13px}.mm-pool .ma,.mm-plates .ma{max-height:40px}.mm-plates button{min-height:72px;padding:3px 8px 5px}
+  .mm-bar button{height:58px}
+  .mm-order{flex-direction:row;gap:7px}.mm-order button{padding:3px 3px 24px}.mm-order i{right:0;left:0;top:auto;bottom:0;margin:0;font-size:18px}
+  .mm-quiz{gap:16px}.mm-l{gap:6px}.mm-l .ex-word{font-size:28px;padding:3px 16px}.mm-l .ex-word.small{font-size:19px}
+  .mm-r{flex-basis:250px;gap:5px}.mm-pad{gap:5px}.mm-pad button{height:40px;font-size:21px}.mm-pad .del,.mm-pad .ok{font-size:16px}
+  .mm-ans b{height:38px;line-height:33px;font-size:24px;min-width:110px}.mm-ans{font-size:17px}
+  .mm-ops{gap:6px}.mm-ops .ex-op{font-size:18px;min-height:40px}
+  .mm-done{gap:5px;padding:8px}.mm-right{font-size:25px}.mm-done p{font-size:15px}
+}
+.mm-box{font-size:1.4em;line-height:.8;vertical-align:-.08em;color:#d2493f}

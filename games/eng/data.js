@@ -47,7 +47,15 @@ window.EngData = (function () {
   /* 3~5단계 자료(more.js) */
   var MORE = window.EngMore({ p: p, K: K, at: at, body: body, add: function (o) { for (var k in o) ART[k] = o[k]; } }), ITEM = MORE.ITEM;
   function wrap(body) { return '<svg class="en-pic" viewBox="-10 -10 20 20" aria-hidden="true">' + body + '</svg>'; }
-  function pic(k) { return ITEM[k] && ITEM[k].art ? wrap(ITEM[k].art) : ITEM[k] && ITEM[k].talk ? '' : ART[k] ? wrap(ART[k]) : window.PG_REWARD.art(OLD[k], 'en-pic'); }
+  /* 그림 파일(2027-01-01): games\eng\img\eng-<이름>.jpg 가 있으면(img\list.js 의 EngImg) 그 그림을 svg 안에 넣음 — 크기 모양(css)은 코드 그림과 같음. 이야기 질문(q)은 같은 쪽의 그림 */
+  function photo(k) {
+    var I = window.EngImg || {}, x = ITEM[k], n, i;
+    if (x && x.q) for (i in ITEM) if (!ITEM[i].q && ITEM[i].art && ITEM[i].art === x.art) { k = i; break; }
+    n = 'eng-' + k.replace(/_/g, '-');
+    return I[n] ? '<svg class="en-pic en-ph" viewBox="-10 -10 20 20" aria-hidden="true"><image href="games/eng/img/' + n + '.jpg?v=' + I[n] + '" x="-10" y="-10" width="20" height="20"/></svg>' : '';
+  }
+  function pic(k) { return photo(k) || codePic(k); }
+  function codePic(k) { return ITEM[k] && ITEM[k].art ? wrap(ITEM[k].art) : ITEM[k] && ITEM[k].talk ? '' : ART[k] ? wrap(ART[k]) : window.PG_REWARD.art(OLD[k], 'en-pic'); }
   function many(k, n) { return '<span class="en-many">' + new Array(n + 1).join(pic(k)) + '</span>'; }
   var BALL = { red: '#e0413a', blue: '#2f6fd5', green: '#3a9a4a', yellow: '#f2c51f' };
 

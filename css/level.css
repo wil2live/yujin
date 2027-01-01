@@ -45,6 +45,7 @@
 .ex-steps span b{font-size:22px}
 .ex-steps span.on{border:3px solid #ffb800;background:#fffbe0}
 .ex-steps small{font-size:12px;color:#66738f}
+.ex-steps .on small{color:#8a5a00}
 @media (max-aspect-ratio:1/1),(max-width:700px){
   .ex{border-width:4px}
   .ex-body{padding:8px 10px}
@@ -58,4 +59,5 @@
   .ex-ops.pic svg{height:92px}
   .ex-ops.abc .ex-op{flex:0 0 calc(50% - 6px);max-width:170px;font-size:36px}
   .ex-steps span{min-width:0;flex:1 1 28%}
+  .en-head{flex-wrap:wrap}.en-head h1{flex:1 1 60%}
 }

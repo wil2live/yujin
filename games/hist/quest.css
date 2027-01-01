@@ -32,7 +32,9 @@
 .qz-wing>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .qz-wing small{font-size:14px;opacity:.7;padding:20px 0}
 .qz-relic{width:112px;display:flex;flex-direction:column;align-items:center;gap:1px;border:2px dashed #cdb891;border-radius:14px;background:rgba(255,255,255,.55);padding:6px 4px 8px;cursor:pointer;color:#3b2a1a;font-family:"Gowun Dodum",sans-serif}
+.qz-relic i{display:flex;align-items:center;justify-content:center;min-height:90px}
 .qz-relic i svg{width:54px;height:54px;filter:brightness(0);opacity:.2}
+.qz-relic .qz-ph{display:block;width:90px;height:90px;object-fit:cover;border-radius:12px}
 .qz-relic b{font-size:14px;line-height:1.2;word-break:keep-all}
 .qz-relic span{font-size:12.5px;opacity:.8}
 .qz-relic.on{border:2px solid #e0b64a;background:#fff;box-shadow:0 3px 0 #ecd9a8}
@@ -115,6 +117,7 @@
 .qz-get b{font-size:26px}.qz-get span{font-size:16px}
 .qz-shine{border-radius:50%;background:radial-gradient(circle,#fff6c8 40%,rgba(255,226,120,.55) 62%,transparent 72%);padding:16px;animation:hxPop .6s}
 .qz-shine svg{display:block;width:96px;height:96px}
+.qz-shine .qz-ph{display:block;width:170px;height:170px;object-fit:cover;border-radius:22px;border:4px solid #fff;box-shadow:0 4px 14px rgba(120,80,0,.25)}
 @media (max-aspect-ratio:1/1),(max-width:700px){
   .qz-hero{flex-direction:column;gap:12px;padding:12px}
   .qz-hero>.hs-frame{flex:none;width:100%}

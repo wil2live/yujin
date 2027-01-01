@@ -72,9 +72,18 @@
     return /[013678]$/.test(w);
   }
   var UNIT = { cm: '센티미터', mm: '밀리미터', km: '킬로미터', m: '미터', kg: '킬로그램', g: '그램', mL: '밀리리터', L: '리터' };
+  /* 숫자 없이 쓴 단위(몇 cm · L는 L끼리) · 도 · 톤 · 물음표 칸 · ㉠ — 한글 문장에서만. 2027-01-01 */
+  var JOSA = { '는': '은', '를': '을', '예요': '이에요', '로': '으로', '가': '이' };
+  function bare(s) {
+    if (!/[가-힣]/.test(s)) return s;
+    return s.replace(/(^|[\s가-힣])(cm|mm|km|kg|mL|m|g|L)(는|를|예요|로|가)?(?=$|[\s가-힣,.!?])/g, function (a, p, u, j) { return !j && p !== ' ' ? a : p + UNIT[u] + (/g$/.test(u) && j ? JOSA[j] : j || ''); })
+      .replace(/(\d)\s*(°|℃)/g, '$1도').replace(/(\d)\s*t(?![a-zA-Z])/g, '$1톤')
+      .replace(/(^|[\s가-힣.!?])\?(?=(에|는|의|를|가|와) )/g, function (a, p) { return p + (p && p !== ' ' ? ' ' : '') + '물음표'; })
+      .replace(/㉠/g, '기역').replace(/㉡/g, '니은').replace(/㉢/g, '디귿').replace(/㉣/g, '리을');
+  }
   var ORD = ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   function words(s) {
-    s = s.replace(/\u00a0/g, ' ')
+    s = bare(s.replace(/\u00a0/g, ' ')
       .replace(/^(\s*한 번에 맞힌 문제)\s*(\d+)\s*\/\s*(\d+)/, '$1 $3개 중에 $2개')
       .replace(/^.*[을를] 바르게 읽은 것은/, '여기 쓴 것을 바르게 읽은 것은')          /* 소리 내면 답이 드러나는 문제 */
       .replace(/[\u2B55\u274C\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, ' ')      /* 그림 글자 */
@@ -82,7 +91,7 @@
       .replace(/(\d[가-힣]?)\([일이삼사오육칠팔구십백천만 원]+\)/g, '$1')                          /* 100(백)이 → 100이 */
       .replace(/\([^()]*\)(?=[가-힣])/g, '')                                                     /* 초(파랑)가 → 초가 — 뒤에 조사가 붙은 괄호는 건너뜀 */
       .replace(/□/g, '네모').replace(/○/g, '동그라미')
-      .replace(/(\d)\s*(cm|mm|km|kg|mL|m|g|L)(?![a-zA-Z])/g, function (_, n, u) { return n + UNIT[u]; })
+      .replace(/(\d)\s*(cm|mm|km|kg|mL|m|g|L)(?![a-zA-Z])/g, function (_, n, u) { return n + UNIT[u]; }))
       .replace(/(\d+)\s*>\s*(\d+)/g, function (_, a, b) { return a + (batchim(a) ? '은 ' : '는 ') + b + '보다 커요'; })
       .replace(/(\d+)\s*<\s*(\d+)/g, function (_, a, b) { return a + (batchim(a) ? '은 ' : '는 ') + b + '보다 작아요'; })
       .replace(/(\d)\s*~\s*(\d)/g, '$1에서 $2')

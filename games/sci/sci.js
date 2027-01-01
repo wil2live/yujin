@@ -1,6 +1,8 @@
 /* 과학공부 틀: 학년 → 단원 지도 → 단계(① 그림 설명 → ② 실험 → ③ 확인 · 생각) → 결과(별 1~3).
    학년 내용 window.SciGrades[학년] = { name, units:[{ name, stages:[{ title, concept(R)|[], exp(R)|[], quiz:[], think:[], nq, nt }] }] }.
    실험 종류: put(넣어 보기) · sort(나누기 · 짝) · time(시간 흐르기) · slide(조절하기) · look(살펴보기 · 찾기) · order(순서).
+   작업 모드(2027-01-01, 새 연구소 shub.js 가 씀): ctx.job = { where, title, st 단계|없음, quiz() 문제 목록, first(p, 맞음) 첫 답마다, finish(맞은 수, 모두) → {stars, gain, msg, html, next}, back(), again(), next() }.
+     새 단계(learn 있음)는 궁금한 일 → 실험 → 알았어요 → 문제 차례. st 가 없으면 문제만(단원 평가 · 다시 풀기 · 섞어 풀기).
    끌어 놓기와 '눌러 고르고 → 눌러 놓기' 둘 다 됨(리모컨 · 터치). mount(host, ctx) → 정리 함수. */
 window.SciRoom = (function () {
   var A = window.SciArt;
@@ -77,7 +79,8 @@ window.SciRoom = (function () {
     function opened(r) { var n = 1; while (r.best[n]) n++; return n; }
 
     /* 연구소(lab.js)에서 들어오면 ctx.back 이 있음 → [연구소] 단추 */
-    var BACK = ctx.back ? '<button class="sx-x" type="button" data-act="lab">연구소</button>' : '';
+    var J = ctx.job || null;
+    var BACK = ctx.back || J ? '<button class="sx-x" type="button" data-act="lab">연구소</button>' : '';
     host.innerHTML = '<div class="sx lab"><div class="sx-body" id="sxBody"></div><div class="sx-toast" id="sxToast" hidden></div></div>';
     var body = host.querySelector('#sxBody'), toastEl = host.querySelector('#sxToast'), toastT = null;
     function toast(m) { toastEl.textContent = m; toastEl.hidden = false; if (toastT) clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 1600); }
@@ -135,14 +138,22 @@ window.SciRoom = (function () {
       if (!S.slides.length) return startExp();
       concept();
     }
+    function startJob() {
+      S = { n: 0, st: J.st || {}, unit: { name: '' }, slides: J.st ? val(J.st.concept, R) : [], exps: J.st ? val(J.st.exp, R) : [], learn: J.st ? J.st.learn || [] : [], si: 0, li: 0 };
+      body.className = 'sx-body at-stage job';
+      if (!J.st) return startQuiz();
+      if (!S.slides.length) return startExp();
+      concept();
+    }
     function stageHead(right) {
+      if (J) return '<div class="sx-top"><div class="sx-where"><b>' + J.title + '</b><span>' + J.where + '</span></div>' + (right || '') + BACK + '</div>';
       return '<div class="sx-top"><div class="sx-where"><b>' + S.n + '단계</b><span>' + esc(book.name) + ' · ' + esc(S.unit.name) + ' · ' + esc(S.st.title) + '</span></div>' + (right || '') + BACK +
         '<button class="sx-x" type="button" data-act="map">지도</button></div>';
     }
     function guideHTML(mood, text, small) { return '<div class="sx-guide' + (small ? ' small' : '') + '">' + A.owl(mood) + '<div class="sx-bubble sx-in" id="sxSay">' + text + '</div></div>'; }
     function concept() {
       var sl = S.slides[S.si], last = S.si === S.slides.length - 1;
-      body.innerHTML = stageHead('<div class="sx-phase c">① 그림으로 알아봐요</div>') +
+      body.innerHTML = stageHead('<div class="sx-phase c">① ' + (J ? '궁금해요' : '그림으로 알아봐요') + '</div>') +
         '<div class="sx-stagebox concept">' + guideHTML(S.si === 0 ? 'happy' : '', sl.say) +
         '<div class="sx-art">' + (sl.art || '') + '</div>' +
         '<div class="sx-cnav"><span class="sx-dots">' + S.slides.map(function (_, i) { return '<i class="' + (i === S.si ? 'on' : '') + '"></i>'; }).join('') + '</span>' +
@@ -151,8 +162,19 @@ window.SciRoom = (function () {
       var b = $('.sx-btn.go'); if (b) b.focus();
     }
 
+    /* 실험 뒤 짧은 정리(새 단계만) */
+    function learn() {
+      E = null;
+      var sl = S.learn[S.li], last = S.li === S.learn.length - 1;
+      body.innerHTML = stageHead('<div class="sx-phase c">③ 알았어요!</div>') + '<div class="sx-stagebox concept">' + guideHTML('happy', sl.say) + '<div class="sx-art">' + sl.art + '</div>' +
+        '<div class="sx-cnav"><span class="sx-dots">' + S.learn.map(function (_, i) { return '<i class="' + (i === S.li ? 'on' : '') + '"></i>'; }).join('') + '</span>' + (S.li ? '<button class="sx-btn" type="button" data-act="lprev">◀ 앞으로</button>' : '') +
+        '<button class="sx-btn go" type="button" data-act="' + (last ? 'toquiz' : 'lnext') + '">' + (last ? '문제 풀기 ▶' : '다음 ▶') + '</button></div></div>';
+      var b = $('.sx-btn.go'); if (b) b.focus();
+    }
+    function afterExp() { return S.learn && S.learn.length ? learn() : startQuiz(); }
+
     /* ---------- 실험 ---------- */
-    function startExp() { if (!S.exps.length) return startQuiz(); E = { i: 0 }; initExp(); }
+    function startExp() { if (!S.exps.length) return afterExp(); E = { i: 0 }; initExp(); }
     function initExp() {
       var sp = E.list = S.exps[E.i];
       E = { i: E.i, sp: sp, stage: sp.predict ? 'pre' : 'do', pred: null, sel: null, placed: [], f: 0, found: {}, k: 0, ended: false, miss: 0 };
@@ -228,7 +250,7 @@ window.SciRoom = (function () {
       }
       if (sp.after) h += '<div class="sx-after">🦉 ' + sp.after + '</div>';
       var last = E.i === S.exps.length - 1;
-      h += '<button class="sx-btn go" type="button" data-act="expnext">' + (last ? '문제 풀기 ▶' : '다음 실험 ▶') + '</button></div>';
+      h += '<button class="sx-btn go" type="button" data-act="expnext">' + (last ? (S.learn && S.learn.length ? '무엇을 알았을까? ▶' : '문제 풀기 ▶') : '다음 실험 ▶') + '</button></div>';
       var el = $('#sxEnd'); if (el) el.innerHTML = h;
       if (!quiet) { beep('ok'); var o = body.querySelector('.sx-guide .ow'); if (o) o.outerHTML = A.owl('happy'); }
       var b = el && el.querySelector('.sx-btn'); if (b) { b.focus(); try { b.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
@@ -299,12 +321,13 @@ window.SciRoom = (function () {
       var g2 = $('#sxGoals'); if (g2) g2.innerHTML = lookChips();
       if (Object.keys(sp.parts).every(function (k) { return E.found[k]; })) finish();
     }
-    function nextExp() { if (E.i + 1 >= S.exps.length) return startQuiz(); E.i++; initExp(); }
+    function nextExp() { if (E.i + 1 >= S.exps.length) return afterExp(); E.i++; initExp(); }
 
     /* ---------- 문제 ---------- */
-    function startQuiz() { E = null; Q = { list: buildQuiz(S.st, R), i: 0, tries: 0, first: 0, locked: false, shown: false }; question(); }
+    function startQuiz() { E = null; Q = { list: J ? J.quiz().map(norm) : buildQuiz(S.st, R), i: 0, tries: 0, first: 0, locked: false, shown: false }; question(); }
     function cur() { return Q.list[Q.i]; }
     function phaseInfo() {
+      if (J) return '<div class="sx-phase ' + (J.st ? 'p' : 't') + '">' + (J.st ? '④ ' : '') + '문제 ' + (Q.i + 1) + ' / ' + Q.list.length + '</div>';
       var p = cur(), np = 0, nt = 0, ip = 0, it = 0;
       for (var i = 0; i < Q.list.length; i++) { if (Q.list[i].kind === 'practice') { np++; if (i <= Q.i) ip++; } else { nt++; if (i <= Q.i) it++; } }
       return p.kind === 'practice' ? '<div class="sx-phase p">③ 확인 ' + ip + ' / ' + np + '</div>' : '<div class="sx-phase t">③ 생각 ' + it + ' / ' + nt + '</div>';
@@ -322,7 +345,7 @@ window.SciRoom = (function () {
       body.innerHTML = stageHead(phaseInfo()) + dotsHTML() +
         '<div class="sx-stagebox quiz ' + p.kind + '"><div class="sx-qcol">' +
         guideHTML(p.kind === 'think' ? 'think' : '', firstThink ? '이제 생각 문제예요. 천천히!' : p.kind === 'think' ? '잘 읽고 생각해 봐요' : '알아맞혀 볼까요?', true) +
-        '<div class="sx-q" id="sxQ">' + (p.vis ? '<div class="sx-vis' + (p.type === 'pick' ? ' look' : '') + '">' + p.vis + '</div>' : '') + '<div class="sx-qt">' + p.q + '</div>' +
+        '<div class="sx-q" id="sxQ">' + (p.vis ? '<div class="sx-vis' + (p.type === 'pick' ? ' look' : '') + '">' + p.vis + '</div>' : '') + '<div class="sx-qt">' + (p.from ? '<small class="sx-from">' + p.from + '</small>' : '') + p.q + '</div>' +
         '<div class="sx-hint" id="sxHint" hidden></div></div></div>' +
         '<div class="sx-acol">' + ans + '<div class="sx-afterq" id="sxAfter"></div></div></div>';
     }
@@ -330,12 +353,13 @@ window.SciRoom = (function () {
       var p = cur();
       if (Q.locked || Q.shown) return;
       var ok = p.type === 'pick' ? v === p.a : +v === p.a;
+      if (J && !Q.tries) J.first(p, ok);
       if (ok) {
         Q.locked = true; p.res = Q.tries === 0 ? 1 : 2; if (Q.tries === 0) Q.first++;
         beep('ok'); if (ctx.buddy) ctx.buddy('right'); say(pick(PRAISE), 'happy');
         var qel = $('#sxQ'); if (qel) qel.classList.add('right');
         if (p.type === 'pick') markPart(p.a); else { var b = body.querySelector('[data-ch="' + v + '"]'); if (b) b.classList.add('right'); }
-        if (p.exp && Q.tries === 0 && p.kind === 'think') { var af = $('#sxAfter'); af.innerHTML = '<div class="sx-show">' + p.exp + '<button class="sx-btn go" type="button" data-act="nextq">다음 ▶</button></div>'; af.querySelector('.sx-btn').focus(); return; }
+        if (p.exp && (J || Q.tries === 0 && p.kind === 'think')) { var af = $('#sxAfter'); af.innerHTML = '<div class="sx-show">' + p.exp + '<button class="sx-btn go" type="button" data-act="nextq">다음 ▶</button></div>'; af.querySelector('.sx-btn').focus(); return; }
         later(nextQ, p.kind === 'think' ? 1100 : 850);
         return;
       }
@@ -359,7 +383,16 @@ window.SciRoom = (function () {
     function nextQ() { Q.i++; if (Q.i >= Q.list.length) return result(); question(); }
 
     /* ---------- 결과 ---------- */
+    function jobResult() {
+      var r = J.finish(Q.first, Q.list.length); Q = null;
+      body.innerHTML = stageHead('') + '<div class="sx-stagebox result">' + guideHTML('happy', r.msg) +
+        (r.stars ? '<div class="sx-bigstars">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= r.stars ? 'on' : '') + '" style="animation-delay:' + (i * 0.25) + 's"></i>'; }).join('') + '</div>' : '') +
+        '<p class="sx-score">' + r.score + '</p>' + (r.gain ? '<p class="sx-gain"><i class="pg-star study"></i>공부 별 ' + r.gain + '개를 받았어요</p>' : '') + (r.html || '') +
+        '<div class="sx-go-row"><button class="sx-btn' + (r.next ? '' : ' go') + '" type="button" data-act="lab">연구소로</button>' + (r.again ? '<button class="sx-btn" type="button" data-act="again">' + r.again + '</button>' : '') + (r.next ? '<button class="sx-btn go" type="button" data-act="jnext">' + r.next + ' ▶</button>' : '') + '</div></div>';
+      var g = $('.sx-btn.go'); if (g) g.focus();
+    }
     function result() {
+      if (J) return jobResult();
       var total = Q.list.length, rate = Q.first / total, stars = rate >= 0.9 ? 3 : rate >= 0.7 ? 2 : 1;
       var r = rec(), old = r.best[S.n] || 0, gain = Math.max(0, stars - old);
       if (stars > old) r.best[S.n] = stars;
@@ -445,7 +478,12 @@ window.SciRoom = (function () {
         if (E.sp.type === 'sort') { if (E.sel == null) return say('먼저 아래에서 넣을 것을 눌러 골라요', 'think'); return drop(E.sel, d.drop); }
         return;
       }
-      if (d.act === 'lab') return ctx.back();
+      if (d.act === 'lab') return J ? J.back() : ctx.back();
+      if (d.act === 'jnext') return J.next();
+      if (d.act === 'jweak') return J.weak(+d.n);
+      if (d.act === 'lnext') { S.li++; return learn(); }
+      if (d.act === 'lprev') { S.li--; return learn(); }
+      if (d.act === 'toquiz') return startQuiz();
       if (d.act === 'sound') { ctx.fxSet(!ctx.fxOn()); return map(); }
       if (d.act === 'map') { var back = S ? S.n : null; return map(back); }
       if (d.act === 'next') { S.si++; return concept(); }
@@ -456,14 +494,15 @@ window.SciRoom = (function () {
       if (d.act === 'plus') return setV(E.v + (E.sp.step || 1));
       if (d.act === 'expnext') return nextExp();
       if (d.act === 'nextq') return nextQ();
-      if (d.act === 'again') return startStage(S.n);
+      if (d.act === 'again') return J ? startJob() : startStage(S.n);
       if (d.act === 'nextst') return startStage(S.n + 1);
       if (d.ch != null && Q) return answer(d.ch);
     });
     on(host, 'input', function (e) { if (e.target.id === 'sxRange' && E) setV(+e.target.value); });
 
     /* 사건 끝의 '더 알아보기': 그 단계로 바로(잠금 없이) */
-    if (ctx.open) { setBook(ctx.open.g, ctx.open.t); startStage(ctx.open.n); } else map();
+    if (J) startJob();
+    else if (ctx.open) { setBook(ctx.open.g, ctx.open.t); startStage(ctx.open.n); } else map();
     return function () {
       clearTimers(); if (toastT) clearTimeout(toastT);
       if (drag && drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);

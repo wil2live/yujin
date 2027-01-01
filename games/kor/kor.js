@@ -45,6 +45,10 @@ window.KorRoom = (function () {
     function hearBtn(t) { return '<button class="ex-hear" type="button" data-say="' + attr(t) + '">🔊 다시 듣기</button>'; }
     function stamp(m) { return '<span class="ko-mark ' + m.area + (m.mark.length > 2 ? ' long' : '') + '">' + m.mark + '</span>'; }
 
+    function seeLevel() {
+      clear(); if (off) off();
+      off = LV.view(host, ctx, K.level, function (a, n) { if (a === 'again') return level(); lv = n; room(); });
+    }
     function level() {
       clear(); if (off) off();
       off = LV.run(host, ctx, K.level, function (n) { if (n) lv = n; room(); });
@@ -62,7 +66,7 @@ window.KorRoom = (function () {
     function home() {
       clear(); M = G = Q = null;
       var best = prog().best, r = LV.get(ctx, 'korean'), list = K.MISSIONS.filter(function (m) { return m.lv === lv; }), did = ctx.load('kor_day', '') === today(), next = pickNext(list, best, r && K.weak(r.got));
-      show('<div class="ex-top en-head">' + K.magpie('happy') + '<h1>까미와 글 나라 여행</h1><button class="ex-btn en-x" type="button" data-ko="level">' + (r ? '수준 다시 알아보기' : '수준 진단하기') + '</button></div>' +
+      show('<div class="ex-top en-head">' + K.magpie('happy') + '<h1>까미와 글 나라 여행</h1>' + LV.buttons(r, 'data-ko') + '</div>' +
         '<div class="en-tabs">' + K.LEVELS.map(function (l, k) {
           return '<button type="button" class="' + (k + 1 === lv ? 'on' : '') + '" data-tab="' + (k + 1) + '"><b>' + (k + 1) + '단계 ' + l.name + '</b><small>' + l.desc + '</small>' + (r && r.rec === k + 1 ? '<em>추천</em>' : '') + '</button>';
         }).join('') + '</div>' +
@@ -186,6 +190,7 @@ window.KorRoom = (function () {
       if (d.c != null) return reply(b, +d.c);
       if (d.ko === 'home') return home();
       if (d.ko === 'level') return level();
+      if (d.ko === 'see') return seeLevel();
       if (d.ko === 'prev') { i--; return card(); }
       if (d.ko === 'next') { i++; return i < M.learn.length ? card() : play(); }
       if (d.ko === 'nextq') { Q.n++; return Q.n < Q.list.length ? ask() : result(); }
