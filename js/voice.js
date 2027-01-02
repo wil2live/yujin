@@ -57,9 +57,13 @@
     try { var all = SS.getVoices() || []; known = all.length > 0; voices.ko = best(all, /^ko/i); voices.en = best(all, /^en[-_]US/i) || best(all, /^en/i); } catch (e) {}
   }
   if (tts) { loadVoices(); try { SS.onvoiceschanged = loadVoices; } catch (e) {} }
-  /* 녹음 목록: PG_REC = { v: 버전, ids: 'id id …' } */
-  var REC = {}, recN = 0, recV = (window.PG_REC || {}).v || '';
-  ((window.PG_REC || {}).ids || '').split(' ').forEach(function (x) { if (x) { REC[x] = 1; recN++; } });
+  /* 녹음 목록: PG_REC = { v: 버전, rooms: { history: { d: 폴더, ids: 'id id …' }, korean: … } } — 공부방마다 안내 캐릭터의 목소리가 다름(2027-01-02 사용자 결정).
+     자판 연습 · 놀이방처럼 자기 목소리가 없는 곳은 history 것을 같이 씀 */
+  var RECS = {}, room = 'history', recN = 0, recV = (window.PG_REC || {}).v || '';
+  (function (L) {
+    for (var k in L) { var o = RECS[k] = { d: L[k].d || '', on: {} }; (L[k].ids || '').split(' ').forEach(function (x) { if (x) { o.on[x] = 1; recN++; } }); }
+  })((window.PG_REC || {}).rooms || { history: window.PG_REC || {} });
+  function recHas(id) { return !!(RECS[room] || RECS.history || { on: {} }).on[id]; }
   var can = tts || recN > 0;
   function speakable() { return tts && (!known || !!voices.ko); }
   function usable() { return recN > 0 || speakable(); }       /* 목소리 목록을 안 주는 기기는 일단 해 봄 */
@@ -82,11 +86,21 @@
       .replace(/㉠/g, '기역').replace(/㉡/g, '니은').replace(/㉢/g, '디귿').replace(/㉣/g, '리을');
   }
   var ORD = ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  /* 그림 글자 · 그림 바로 뒤에 조사가 붙으면 '이 그림' · 엑스로 읽음(한 묶음은 🍎🍐예요 → 한 묶음은 이 그림이에요). \uE000 = textOf 가 그림 자리에 둔 표. 2027-01-02 */
+  var PICJ = { '는': '은', '를': '을', '가': '이', '와': '과', '예요': '이에요', '로': '으로', '로도': '으로도' };
+  var PIC = /(?:(?:[\uE000\u2600-\u27BF\u2B50\u2B55\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF])+\s*)*(?:[\uE000\u2600-\u27BF\u2B50\u2B55\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF])(?:\s+(?=예요|이에요))?(은|는|을|를|이|가|과|와|의|에|로|으로|로도|도|만|예요|이에요)(?=[\s.,!?]|$)/g;
+  function pics(s) {
+    return s.replace(PIC, function (a, j) {
+      if (/^[\u2715\u2716\u274C]/.test(a)) return '엑스' + j;
+      if (/^\u2B55/.test(a)) return '동그라미' + j;
+      return ' 이 그림' + (PICJ[j] || j);
+    }).replace(/\uE000/g, '');
+  }
   function words(s) {
-    s = bare(s.replace(/\u00a0/g, ' ')
+    s = bare(pics(s).replace(/\u00a0/g, ' ')
       .replace(/^(\s*한 번에 맞힌 문제)\s*(\d+)\s*\/\s*(\d+)/, '$1 $3개 중에 $2개')
       .replace(/^.*[을를] 바르게 읽은 것은/, '여기 쓴 것을 바르게 읽은 것은')          /* 소리 내면 답이 드러나는 문제 */
-      .replace(/[\u2B55\u274C\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, ' ')      /* 그림 글자 */
+      .replace(/[\u2B50\u2B55\u274C\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, ' ')      /* 그림 글자 */
       .replace(/[★☆◀▶]/g, ' ')
       .replace(/(\d[가-힣]?)\([일이삼사오육칠팔구십백천만 원]+\)/g, '$1')                          /* 100(백)이 → 100이 */
       .replace(/\([^()]*\)(?=[가-힣])/g, '')                                                     /* 초(파랑)가 → 초가 — 뒤에 조사가 붙은 괄호는 건너뜀 */
@@ -96,6 +110,7 @@
       .replace(/(\d+)\s*<\s*(\d+)/g, function (_, a, b) { return a + (batchim(a) ? '은 ' : '는 ') + b + '보다 작아요'; })
       .replace(/(\d)\s*~\s*(\d)/g, '$1에서 $2')
       .replace(/(^|[^\d])(10|[1-9])\s*번째/g, function (_, p, n) { return p + ORD[n] + ' 번째'; })
+      .replace(/(^|[\s"'“‘])=["'”’]?\s*(는|가)(?=\s)/g, '$1등호$2').replace(/^\s*["'“‘]?=["'”’]?\s*(?=다음)/, '등호 ')
       .replace(/(\S+?)\s*=\s*/g, function (_, a) { return a + (batchim(a) ? '은 ' : '는 '); })
       .replace(/\s*×\s*/g, ' 곱하기 ').replace(/\s*÷\s*/g, ' 나누기 ').replace(/\s*\+\s*/g, ' 더하기 ').replace(/\s*−\s*/g, ' 빼기 ')
       .replace(/(\d)\s+-\s+(\d)/g, '$1 빼기 $2')
@@ -114,6 +129,7 @@
         if (c.nodeType === 3) { out += c.nodeValue; continue; }
         if (c.nodeType !== 1 || c.hidden || c.hasAttribute('data-mute')) continue;
         var tag = c.nodeName.toUpperCase();
+        if (tag === 'SVG' || tag === 'IMG') out += '\uE000';
         if (tag === 'SVG' || tag === 'BUTTON' || tag === 'IMG' || (c.classList && c.classList.contains('mx-col'))) continue;      /* 그림 · 단추 · 세로셈 */
         var bl = BLOCK.test(tag) || (tag === 'SPAN' && n === el && el.className === 'hs-trans');
         if (bl) out += '\n';
@@ -133,7 +149,7 @@
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
   }
   var snd = null, WAIT = 3000;                                                  /* 녹음이 이만큼 안 나오면(느린 인터넷) 기기 목소리로 */
-  function recUrl(id) { return 'voice/' + id + '.mp3?v=' + recV; }
+  function recUrl(id) { return 'voice/' + (RECS[room] || RECS.history).d + id + '.mp3?v=' + recV; }
   function hush() { if (!snd) return; snd.onplaying = snd.onended = snd.onerror = null; try { snd.pause(); } catch (e) {} }
 
   /* ---- 말하기(한 문장씩 차례로) ---- */
@@ -143,7 +159,7 @@
     if (!line.length) { busy = false; return; }
     busy = true;
     var s = line.shift(), id = recId(s), my = tok;
-    if (REC[id]) playRec(s, id, my); else say(s, my);
+    if (recHas(id)) playRec(s, id, my); else say(s, my);
   }
   function playRec(s, id, my) {
     var over = false, wd;
@@ -156,7 +172,7 @@
     snd.src = recUrl(id);
     try { var p = snd.play(); if (p && p.catch) p.catch(function (e) { if (!e || e.name !== 'AbortError') bad(); }); } catch (e) { bad(); }
     var n = line.length && recId(line[0]);                                       /* 다음 문장을 미리 받아 둠 */
-    if (n && REC[n] && window.fetch) fetch(recUrl(n)).then(function (r) { return r.blob(); }).catch(function () {});
+    if (n && recHas(n) && window.fetch) fetch(recUrl(n)).then(function (r) { return r.blob(); }).catch(function () {});
   }
   function say(s, my) {
     var en = !/[가-힣ㄱ-ㅣ]/.test(s) && /[a-zA-Z]/.test(s);
@@ -206,12 +222,13 @@
 
   /* =================== 화면 지켜보기 =================== */
   function each3(s) { return ['mx', 'sx', 'hx', 'ex'].map(function (p) { return s.replace(/@/g, p); }).join(','); }
-  /* 읽을 곳(화면에 놓인 차례대로): 말풍선 · 문제 · 보기 · 도움말 · 답과 풀이 · 실험 정리 · 결과 · 이야기 표지 · 이야기 속 질문 · 자판 줄 · 놀이 방법 · 놀이 결과 창 */
+  /* 읽을 곳(화면에 놓인 차례대로): 말풍선 · 문제 · 도움말 · 답과 풀이 · 실험 정리 · 이야기 표지 · 이야기 속 질문 · 자판 줄 · 놀이 방법 · 놀이 결과 창.
+     보기는 저절로 읽지 않고 [🔊 보기] 를 눌러야 읽음, 점수 · 받은 별은 안 읽음(2027-01-02 사용자 '추천안대로') */
   var OVER = '.cs-over,.du-over,.hyg-over,.pz-over,.fx-over,.ix-over,.fbk-over,.mzg-over,.pty-over,.tp-over';
   var RULES = '.cs-rules,.du-rules,.hyg-rules,.ix-rules,.fbk-rules,.mzg-rules,.pty-rules,.pz-rules,.fx-lead';      /* 놀이 시작 화면의 놀이 방법 */
-  var READ = each3('.@-bubble,.@-qt,.@-ch,.@-hint,.@-show,.@-end,.@-score,.@-gain,.@-meet') +
-    ',[data-say],.ex-hint,.ex-gain' +      /* data-say = 글자 대신 들려줄 영어(영어공부 · 수준 진단) */
-    ',.hs-cp-txt h2,.hs-cp-txt p:not(.hs-cp-st):not(.hs-cp-how),.hs-ask-q,.hs-trans,#tpLine,.tp-result h2,.tp-result .tp-nums,.tp-star,' + RULES + ',' +
+  var READ = each3('.@-bubble,.@-qt,.@-hint,.@-show,.@-end,.@-meet') +
+    ',[data-say],.ex-hint' +      /* data-say = 글자 대신 들려줄 영어(영어공부 · 수준 진단) */
+    ',.hs-cp-txt h2,.hs-cp-txt p:not(.hs-cp-st):not(.hs-cp-how),.hs-ask-q,.hs-trans,#tpLine,.tp-result h2,' + RULES + ',' +
     OVER.split(',').map(function (o) { return o + ' h2,' + o + ' p'; }).join(',');
   var TOP = each3('.@-top'), DOT = each3('.@-dots .on'), QUIZ = each3('.@-stagebox.quiz'), RESULT = each3('.@-stagebox.result') + ',.tp-result';
 
@@ -226,24 +243,50 @@
     els.forEach(function (el, i) {
       if (el.hidden || (ov && !ov.contains(el))) return;                                   /* 창이 떠 있으면 창만 */
       for (var j = 0; j < i; j++) if (els[j].contains(el)) return;
-      var ch = /(^|\s)(mx|sx|hx|ex)-ch(\s|$)/.test(el.className), t = el.getAttribute('data-say') || textOf(el);
+      var t = el.getAttribute('data-say') || textOf(el);
       if (!t) return;
-      if (ch && (!/[가-힣a-zA-Z]/.test(t) || /^(맞아요|아니에요)\.$/.test(t))) return;       /* 숫자 · ⭕❌ 보기는 읽지 않음 */
       if (el.id === 'tpLine' && !/[가-힣]|[a-zA-Z]{3}/.test(t)) return;                     /* 낱자 연습 줄 */
       out.push({ el: el, t: t, bub: /-bubble/.test(el.className) });
     });
     return out;
   }
+  /* ---- 보기: 문제 글(없으면 말풍선) 끝의 [🔊 보기] 단추를 눌러야 읽음 ---- */
+  function chText(el) {
+    var t = textOf(el);
+    return /[.!?]/.test(el.textContent) ? t : t.replace(/\.\s+(?=\S)/g, ', ');                 /* 두 칸짜리 보기(카메라 · 노란 모자)는 한 번에 */
+  }
+  function choices() {
+    return [].slice.call(host.querySelectorAll(each3('.@-ch'))).map(function (el) {
+      if (el.hidden || el.disabled && !/\bright\b/.test(el.className)) return '';
+      var t = chText(el);
+      return /[가-힣a-zA-Z]/.test(t) && !/^(맞아요|아니에요)\.$/.test(t) ? t : '';               /* 숫자 · ⭕❌ 보기는 읽지 않음 */
+    }).filter(Boolean);
+  }
+  function chBtn() {
+    var b = host.querySelector('.pg-vch'), ov = host.querySelector(OVER);
+    if (!on() || ov || !choices().length) { if (b) b.parentNode.removeChild(b); return; }
+    var at = host.querySelector(each3('.@-qt')) || host.querySelector('.hs-ask-q') || host.querySelector(each3('.@-bubble'));
+    if (!at || b && b.parentNode === at) return;
+    if (b) b.parentNode.removeChild(b);
+    b = document.createElement('button');
+    b.type = 'button'; b.className = 'pg-vch'; b.textContent = '🔊 보기'; b.setAttribute('aria-label', '보기 읽어 주기');
+    b.onclick = function (e) { e.stopPropagation(); clearTimeout(timer); speak(choices(), true); };
+    at.appendChild(b);
+  }
+  /* 조작 안내는 그 방에 들어와 처음 한 번만(말풍선을 누르면 다시 읽음) */
+  var HOW = /눌러도 돼요|칸을 눌러요|차례로 눌러|차례대로 눌러/, told = {};
+  function once(t) { return cutUp(t).filter(function (s) { if (!HOW.test(s)) return true; if (told[s]) return false; told[s] = 1; return true; }).join(' '); }
   function check() {
     timer = 0;
     if (!host) return;
+    chBtn();
     var k = screenKey(), now = list(), quiz = !!host.querySelector(QUIZ), fresh = [], changed = k !== key;
     if (changed) { key = k; said = {}; }
     now.forEach(function (p) {
       var same = null; last.forEach(function (o) { if (o.el === p.el) same = o; });
       var isNew = same && !changed ? same.t !== p.t : !said[p.t];
       said[p.t] = 1;
-      if (isNew && !(changed && quiz && p.bub)) fresh.push(p.t);                            /* 문제 첫 화면의 '풀어 볼까요?' 는 넘어감 */
+      if (isNew && !(changed && quiz && p.bub)) { var f = p.bub ? once(p.t) : p.t; if (f) fresh.push(f); }                            /* 문제 첫 화면의 '풀어 볼까요?' 는 넘어감 */
     });
     last = now;
     if (fresh.length) speak(fresh, input >= batchAt);
@@ -277,12 +320,13 @@
   function detach() {
     if (obs) obs.disconnect();
     if (host) host.removeEventListener('click', onTap);
-    clearTimeout(timer); obs = null; host = null; key = ''; said = {}; last = []; resEl = null; overT = '';
-    stop();
+    clearTimeout(timer); obs = null; host = null; key = ''; said = {}; last = []; told = {}; resEl = null; overT = '';
+    stop(); room = 'history';
   }
-  function attach(h) {
+  /* id = 공부방 이름(rooms.js 의 korean · english · math · science · history · logic) — 그 방 목소리로 읽음 */
+  function attach(h, id) {
     detach();
-    host = h;
+    host = h; room = id && RECS[id] ? id : 'history';
     obs = new MutationObserver(changed);
     obs.observe(host, { childList: true, subtree: true, characterData: true });
     host.addEventListener('click', onTap);
@@ -291,11 +335,12 @@
 
   window.PG_VOICE = {
     can: can, on: on, attach: attach, detach: detach, stop: stop, say: sayNow, words: words,
-    lines: function (el) { return cutUp(textOf(el)); }, recId: recId,
+    lines: function (el) { return cutUp(textOf(el)); }, chLines: function (el) { return cutUp(chText(el)); }, recId: recId,
     /* 켜고 끄기. 켜면 지금 화면부터 읽음. fail(까닭): 목소리가 없는 기기일 때 */
     toggle: function (fail) {
       var v = !on();
       D.save('voice', v);
+      if (host) chBtn();
       if (!v) { stop(); return; }
       if (!usable()) return fail && fail();
       replay(host ? [] : ['읽어 주기를 켰어요.']);

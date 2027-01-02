@@ -204,7 +204,7 @@
     };
     unmount = found.item.mount(document.getElementById('pgHost'), ctx);
     budStart();
-    VO.attach(document.getElementById('pgHost'));
+    VO.attach(document.getElementById('pgHost'), found.item.id);
     joinCmd = null;
   }
   function refreshBar(found) {

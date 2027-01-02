@@ -471,7 +471,7 @@ window.SciRoom = (function () {
       if (d.pred != null && E) { E.pred = +d.pred; E.stage = 'do'; beep('put'); return expScreen(); }
       if (d.it != null && E && E.stage === 'do') {
         var i = +d.it, ty = E.sp.type;
-        if (ty === 'sort') { E.sel = E.sel === i ? null : i; expScreen(); if (E.sel != null) say('<b>' + E.sp.items[i].name + '</b> — 어디에 넣을까요? 칸을 눌러요'); return; }
+        if (ty === 'sort') { E.sel = E.sel === i ? null : i; expScreen(); if (E.sel != null) say('<b>' + E.sp.items[i].name + '</b><span data-mute> — 어디에 넣을까요? 칸을 눌러요</span>'); return; }
         return drop(i, ty === 'put' ? 'scene' : 'slots');
       }
       if (d.drop && E && E.stage === 'do') {

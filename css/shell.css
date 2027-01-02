@@ -163,6 +163,9 @@ body{margin:0;background:var(--pg-wood);font-family:"Gowun Dodum","Apple SD Goth
 .pg-st.no .pg-st-ic{filter:brightness(0);opacity:.15}
 .pg-st.no span{color:#b9a37a}
 .pg-chip.pg-vo.off{opacity:.65}
+/* 보기 읽어 주기(js/voice.js) — 문제 글 끝 */
+.pg-vch{display:inline-block;vertical-align:middle;margin:0 0 0 .5em;padding:.3em .7em;border:1.5px solid rgba(0,0,0,.18);border-radius:999px;background:#fff;color:#3b3b3b;font-family:inherit;font-weight:700;font-size:16px;line-height:1.2;white-space:nowrap;cursor:pointer}
+.pg-vch:focus-visible{outline:3px solid #2f80ed;outline-offset:2px}
 @media (max-width:760px){.pg-vo span{display:none}}
 @media (max-width:520px){.pg-fs span{display:none}}
 @media (max-width:520px){.pg-st-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

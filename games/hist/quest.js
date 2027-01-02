@@ -162,7 +162,7 @@
       $('#qzPh').innerHTML = phase('② 작전 지도 ' + (G.i + 1) + ' / ' + G.D.steps.length);
       var ord = shuffle(s.c.map(function (_, i) { return i; })), NO = ['①', '②', '③'];
       $('#qzSpots').innerHTML = ord.map(function (k, i) { return s.c[k][2] ? '<button class="qz-spot" type="button" data-q="go:' + k + '" style="' + pct(s.c[k][2]) + '" aria-label="' + s.c[k][0] + '">' + (i + 1) + '</button>' : ''; }).join('');
-      $('#qzSide').innerHTML = env.guide('', s.say) + '<div class="hx-qt qz-q">' + s.q + '</div><div class="hx-choices qz-ch">' + ord.map(function (k, i) { return '<button class="hx-ch" type="button" data-q="go:' + k + '">' + (s.c[k][2] ? '<em>' + (i + 1) + '</em> ' : '') + s.c[k][0] + '</button>'; }).join('') + '</div>' + TAIL;
+      $('#qzSide').innerHTML = env.guide('', s.say) + '<div class="hx-qt qz-q">' + s.q + '</div><div class="hx-choices qz-ch">' + ord.map(function (k, i) { return '<button class="hx-ch" type="button" data-q="go:' + k + '">' + (s.c[k][2] ? '<em data-mute>' + (i + 1) + '</em> ' : '') + s.c[k][0] + '</button>'; }).join('') + '</div>' + TAIL;
     }
     function go(k) {
       var s = G.D.steps[G.i], el = $('.hx-ch[data-q="go:' + k + '"]'), sp = $('.qz-spot[data-q="go:' + k + '"]'); if (G.busy) return;
